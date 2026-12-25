@@ -131,6 +131,13 @@ export type HybridDeps = MediaImportDeps & {
   snapshotComposition: () => { width: number; height: number; duration_us: number }
 }
 
+/** The name of a file made from `source`: its own name, so it is recognised in
+ *  the pool, and a slice of its hash, so two files of one name stay apart. */
+function madeName(source: MediaItem, what: string): string {
+  const stem = nodePath.parse(source.path_abs).name.slice(0, 40).replace(/[. ]+$/, '')
+  return `${stem}-${what}-${(source.file_hash_blake3 || source.id).replace(/[^A-Za-z0-9]/g, '').slice(0, 8)}`
+}
+
 /** Reverse renders in flight, by layer, for `cancel_reverse`. */
 const reversing = new Map<string, AbortController>()
 
@@ -156,8 +163,7 @@ async function reverseClip(args: Record<string, unknown>, deps: HybridDeps): Pro
   const inUs = Math.max(0, Math.min(...played.map((w) => w.inUs)))
   const outUs = Math.max(...played.map((w) => w.outUs))
   const stretch = reverseWindow(inUs, outUs, source.metadata.duration_us ?? outUs, fps.num, fps.den)
-  const output = nodePath.join(workspace, 'Media', 'Reverse',
-    `reverse-${(source.file_hash_blake3 || source.id).replace(/[^A-Za-z0-9-]/g, '').slice(0, 16)}-${stretch.startFrame}-${stretch.frameCount}.mp4`)
+  const output = nodePath.join(workspace, 'Media', 'Reverse', `${madeName(source, 'reversed')}-${stretch.startFrame}-${stretch.frameCount}.mp4`)
   // Same source and frames, same file: a second reverse of it renders nothing.
   if (!nodeFs.existsSync(output)) {
     if (reversing.has(layerId)) refuseArg('layer_id', 'this clip is already being reversed')
@@ -871,8 +877,7 @@ export async function runHybrid(tool: string, args: Record<string, unknown>, dep
       if (!workspace) refuseArg('layer_id', 'open a project first')
       if (!deps.mediaImporter) refuseArg('layer_id', 'importing is not available in this session')
       const video = source.metadata.video
-      const still = nodePath.join(workspace, 'Media', 'Freeze',
-        `freeze-${(source.file_hash_blake3 || source.id).replace(/[^A-Za-z0-9-]/g, '').slice(0, 16)}-${point.srcUs}.png`)
+      const still = nodePath.join(workspace, 'Media', 'Freeze', `${madeName(source, 'freeze')}-${point.srcUs}.png`)
       // Same source and instant, same picture: reuse the file already there.
       if (!nodeFs.existsSync(still)) {
         await (deps.grabStill ?? grabStill)({

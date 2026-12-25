@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { produce } from 'immer'
 import { applyPasteAttributes } from './pasteAttributes'
 import { audioParams, videoClipParams } from './media'
 import { colorParams } from './add'
@@ -35,6 +36,12 @@ const params = <T = VideoClipParams>(p: ReturnType<typeof project>['p'], id: str
 const kinds = (p: ReturnType<typeof project>['p'], id: string) => locateLayer(p, id)!.layer.effects.map((e) => e.kind)
 
 describe('paste attributes', () => {
+  it('works on the draft the actor edits', () => {
+    const { p, gen } = project()
+    const next = produce(p, (draft) => { applyPasteAttributes(draft, gen, 'a', ['b'], ['transform', 'crop', 'opacity', 'effects', 'color', 'volume']) })
+    expect(params(next, 'b').transform.rotation_deg.mode).toBe('Keyframed')
+  })
+
   it('copies only what was ticked', () => {
     const { p, gen } = project()
     applyPasteAttributes(p, gen, 'a', ['b'], ['crop', 'opacity'])

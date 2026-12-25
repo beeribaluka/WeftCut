@@ -33,8 +33,9 @@ float coverage(vec2 uv) {
     d = q.y;
   }
   // One screen pixel in source pixels, so a hard edge stays antialiased.
-  vec2 step = (abs(uMaskMatrix[0].xy) * uInputPixel.z + abs(uMaskMatrix[1].xy) * uInputPixel.w) * size;
-  float soft = max(uShape.z * min(size.x, size.y), max(max(step.x, step.y), 0.0001));
+  // Not named "step": that would hide the built-in used below.
+  vec2 pixel = (abs(uMaskMatrix[0].xy) * uInputPixel.z + abs(uMaskMatrix[1].xy) * uInputPixel.w) * size;
+  float soft = max(uShape.z * min(size.x, size.y), max(max(pixel.x, pixel.y), 0.0001));
   float inside = clamp(0.5 - d / soft, 0.0, 1.0);
   return mix(inside, 1.0 - inside, step(0.5, uShape.w));
 }

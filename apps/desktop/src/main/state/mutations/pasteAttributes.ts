@@ -1,6 +1,7 @@
 // Paste attributes: copy chosen properties of one layer onto others, in one
 // edit. A target takes what its kind has; video and its linked sound count as
 // one clip, so copying "volume" from a video reads its linked audio.
+import { current, isDraft } from 'immer'
 import type { Animated, Effect, Layer, Project, Transform, Uuid } from '../model'
 import { CommandFailure } from '../errors'
 import type { IdGen } from '../ids'
@@ -22,15 +23,18 @@ function refuse(field: string, detail: string): never {
 type Visual = Extract<Layer['params'], { transform: Transform }>
 const visual = (l: Layer): Visual | null => ('transform' in l.params ? l.params as Visual : null)
 
+/** The actor edits an immer draft, which structuredClone cannot read. */
+const clone = <T>(value: T): T => structuredClone((isDraft(value) ? current(value as never) : value) as T)
+
 /** A deep copy whose keyframes are new keys. */
 function copyTrack<T>(track: Animated<T>, idGen: IdGen): Animated<T> {
-  const copy = structuredClone(track)
+  const copy = clone(track)
   if (copy.mode === 'Keyframed') for (const key of copy.value) key.id = idGen()
   return copy
 }
 
 function copyTransform(t: Transform, idGen: IdGen): Transform {
-  const position = structuredClone(t.position)
+  const position = clone(t.position)
   if (position.mode === 'XY') { position.x = copyTrack(position.x, idGen); position.y = copyTrack(position.y, idGen) }
   else position.progress = copyTrack(position.progress, idGen)
   return {

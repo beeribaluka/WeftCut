@@ -6,7 +6,7 @@ Upstream base: WeftCut/WeftCut `main` at `721c030be408b0872a3a80ebe18b75b5c2122a
 | Phase | Status |
 | --- | --- |
 | 0 Build foundation | VERIFIED |
-| 1 Editing tools | IN PROGRESS |
+| 1 Editing tools | Built and tested in the app on Linux; Windows installer build pending |
 | 2 Hebrew, text, captions | NOT STARTED |
 | 3 Prompt-based editing | NOT STARTED |
 | 4 Hardening | NOT STARTED |
@@ -26,8 +26,29 @@ Upstream base: WeftCut/WeftCut `main` at `721c030be408b0872a3a80ebe18b75b5c2122a
 - The Linux-only `colorRange` failure above did not reproduce on Windows, so it was the container's FFmpeg 6.1.
 - `electron-ci.yml` and `mutation.yml` are disabled in the fork's Actions settings (they are multi-OS).
 
+## Phase 1 features (branch `phase-1-editing`)
+| Feature | UI | MCP | Status |
+| --- | --- | --- | --- |
+| 1.1 Freeze frame | Clip tools | `freeze_frame` | VERIFIED on Linux |
+| 1.2 Reverse, sound reversed or muted | Clip tools | `reverse_clip` | VERIFIED on Linux |
+| 1.3 Image crop/mirror, Fit/Fill/Center/Rotate/Reset | Properties | `frame_layers`, `update_layer_params` | VERIFIED for mirror and crop; Fit/Fill/Center/Rotate by unit test only |
+| 1.4 Extract audio, save WAV/MP3 | Clip tools | `detach_audio`, `save_clip_audio` | PARTIAL: MCP and file checked; audio not listened to |
+| 1.5 Paste attributes | Copy attributes | `paste_attributes` | VERIFIED on Linux |
+| 1.6 Rectangle/ellipse/linear masks | Clip tools, on-canvas handles | `add_effect`, `update_effect` | VERIFIED for rectangle export and ellipse handles; linear and feather not inspected |
+
+Evidence: `apps/desktop/e2e/electron/v1-editing-tools.spec.ts` drives the built app (xvfb, software GL): edits over MCP and by clicking,
+reads pixels from the preview composite and from the exported MP4, saves, relaunches, reopens and undoes. It passed on 2026-12-25.
+It ran without the native decode addon (the addon built against the container's system FFmpeg crashes under Electron), so preview used WebCodecs.
+It found two bugs, both fixed: paste attributes failed inside the actor (`structuredClone` of an immer draft), and the mask shader
+did not compile under WebGL (a variable named `step`), which blacked out the masked layer.
+
+## Updates
+- `UPSTREAM_UPDATES_ENABLED = false` (`src/main/updates.ts`): the personal build never offers upstream releases.
+
 ## Known issues
-- The packaged app checks the upstream GitHub releases for updates (`electron-builder.yml` `publish`, `src/main/updates.ts`). An accepted update would replace this personal build with upstream WeftCut. Disable it before the first installer handed to the user.
+- Reverse renders only the stretch the clip plays plus 1 s each side; a reversed clip cannot be trimmed further than that.
+- Reverse drops an alpha channel.
+- Project schema is now v9. Merging upstream later needs care if upstream also adds a v9.
 
 ## Next action
-Phase 1: image crop/flip (schema v9), freeze frame, reverse, audio extraction, paste attributes, masks.
+Run the installer workflow on `phase-1-editing`; then Phase 2 (Hebrew).
