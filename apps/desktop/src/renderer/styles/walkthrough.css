@@ -54,7 +54,7 @@
 }
 
 .walkthrough-from {
-  margin-right: auto;
+  margin-inline-end: auto;
   color: var(--muted-foreground);
   font-size: var(--font-size-caption);
 }

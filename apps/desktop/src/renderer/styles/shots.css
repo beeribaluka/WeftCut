@@ -346,7 +346,7 @@
   background: none;
   color: inherit;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 
 .shots-cut-toggle:focus-visible {
@@ -390,7 +390,7 @@
   bottom: 0;
   left: 50%;
   width: calc(2 * var(--ui-px));
-  margin-left: calc(-1 * var(--ui-px));
+  margin-inline-start: calc(-1 * var(--ui-px));
   background: var(--selection);
   content: "";
   transition: opacity var(--transition-fast);
@@ -465,7 +465,7 @@
   flex: none;
   width: calc(34 * var(--ui-px));
   height: calc(4 * var(--ui-px));
-  margin-left: calc(6 * var(--ui-px));
+  margin-inline-start: calc(6 * var(--ui-px));
   border-radius: 999px;
   background: var(--surface-raised);
 }
@@ -529,7 +529,7 @@
 .shots-score {
   flex: none;
   min-width: 2.4em;
-  margin-left: calc(5 * var(--ui-px));
+  margin-inline-start: calc(5 * var(--ui-px));
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--font-size-micro);
   color: var(--muted-foreground);
@@ -601,7 +601,7 @@
   background: none;
   color: var(--foreground);
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 
 .shots-row-goto:hover .shots-timecode {
@@ -793,7 +793,7 @@
 
 
 .shots-description-tag {
-  margin-left: calc(4 * var(--ui-px));
+  margin-inline-start: calc(4 * var(--ui-px));
   padding: 0 calc(4 * var(--ui-px));
   border-radius: var(--radius-control);
   background: var(--muted);

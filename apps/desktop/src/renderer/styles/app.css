@@ -35,7 +35,7 @@
      hidden) and Win/Linux (no traffic lights at all) — so no platform or
      fullscreen selector is needed. max() so a narrow overlay can never shrink
      the header's own padding. */
-  padding-left: max(var(--app-chrome-inset), env(titlebar-area-x, var(--app-chrome-inset)));
+  padding-inline-start: max(var(--app-chrome-inset), env(titlebar-area-x, var(--app-chrome-inset)));
   /* The shared chrome band (app.css --app-chrome-height) as a FLOOR: the token
      is this header's own content height, so the sizing here is unchanged — it
      just publishes the number the startup and agent bars match. The token also

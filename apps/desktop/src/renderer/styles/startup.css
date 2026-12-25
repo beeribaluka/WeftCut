@@ -18,7 +18,7 @@
  * them the shared inset there instead — the same margin .app-header keeps
  * through its own padding. */
 html.platform-mac :is(.startup-titlebar, .agent-titlebar, .perf-titlebar) {
-  padding-right: var(--app-chrome-inset);
+  padding-inline-end: var(--app-chrome-inset);
 }
 
 .window-control {
@@ -510,7 +510,7 @@ html.platform-mac :is(.startup-titlebar, .agent-titlebar, .perf-titlebar) {
   /* Keep the settings button clear of the traffic lights. Mirrors .app-header:
      Chromium's own safe-content edge, which also restores itself as the
      leave-fullscreen animation starts rather than after it finishes. */
-  padding-left: max(var(--app-chrome-inset), env(titlebar-area-x, var(--app-chrome-inset)));
+  padding-inline-start: max(var(--app-chrome-inset), env(titlebar-area-x, var(--app-chrome-inset)));
   user-select: none;
   z-index: 10;
 }
@@ -524,14 +524,14 @@ html.platform-mac :is(.startup-titlebar, .agent-titlebar, .perf-titlebar) {
 
 /* Top-left app-level entries (settings, issue report, available update). The titlebar is
  * justify-content: flex-end (the locale toggle + caption buttons cluster
- * right), so margin-right: auto pins the group to the left edge. The icons
+ * right), so margin-inline-end: auto pins the group to the left edge. The icons
  * sit close together as one cluster — the bar's --app-chrome-gap separates
  * groups, not the buttons inside one. */
 .startup-titlebar-actions {
   display: flex;
   align-items: center;
   gap: calc(8 * var(--ui-px));
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 /* Borderless: the icon itself is the button — no pill chrome. */
@@ -910,7 +910,7 @@ html.platform-mac :is(.startup-titlebar, .agent-titlebar, .perf-titlebar) {
   background: transparent;
   border: none;
   color: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -954,7 +954,7 @@ html.platform-mac :is(.startup-titlebar, .agent-titlebar, .perf-titlebar) {
 
 .startup-recent-remove {
   align-self: center;
-  margin-right: calc(6 * var(--ui-px));
+  margin-inline-end: calc(6 * var(--ui-px));
   background: transparent;
   border: none;
   color: var(--muted-foreground);
@@ -1030,7 +1030,7 @@ html.platform-mac :is(.startup-titlebar, .agent-titlebar, .perf-titlebar) {
 .startup-recent-toggle-chevron {
   display: inline-flex;
   align-items: center;
-  margin-right: calc(4 * var(--ui-px));
+  margin-inline-end: calc(4 * var(--ui-px));
 }
 
 /* --- Compact form dialog (new project, workspace name, rename, checkpoint) --- */
@@ -1050,7 +1050,7 @@ html.platform-mac :is(.startup-titlebar, .agent-titlebar, .perf-titlebar) {
 }
 
 /* AppDialog's header holds the title plus an optional ✕, and `.settings-close`
- * steers itself right with `margin-left: auto` — which needs a flex parent.
+ * steers itself right with `margin-inline-start: auto` — which needs a flex parent.
  * Under block layout the ✕ stacks below the title in the left gutter. */
 .new-project-panel header {
   display: flex;
@@ -1163,7 +1163,7 @@ html.platform-mac :is(.startup-titlebar, .agent-titlebar, .perf-titlebar) {
   font-size: var(--font-size-caption);
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   direction: rtl;
-  text-align: left;
+  text-align: start;
   unicode-bidi: plaintext;
   white-space: nowrap;
   overflow: hidden;

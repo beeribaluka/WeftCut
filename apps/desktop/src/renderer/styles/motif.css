@@ -85,7 +85,7 @@
 /* Muted canvas-size tag next to the "Preview" heading — marks the canvas-mode
    box as the composition canvas. Undoes the h3's uppercase/bold styling. */
 .motif-preview-canvas-size {
-  margin-left: calc(8 * var(--ui-px));
+  margin-inline-start: calc(8 * var(--ui-px));
   color: var(--muted-foreground);
   font-weight: 400;
   text-transform: none;
@@ -163,7 +163,7 @@
   border-radius: var(--radius-card);
   color: var(--muted-foreground);
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 
 .motif-card:hover {
@@ -178,7 +178,7 @@
   border: 0;
   background: transparent;
   color: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

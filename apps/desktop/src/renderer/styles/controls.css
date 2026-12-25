@@ -14,7 +14,7 @@
   min-width: 0;
   padding: calc(5 * var(--ui-px)) calc(8 * var(--ui-px));
   font-size: var(--font-size-body);
-  text-align: left;
+  text-align: start;
   color: var(--foreground);
   background: var(--popover);
   border: 1px solid var(--border);
@@ -286,7 +286,7 @@
   width: 100%;
 }
 .app-input--clearable {
-  padding-right: calc(24 * var(--ui-px));
+  padding-inline-end: calc(24 * var(--ui-px));
 }
 /* The .app-input-clear ✕ is the one clear affordance — Chromium's native
  * search-cancel ✕ would sit right beside it and double it up. */
@@ -751,7 +751,7 @@
   border-radius: var(--radius-control);
   color: var(--foreground);
   font-size: var(--font-size-body);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background var(--transition-fast), color var(--transition-fast);
 }
@@ -1036,7 +1036,7 @@
 
 /* Align the meter and mic notices under the device selector (30px switch + 10px gap). */
 .recording-mic-sub {
-  padding-left: calc(40 * var(--ui-px));
+  padding-inline-start: calc(40 * var(--ui-px));
   min-width: 0;
 }
 
@@ -1082,7 +1082,7 @@
 .recording-meter-db {
   flex: none;
   min-width: calc(44 * var(--ui-px));
-  text-align: right;
+  text-align: end;
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   font-size: var(--font-size-micro);
@@ -1153,7 +1153,7 @@
 
 /* The way to the settings sits apart from the two answers, at the footer's start. */
 .recording-settings-link {
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 
 /* The recording light: breathes while recording, solid while starting or

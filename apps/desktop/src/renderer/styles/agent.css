@@ -223,7 +223,7 @@
 .realtime-preview-capability ul,
 .realtime-preview-stats ul {
   margin: 0;
-  padding-left: calc(16 * var(--ui-px));
+  padding-inline-start: calc(16 * var(--ui-px));
   list-style: disc;
 }
 

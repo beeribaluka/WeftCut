@@ -24,7 +24,7 @@ export function UpdateDialog({ onClose }: { onClose: () => void }) {
   const besideOthers = available || status.phase === 'error'
   const releases = (
     <Button variant={besideOthers ? 'ghost' : 'secondary'} size="lg"
-      className={besideOthers ? 'mr-auto' : undefined}
+      className={besideOthers ? 'me-auto' : undefined}
       onClick={() => openExternal(RELEASES_URL)}>
       {t('updates.releases')}
     </Button>
@@ -34,7 +34,7 @@ export function UpdateDialog({ onClose }: { onClose: () => void }) {
   // committed (macOS staged) update installs at the next exit regardless, so
   // it offers no skip.
   const skip = status.committed ? undefined : (
-    <Button variant="ghost" size="lg" className="mr-auto" disabled={status.phase === 'restarting'}
+    <Button variant="ghost" size="lg" className="me-auto" disabled={status.phase === 'restarting'}
       onClick={() => {
         if (!status.version) return
         void setAppSettings({ skipped_update_version: status.version }).catch(error => console.warn('[updates] skip', error))

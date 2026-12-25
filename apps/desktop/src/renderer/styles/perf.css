@@ -63,7 +63,7 @@
      .app-header in app.css for why that beats a hardcoded inset. The fallbacks
      are the Win/Linux values, where the renderer draws its own caption. */
   height: max(calc(34 * var(--ui-px)), env(titlebar-area-height, calc(34 * var(--ui-px))));
-  padding-left: max(calc(12 * var(--ui-px)), env(titlebar-area-x, calc(12 * var(--ui-px))));
+  padding-inline-start: max(calc(12 * var(--ui-px)), env(titlebar-area-x, calc(12 * var(--ui-px))));
   border-bottom: 1px solid var(--border-soft);
   background: var(--background);
   user-select: none;
@@ -267,7 +267,7 @@
   display: inline-block;
   width: calc(9 * var(--ui-px));
   height: calc(2 * var(--ui-px));
-  margin-right: calc(4 * var(--ui-px));
+  margin-inline-end: calc(4 * var(--ui-px));
   vertical-align: middle;
 }
 
@@ -324,7 +324,7 @@
 .perf-meter-val {
   flex: 0 0 auto;
   min-width: calc(58 * var(--ui-px));
-  text-align: right;
+  text-align: end;
   color: var(--muted-foreground);
   font-size: var(--font-size-micro);
 }
@@ -352,7 +352,7 @@
   font-size: var(--font-size-fine);
   font-weight: 600;
   letter-spacing: 0.05em;
-  text-align: left;
+  text-align: start;
   text-transform: uppercase;
   border-bottom: 1px solid rgba(55, 65, 81, 0.6);
 }
@@ -369,7 +369,7 @@
 }
 
 .perf-clips .perf-num {
-  text-align: right;
+  text-align: end;
 }
 
 .perf-clips-id {

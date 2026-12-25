@@ -410,7 +410,7 @@
    styling has to undo the button's. */
 .review-tack-group {
   border: 0;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -666,7 +666,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
   letter-spacing: 0.04em;
-  text-align: right;
+  text-align: end;
   line-height: var(--line-height-tight);
   /* One line, which the pane's height is made of: never wrap onto a second
      line — ellipsize instead (the full value is on `title`). */
@@ -881,7 +881,7 @@
   display: flex;
   align-items: center;
   gap: calc(6 * var(--ui-px));
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 /* The reset gutter, in a card and in a console strip alike. Hidden until its
@@ -978,7 +978,7 @@
 .mixer-role-meter-value {
   flex: none;
   min-width: calc(32 * var(--ui-px));
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
   font-size: var(--font-size-micro);
   color: var(--muted-foreground);
@@ -1050,8 +1050,8 @@
 .mixer-strip {
   flex: 1 1 0;
   min-width: var(--mixer-strip-min-width);
-  padding-left: calc(3 * var(--ui-px));
-  padding-right: calc(3 * var(--ui-px));
+  padding-inline-start: calc(3 * var(--ui-px));
+  padding-inline-end: calc(3 * var(--ui-px));
   border-radius: var(--radius-card);
   background: var(--surface-raised);
 }
@@ -1245,8 +1245,8 @@
      threshold's sum budgets for it. */
   width: var(--mixer-master-min-width);
   min-width: var(--mixer-master-min-width);
-  padding-left: 0;
-  padding-right: 0;
+  padding-inline-start: 0;
+  padding-inline-end: 0;
   background: var(--surface-sunken);
 }
 
@@ -1422,7 +1422,7 @@
 
 .mixer-master-value {
   flex: 0 0 auto;
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
   font-size: var(--font-size-micro);
   color: var(--muted-foreground);
@@ -1763,7 +1763,7 @@
   font-weight: 500;
   line-height: var(--line-height-tight);
   letter-spacing: normal;
-  text-align: left;
+  text-align: start;
   color: var(--foreground);
 }
 
@@ -1868,7 +1868,7 @@
   background: var(--surface-sunken);
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -1948,7 +1948,7 @@
   border: none;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   border-radius: var(--radius-control);
 }
@@ -2136,7 +2136,7 @@
   border: none;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -2268,7 +2268,7 @@
   font-size: var(--font-size-body);
   font-weight: 400;
   line-height: 1.45;
-  text-align: left;
+  text-align: start;
   white-space: normal;
   box-shadow: var(--shadow-menu);
 }
@@ -2400,7 +2400,7 @@
   /* Don't shrink the readout — opacity is 0.00–1.00, two digits past
      the decimal need to stay readable even when the panel is narrow. */
   flex: 0 0 auto;
-  text-align: right;
+  text-align: end;
 }
 
 /* Per-segment render status bar above the timeline. */
@@ -2523,7 +2523,7 @@
 }
 .add-effect-menu button {
   width: 100%;
-  text-align: left;
+  text-align: start;
   background: transparent;
   border: 0;
   color: var(--foreground);

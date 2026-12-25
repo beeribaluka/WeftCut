@@ -140,7 +140,7 @@
   background: transparent;
   color: var(--foreground);
   font: inherit;
-  text-align: left;
+  text-align: start;
 }
 
 button.history-row {
@@ -268,7 +268,7 @@ button.history-row:disabled {
   justify-content: center;
   width: calc(18 * var(--ui-px));
   height: calc(18 * var(--ui-px));
-  margin-left: calc(4 * var(--ui-px));
+  margin-inline-start: calc(4 * var(--ui-px));
   padding: 0;
   border: 0;
   border-radius: var(--radius-control);
@@ -288,7 +288,7 @@ button.history-row:disabled {
 }
 
 .history-group-row {
-  padding-left: calc(4 * var(--ui-px));
+  padding-inline-start: calc(4 * var(--ui-px));
 }
 
 .history-group-steps {
@@ -316,5 +316,5 @@ button.history-row:disabled {
 /* Expanded steps stay individually clickable — folding is a rendering
    affordance over a run, never a collapse of it. */
 .history-entry-row.is-nested {
-  padding-left: calc(30 * var(--ui-px));
+  padding-inline-start: calc(30 * var(--ui-px));
 }

@@ -11,7 +11,7 @@
 .error {
   color: var(--destructive);
   font-size: var(--font-size-body);
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .ping {
@@ -39,9 +39,9 @@
    and right (locale + window controls) groups, so it can never overlap
    the menus. */
 .header-search {
-  margin-left: auto;
+  margin-inline-start: auto;
   /* The same bar rhythm .header-right spaces its own items by. */
-  margin-right: var(--app-chrome-gap);
+  margin-inline-end: var(--app-chrome-gap);
   min-width: max-content;
   display: flex;
   align-items: center;
@@ -72,7 +72,7 @@
   flex: 1;
   min-width: max-content;
   white-space: nowrap;
-  text-align: left;
+  text-align: start;
 }
 
 .header-search-kbd {
@@ -334,7 +334,7 @@
 
 .release-notes ul {
   margin: 0 0 calc(12 * var(--ui-px));
-  padding-left: calc(18 * var(--ui-px));
+  padding-inline-start: calc(18 * var(--ui-px));
   list-style: disc;
 }
 
@@ -561,7 +561,7 @@
 }
 
 .release-notes-footer-meta {
-  margin-right: auto;
+  margin-inline-end: auto;
   display: flex;
   align-items: center;
   gap: calc(12 * var(--ui-px));

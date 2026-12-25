@@ -44,7 +44,7 @@
    does not scroll; reserving a gutter there would shift its centered copy. */
 html:not(.platform-mac) .media-pool-inner:not(.media-pool-inner--empty) {
   scrollbar-gutter: stable;
-  padding-right: max(0px, calc(16 * var(--ui-px) - 10px)); /* fixed-px: classic thin scrollbar, not a theme length */
+  padding-inline-end: max(0px, calc(16 * var(--ui-px) - 10px)); /* fixed-px: classic thin scrollbar, not a theme length */
 }
 
 /* Empty pool: center the placeholder copy and the large import CTA. */
@@ -197,7 +197,7 @@ html:not(.platform-mac) .media-pool-inner:not(.media-pool-inner--empty) {
 .media-list.is-layout-list .media-item-name {
   flex: 1;
   min-width: 0;
-  text-align: left;
+  text-align: start;
   border-top: none;
 }
 

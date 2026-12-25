@@ -262,7 +262,7 @@ const CARD_ROW =
 /// with the delete button rather than with the label. The gutter is a constant,
 /// and a label whose right edge depends on the width of a translated verb is not
 /// something a margin can track.
-const NOTE_INSET = "ml-[calc(15*var(--ui-px))] mr-[calc(22*var(--ui-px))]";
+const NOTE_INSET = "ms-[calc(15*var(--ui-px))] me-[calc(22*var(--ui-px))]";
 
 /// An empty note costs no height until the row is engaged. `group-focus-within`
 /// is not decoration here: the field is `display: none` at rest, so without it
@@ -429,7 +429,7 @@ function MarkerSectionView({
             type="button"
             aria-expanded={!collapsed}
             onClick={onToggle}
-            className="flex w-full cursor-pointer items-center gap-1 px-0.5 py-1.5 text-left text-[length:var(--font-size-caption)] font-semibold uppercase tracking-[0.04em] text-muted-foreground hover:text-foreground"
+            className="flex w-full cursor-pointer items-center gap-1 px-0.5 py-1.5 text-start text-[length:var(--font-size-caption)] font-semibold uppercase tracking-[0.04em] text-muted-foreground hover:text-foreground"
           >
             {collapsed ? <AppIcon icon={ChevronRight} size="body" /> : <AppIcon icon={ChevronDown} size="body" />}
             {heading}

@@ -463,8 +463,8 @@
   + .weft-quick-actions-section {
   border-left-width: 1px;
   border-left-style: solid;
-  margin-left: calc(4 * var(--ui-px));
-  padding-left: calc(4 * var(--ui-px));
+  margin-inline-start: calc(4 * var(--ui-px));
+  padding-inline-start: calc(4 * var(--ui-px));
 }
 
 .weft-quick-actions[data-orientation="vertical"]
@@ -538,8 +538,8 @@
 .weft-dock-tab-active-icon {
   display: none;
   flex: none;
-  margin-left: calc(6 * var(--ui-px));
-  margin-right: calc(-6 * var(--ui-px));
+  margin-inline-start: calc(6 * var(--ui-px));
+  margin-inline-end: calc(-6 * var(--ui-px));
   color: var(--ring);
 }
 

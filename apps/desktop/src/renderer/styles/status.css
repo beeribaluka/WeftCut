@@ -62,7 +62,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -268,7 +268,7 @@
 /* A countdown's Cancel beside the trigger, the look of a work row's Cancel. */
 .work-pill-cancel {
   align-self: center;
-  margin-left: calc(4 * var(--ui-px));
+  margin-inline-start: calc(4 * var(--ui-px));
   height: calc(20 * var(--ui-px));
   padding: 0 calc(8 * var(--ui-px));
   border: 1px solid var(--border);
@@ -422,7 +422,7 @@
   box-shadow: var(--shadow-popover);
   color: var(--foreground);
   font-size: var(--font-size-body);
-  text-align: left;
+  text-align: start;
   white-space: normal;
   z-index: var(--layer-status-panel);
   user-select: text;
@@ -533,7 +533,7 @@
 }
 
 .work-row-elapsed {
-  margin-left: auto;
+  margin-inline-start: auto;
   flex-shrink: 0;
   color: var(--muted-foreground);
   font-size: var(--font-size-caption);
@@ -574,11 +574,11 @@
 .work-row-actions {
   display: flex;
   gap: calc(6 * var(--ui-px));
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .work-row .compute-job-cancel {
-  margin-left: auto;
+  margin-inline-start: auto;
   height: calc(22 * var(--ui-px));
   padding: 0 calc(10 * var(--ui-px));
   border: 1px solid var(--border);

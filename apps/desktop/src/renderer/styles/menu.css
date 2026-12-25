@@ -77,7 +77,7 @@
   background: transparent;
   border: none;
   color: var(--foreground);
-  text-align: left;
+  text-align: start;
   padding: calc(6 * var(--ui-px)) calc(12 * var(--ui-px));
   font-size: var(--font-size-body);
   cursor: pointer;
@@ -134,7 +134,7 @@
 }
 
 .app-menu-item-accelerator {
-  margin-left: calc(24 * var(--ui-px));
+  margin-inline-start: calc(24 * var(--ui-px));
   color: var(--muted-foreground);
   font-size: var(--font-size-caption);
   font-variant-numeric: tabular-nums;
@@ -144,7 +144,7 @@
 /* Submenu trigger's right chevron — same right-aligned slot as the
  * accelerator, so rows with and without shortcuts stay aligned. */
 .app-submenu-chevron {
-  margin-left: calc(24 * var(--ui-px));
+  margin-inline-start: calc(24 * var(--ui-px));
   display: inline-flex;
   align-items: center;
   color: var(--muted-foreground);
@@ -171,5 +171,5 @@
 .menu-bar .error {
   color: var(--destructive);
   font-size: var(--font-size-body);
-  margin-left: auto;
+  margin-inline-start: auto;
 }

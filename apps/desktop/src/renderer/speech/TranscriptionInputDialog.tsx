@@ -16,13 +16,13 @@ export function TranscriptionInputDialog() {
       <div className="max-h-[50vh] overflow-y-auto space-y-3 text-sm">
         {quiet.length > 0 && <section>
           <p>{t("transcription_input.quiet")}</p>
-          <ul className="list-disc pl-5 break-words">{quiet.map(i => <li key={i.layerId}>
+          <ul className="list-disc ps-5 break-words">{quiet.map(i => <li key={i.layerId}>
             {i.label}{i.peakDbfs !== null && <span> — {t("transcription_input.estimate", { gain: estimatedNormalizationGain(i.peakDbfs).toFixed(1) })}</span>}
           </li>)}</ul>
         </section>}
         {unavailable.length > 0 && <section>
           <p>{t("transcription_input.unavailable")}</p>
-          <ul className="list-disc pl-5 break-words">{unavailable.map(i => <li key={i.layerId}>{i.label}</li>)}</ul>
+          <ul className="list-disc ps-5 break-words">{unavailable.map(i => <li key={i.layerId}>{i.label}</li>)}</ul>
         </section>}
         <p>{t("transcription_input.unchanged")}</p>
         {canNormalize && <p>{t("transcription_input.normalize_note")}</p>}

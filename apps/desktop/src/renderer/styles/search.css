@@ -46,7 +46,7 @@
 .search-row-label mark { background: none; color: var(--ring); font-weight: 600; }
 .search-row-context {
   flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
-  white-space: nowrap; font-size: var(--font-size-caption); opacity: 0.55; text-align: right;
+  white-space: nowrap; font-size: var(--font-size-caption); opacity: 0.55; text-align: end;
 }
 .search-row-badge {
   font-size: var(--font-size-micro); padding: calc(1 * var(--ui-px)) calc(6 * var(--ui-px)); border-radius: 999px;
@@ -58,7 +58,7 @@
 .search-row-kbd { font-size: var(--font-size-micro); opacity: 0.6; border: 1px solid var(--border); border-radius: var(--radius-control); padding: calc(1 * var(--ui-px)) calc(5 * var(--ui-px)); }
 .search-show-more {
   width: 100%; padding: calc(4 * var(--ui-px)) calc(12 * var(--ui-px)); border: 0; background: none;
-  color: inherit; font: inherit; font-size: var(--font-size-caption); text-align: left;
+  color: inherit; font: inherit; font-size: var(--font-size-caption); text-align: start;
   opacity: 0.6; cursor: pointer;
 }
 .search-show-more:hover { opacity: 1; }

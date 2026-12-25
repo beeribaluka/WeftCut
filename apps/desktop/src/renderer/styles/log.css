@@ -92,7 +92,7 @@
 .log-toolbar-actions {
   display: inline-flex;
   gap: calc(4 * var(--ui-px));
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .log-action {
@@ -318,7 +318,7 @@
 
 .log-op-children {
   margin-top: calc(4 * var(--ui-px)) !important;
-  padding-left: calc(24 * var(--ui-px)) !important;
+  padding-inline-start: calc(24 * var(--ui-px)) !important;
   border-left: 2px solid var(--border);
 }
 
