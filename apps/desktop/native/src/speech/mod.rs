@@ -70,6 +70,14 @@ pub fn covers_language(langs: &ModelLanguages, backend: SpeechBackend, language:
         .is_none_or(|l| l.iter().any(|x| x.eq_ignore_ascii_case(language)))
 }
 
+/// The language of a backend whose model declares exactly one.
+pub fn only_language(langs: &ModelLanguages, backend: SpeechBackend) -> Option<String> {
+    match langs.get(backend.as_str()).map(Vec::as_slice) {
+        Some([language]) => Some(language.clone()),
+        _ => None,
+    }
+}
+
 /// The refusal of a voiceover call with no provider selected.
 pub const NO_VOICEOVER_SELECTED: &str =
     "No voiceover provider is selected. Choose one in Settings → Voiceover.";
@@ -495,6 +503,11 @@ mod tests {
         assert!(covers_language(&langs, SpeechBackend::FunAsr, "zh"));
         assert!(!covers_language(&langs, SpeechBackend::FunAsr, "en"));
         assert!(covers_language(&langs, SpeechBackend::WhisperCpp, "en"));
+        assert_eq!(
+            only_language(&langs, SpeechBackend::FunAsr).as_deref(),
+            Some("zh")
+        );
+        assert_eq!(only_language(&langs, SpeechBackend::WhisperCpp), None);
     }
 
     /// The STRICT counterpart never substitutes: an explicitly-requested but

@@ -2475,7 +2475,13 @@ async fn transcribe_clip_job(
     .map_err(|e| McpToolError::internal_error(format!("transcription audio: {e:#}"), None))?;
     let request = speech::TranscribeRequest {
         audio_path: prepared.path.clone(),
-        language: language.clone(),
+        // A model that covers one language is told it: Whisper's own detection
+        // is unreliable on a model tuned to a single one.
+        language: language.clone().or_else(|| {
+            matches!(used_backend, speech::SpeechBackend::WhisperCpp)
+                .then(|| speech::only_language(&args.model_languages, used_backend))
+                .flatten()
+        }),
         want_word_timing: args.word_timestamps.unwrap_or(true),
     };
     // Normalize the backend's raw style → one Transcript (in the WAV's own

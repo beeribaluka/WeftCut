@@ -74,6 +74,8 @@ export interface ModelDefinition {
    *  another from `voiceoverModels` and the profile stores it. Absent for a
    *  provider with one model (OpenAI `tts-1`). */
   ttsModel?: string;
+  /** Translation key of a note shown beside the model: its cost on this machine. */
+  noteKey?: string;
 }
 export interface VoiceoverModel { id: string; label: string }
 /** The ElevenLabs voiceover models Settings offers, in display order, the
@@ -102,6 +104,9 @@ export function speechModelLanguages(profileId: string): readonly string[] | nul
 export const MODEL_DEFINITIONS: readonly ModelDefinition[] = [
   { id: "whisper-base", name: "Whisper Base", family: "speech", backend: "whisper_cpp", locality: "local", artifacts: ["whisper-cpp-runtime", "whisper-model-base"] },
   { id: "paraformer-zh", name: "Paraformer 中文", family: "speech", backend: "funasr", locality: "local", artifacts: ["funasr-runtime", "funasr-model-paraformer-zh"], languages: ["zh"] },
+  // Hebrew speech. `languages` also makes the engine transcribe as Hebrew
+  // rather than guess: this model's language detection is unreliable.
+  { id: "ivrit-turbo", name: "ivrit.ai Turbo · עברית", family: "speech", backend: "whisper_cpp", locality: "local", artifacts: ["whisper-cpp-runtime", "whisper-model-ivrit-turbo"], languages: ["he"], noteKey: "models.note_ivrit_turbo" },
   { id: "openai-whisper", name: "OpenAI Whisper", family: "speech", backend: "openai", locality: "online", artifacts: [] },
   // No `languages`: Scribe is multilingual, and it names rare languages by
   // three-letter codes a primary-subtag list would refuse.

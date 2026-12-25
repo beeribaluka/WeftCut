@@ -131,6 +131,7 @@ export function ModelEditor({ model, name: displayName, mode, backendOverride, o
   return <div className="settings-model-editor">
     <p className="settings-model-state">{isNew ? adapterNames[backend] : displayName}</p>
     {requiresName && <div className="settings-key-input-row"><span className="settings-slider-label">{t("models.name")}</span><AppInput value={name} ariaLabel={t("models.name")} disabled={busy} onValueChange={setName} /></div>}
+    {model.noteKey && <p className="settings-toggle-hint">{t(model.noteKey)}</p>}
     {needsDownload && <p className="settings-toggle-hint">{t("models.download_size", { size: `${(model.missingBytes / 1024 ** 3).toFixed(2)} GB` })}</p>}
     {!model.supported && !newIdentity && <p className="settings-toggle-hint">{t("models.unsupported")}</p>}
     {mode === "prepare" && model.locality === "local" && !model.custom ? <details className="settings-model-disclosure"><summary>{t("models.edit_model")}</summary><div className="settings-model-fields">{fields}</div></details> : <div className="settings-model-fields">{fields}</div>}

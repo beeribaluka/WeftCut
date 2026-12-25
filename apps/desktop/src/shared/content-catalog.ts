@@ -15,6 +15,9 @@
 
 import type { ContentItem } from "./content-download";
 
+const IVRIT_TURBO_URL =
+  "https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ggml/resolve/2130c78e4a9cb4914cc4df91a1c3031407789705/ggml-model.bin?download=true";
+
 export const CONTENT_CATALOG: readonly ContentItem[] = [
   {
     id: "whisper-cpp-runtime",
@@ -116,6 +119,49 @@ export const CONTENT_CATALOG: readonly ContentItem[] = [
         archive: "none",
         entryPath: "ggml-base.bin",
         fields: { model: "ggml-base.bin" },
+      },
+    },
+  },
+  // Hebrew, on demand (never bundled): ivrit.ai's Whisper large-v3-turbo in
+  // whisper.cpp's GGML format, Apache-2.0, from ivrit.ai's own repository at a
+  // fixed revision. A new revision is a new version and checksum here.
+  {
+    id: "whisper-model-ivrit-turbo",
+    kind: "speech-model",
+    version: "2130c78e4a9cb4914cc4df91a1c3031407789705",
+    labelKey: "content_whisper_model_ivrit_turbo",
+    license: {
+      name: "Apache-2.0",
+      upstreamUrl: "https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ggml",
+    },
+    speech: { backend: "whisper_cpp" },
+    platforms: {
+      "win32-x64": {
+        url: IVRIT_TURBO_URL,
+        sha256:
+          "c8090411113357097bfafc2b8e228ec1639fa7f5fe4ecb5d054ac0ccef8641b1",
+        bytes: 1624555275,
+        archive: "none",
+        entryPath: "ggml-model.bin",
+        fields: { model: "ggml-model.bin" },
+      },
+      "linux-x64": {
+        url: IVRIT_TURBO_URL,
+        sha256:
+          "c8090411113357097bfafc2b8e228ec1639fa7f5fe4ecb5d054ac0ccef8641b1",
+        bytes: 1624555275,
+        archive: "none",
+        entryPath: "ggml-model.bin",
+        fields: { model: "ggml-model.bin" },
+      },
+      "darwin-arm64": {
+        url: IVRIT_TURBO_URL,
+        sha256:
+          "c8090411113357097bfafc2b8e228ec1639fa7f5fe4ecb5d054ac0ccef8641b1",
+        bytes: 1624555275,
+        archive: "none",
+        entryPath: "ggml-model.bin",
+        fields: { model: "ggml-model.bin" },
       },
     },
   },

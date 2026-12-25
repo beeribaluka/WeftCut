@@ -161,6 +161,7 @@ export function ModelSection({ family, onError }: { family: ModelFamily; onError
       {active ? <>
         <div className="settings-model-card-header"><strong>{name(active)}</strong><span className="settings-badge settings-badge-on">{t(active.locality === "local" ? "models.local" : "models.online")}</span></div>
         <p className="settings-model-state">{state(active)}{active.executionDevice === "cpu" ? ` · ${t("models.cpu_state")}` : ""}</p>
+        {active.noteKey && <p className="settings-toggle-hint">{t(active.noteKey)}</p>}
         {active.endpoint && <p className="settings-model-address">{active.endpoint.model} · {active.endpoint.url}</p>}
         {active.ttsModel && <p className="settings-model-address">{voiceoverModels(active).find(m => m.id === active.ttsModel)?.label ?? active.ttsModel}</p>}
         {(active.downloadedBytes ?? 0) > 0 && <p className="settings-model-state">{modelSize(active.downloadedBytes!)}</p>}
