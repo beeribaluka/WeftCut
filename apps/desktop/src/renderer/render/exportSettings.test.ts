@@ -1,3 +1,4 @@
+import { framingRect } from "../../shared/exportSettings";
 import { describe, expect, it } from "vitest";
 import {
   type Container,
@@ -535,5 +536,15 @@ describe("encoderHwHint", () => {
   // Why "auto" may never ask for hardware: see the LANDMINE on `encoderHwHint`.
   it("never asks for hardware under auto", () => {
     expect(encoderHwHint("auto")).toBeUndefined();
+  });
+});
+
+describe("framingRect", () => {
+  const comp = { width: 1080, height: 1920 };
+  it("fit keeps the whole picture, centred with bars", () => {
+    expect(framingRect(comp, { width: 1920, height: 1080 }, "fit")).toEqual({ x: 656.25, y: 0, width: 607.5, height: 1080 });
+  });
+  it("fill covers the frame and crops the overflow evenly", () => {
+    expect(framingRect(comp, { width: 1080, height: 1080 }, "fill")).toEqual({ x: 0, y: -420, width: 1080, height: 1920 });
   });
 });

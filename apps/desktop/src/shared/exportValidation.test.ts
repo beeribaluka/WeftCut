@@ -24,13 +24,19 @@ describe("resolveExportRequest", () => {
     { quality: "custom", customBitrate: null },
     { maxBitrate: 1 },
     { resolutionHeight: 2160 },
-    { fps: 60 },
+    { resolutionWidth: 1080 },
     { includeVideo: false, includeAudio: false },
   ])("exposes persisted draft settings and a validation issue %j", (saved) => {
     const result = resolveExportOptions(saved, comp);
     expect(result.settings).toMatchObject(saved);
     expect(result.validation_issue).toEqual(expect.any(String));
     expect(() => resolveExportRequest(saved, undefined, comp)).toThrow(ExportValidationError);
+  });
+
+  it("accepts a rate above the composition's and an exact size of another shape", () => {
+    const out = resolve({ fps: 60, resolutionWidth: 1080, resolutionHeight: 1920 });
+    expect(out.fps).toEqual({ num: 60, den: 1 });
+    expect(out.dimensions).toEqual({ width: 1080, height: 1920 });
   });
 
   it("omits a validation issue for valid defaults", () => {
@@ -94,7 +100,7 @@ describe("resolveExportRequest", () => {
     { encoderEngine: "webcodecs", rateMode: "quality" },
     { encoderEngine: "webcodecs", codec: "hevc", bitDepth: 10 },
     { encoderEngine: "webcodecs", codec: "prores", bitDepth: 10, container: "mov" },
-    { quality: "custom" }, { resolutionHeight: 2160 }, { resolutionHeight: 1 }, { fps: 30 },
+    { quality: "custom" }, { resolutionHeight: 2160 }, { resolutionHeight: 1 }, { fps: 121 }, { resolutionWidth: 1080 },
     { maxBitrate: 1 },
   ])("rejects incompatible settings without correcting explicit choices %j", (patch) => {
     expect(() => resolve(patch)).toThrow(ExportValidationError);

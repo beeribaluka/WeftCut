@@ -57,6 +57,8 @@ export interface RunExportInit {
   outputFps?: { num: number; den: number };
   /// Seconds between forced keyframes. Absent ⇒ 1 second.
   keyframeIntervalSec?: number;
+  /** See the worker request's `framing`. */
+  framing?: "fit" | "fill";
   /// Optional progress callback. Fires with (framesEncoded,
   /// totalFrames) on every progress event.
   onProgress?: (encoded: number, total: number) => void;
@@ -282,6 +284,7 @@ export async function runExport(init: RunExportInit): Promise<RunExportResult> {
     outputFpsNum: outFpsNum,
     outputFpsDen: outFpsDen,
     keyframeIntervalSec: init.keyframeIntervalSec ?? 1,
+    ...(init.framing ? { framing: init.framing } : {}),
     canvas: offscreen,
     motifStream: hasMotifs,
     frameWindows: init.resourcePlan.frameWindows,

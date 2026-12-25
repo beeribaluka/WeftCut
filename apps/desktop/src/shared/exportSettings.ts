@@ -61,6 +61,8 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   channels: null,
 };
 
+export type ExportFraming = "fit" | "fill";
+
 export interface ExportSettings {
   /// Write a video stream. false + includeAudio ⇒ audio-only (.m4a/.mka);
   /// both false is rejected by the dialog (nothing to export).
@@ -71,7 +73,15 @@ export interface ExportSettings {
   /// Target output height in pixels; null = follow composition. Width is
   /// derived from the composition aspect ratio. Downscale-only.
   resolutionHeight: number | null;
-  /// Target output fps (integer); null = follow composition fps.
+  /// With `resolutionHeight`, an exact output size that may differ in shape
+  /// from the composition (a 1:1 file of a 9:16 edit). Null = the width
+  /// follows the composition's shape.
+  resolutionWidth: number | null;
+  /// How the picture meets an exact size of another shape: "fit" keeps all of
+  /// it and pads with black, "fill" covers the frame and crops the overflow.
+  framing: ExportFraming;
+  /// Target output fps (integer); null = follow composition fps. A rate above
+  /// the composition's repeats source frames; it adds no motion to them.
   fps: number | null;
   codec: CodecId;
   quality: QualityPreset;
@@ -131,6 +141,8 @@ export const DEFAULT_EXPORT_SETTINGS: ExportSettings = {
   includeVideo: true,
   includeAudio: true,
   resolutionHeight: null,
+  resolutionWidth: null,
+  framing: "fit",
   fps: null,
   codec: "h264",
   quality: "medium",
@@ -188,6 +200,9 @@ export function resolveOutputDims(
   if (settings.resolutionHeight == null) {
     return { width: makeEven(comp.width), height: makeEven(comp.height) };
   }
+  if (settings.resolutionWidth != null) {
+    return { width: makeEven(settings.resolutionWidth), height: makeEven(settings.resolutionHeight) };
+  }
   const targetH = Math.min(settings.resolutionHeight, comp.height);
   const scale = targetH / comp.height;
   return {
@@ -195,6 +210,27 @@ export function resolveOutputDims(
     height: makeEven(targetH),
   };
 }
+
+/// Where the composition's picture lands inside an output of another shape.
+export function framingRect(
+  comp: { width: number; height: number },
+  out: { width: number; height: number },
+  framing: ExportFraming,
+): { x: number; y: number; width: number; height: number } {
+  const sx = out.width / comp.width;
+  const sy = out.height / comp.height;
+  const scale = framing === "fill" ? Math.max(sx, sy) : Math.min(sx, sy);
+  const width = comp.width * scale;
+  const height = comp.height * scale;
+  return { x: (out.width - width) / 2, y: (out.height - height) / 2, width, height };
+}
+
+/// The ready-made output sizes offered beside the downscale heights.
+export const FRAME_SIZES = [
+  { width: 1080, height: 1920 },
+  { width: 1080, height: 1080 },
+  { width: 1920, height: 1080 },
+] as const;
 
 export function downscaleHeightOptions(compHeight: number): number[] {
   return STANDARD_HEIGHTS.filter((h) => h < compHeight);

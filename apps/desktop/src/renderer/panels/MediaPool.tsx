@@ -57,6 +57,7 @@ import { parseCommandError } from "../errors/parseCommandError";
 import { registerRevealMedia } from "../state/navigation";
 import { invalidateShotSource } from "../shots/shotsStore";
 import { tryMutate } from "../errors/tryMutate";
+import { ProxyHint } from "./ProxyHint";
 import { useProxyPrefStore, requestQuickProxy, setProxyOverride } from "../state/proxyPreferenceStore";
 import { setAppSettings, useMediaPoolLayout } from "../settings/appSettingsStore";
 import { openComposition } from "../state/compositionAnchorStore";
@@ -557,6 +558,7 @@ export function MediaPool({
           ))}
         </div>
       </div>
+      <ProxyHint media={media} />
       <div className="media-pool-inner">
         {visible.length === 0 ? (
           <p className="placeholder">

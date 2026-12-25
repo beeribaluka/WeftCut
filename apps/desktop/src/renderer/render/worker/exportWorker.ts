@@ -19,13 +19,21 @@
 //     awaits each output frame and returns credits after consuming its pixels.
 //     VideoClip / ImageOverlay / Color / Text render fine.
 
-import { Application, Container, DOMAdapter, RenderTexture, TexturePool, WebWorkerAdapter } from "pixi.js";
+import {
+  Application,
+  Container,
+  DOMAdapter,
+  RenderTexture,
+  TexturePool,
+  WebWorkerAdapter,
+  Sprite,
+} from "pixi.js";
 import type { WebGLRenderer } from "pixi.js";
 
 import { approxFrameDurUs } from "../../frames";
 import type { MediaSummary, ProjectSummary } from "../../ipc";
 import { selectActiveVideoLayers } from "../activeVideoLayers";
-import { gopFrames } from "../exportSettings";
+import { framingRect, gopFrames } from "../exportSettings";
 import { Compositor } from "../Compositor";
 import { ExportDecoderPool, exportHandleKey } from "../decoder/ExportDecoderPool";
 import { EncoderSink } from "./encoder";
@@ -316,6 +324,11 @@ async function runExport(req: Extract<ExportRequest, { type: "start" }>) {
   const needsScale =
     outWidth !== req.project.width || outHeight !== req.project.height;
 
+  // An exact size of another shape: the picture is placed, not stretched.
+  const placed = req.framing && needsScale
+    ? framingRect({ width: req.project.width, height: req.project.height }, { width: outWidth, height: outHeight }, req.framing)
+    : null;
+
   // 4. Encoder pipeline. Dims/fps come from the encoder config + output fps.
   // For the native-sink path, encoding rides the Rust ffmpeg sink (pack +
   // IPC write), so the WebCodecs EncoderSink is not created.
@@ -336,6 +349,8 @@ async function runExport(req: Extract<ExportRequest, { type: "start" }>) {
   // event (desired; don't catch it here).
   let compositeRT: RenderTexture | null = null;
   let pack: PackYuv420p10 | PackYuvPlanar | null = null;
+  let placedRT: RenderTexture | null = null;
+  let placedStage: Container | null = null;
   if (nativeSink) {
     compositeRT = RenderTexture.create({
       width: req.project.width,
@@ -346,6 +361,14 @@ async function runExport(req: Extract<ExportRequest, { type: "start" }>) {
       sinkFmt === "yuv420p10le"
         ? new PackYuv420p10(app.renderer as WebGLRenderer, outWidth, outHeight, req.nativeSink!.readbackFrames)
         : new PackYuvPlanar(app.renderer as WebGLRenderer, outWidth, outHeight, sinkFmt!, req.nativeSink!.readbackFrames);
+    if (placed) {
+      placedRT = RenderTexture.create({ width: outWidth, height: outHeight, format: tenBit ? "rgba16float" : "rgba8unorm" });
+      const picture = new Sprite(compositeRT);
+      picture.position.set(placed.x, placed.y);
+      picture.setSize(placed.width, placed.height);
+      placedStage = new Container();
+      placedStage.addChild(picture);
+    }
   }
 
   // 5. Frame grid — driven by OUTPUT fps. The grid is time-based, so a lower
@@ -565,7 +588,8 @@ async function runExport(req: Extract<ExportRequest, { type: "start" }>) {
             // Readback runs a batch behind: frames queue on the GPU until the
             // ring is full, then all of them are read with one wait for the GPU.
             const capT0 = performance.now();
-            pack!.submit(compositeRT!);
+            if (placedRT) app.renderer.render({ container: placedStage!, target: placedRT, clear: true, clearColor: "#000000" });
+            pack!.submit(placedRT ?? compositeRT!);
             const batch = pack!.full ? pack!.drain(sinkFrames!.buffer) : [];
             captureMs += performance.now() - capT0;
 
@@ -599,12 +623,16 @@ async function runExport(req: Extract<ExportRequest, { type: "start" }>) {
             const capT0 = performance.now();
             let source: CanvasImageSource = req.canvas as unknown as CanvasImageSource;
             if (scaleCtx && scaleCanvas) {
+              if (placed) {
+                scaleCtx.fillStyle = "#000000";
+                scaleCtx.fillRect(0, 0, outWidth, outHeight);
+              }
               scaleCtx.drawImage(
                 req.canvas as unknown as CanvasImageSource,
-                0,
-                0,
-                outWidth,
-                outHeight,
+                placed?.x ?? 0,
+                placed?.y ?? 0,
+                placed?.width ?? outWidth,
+                placed?.height ?? outHeight,
               );
               source = scaleCanvas as unknown as CanvasImageSource;
             }

@@ -7,9 +7,9 @@ Upstream base: WeftCut/WeftCut `main` at `721c030be408b0872a3a80ebe18b75b5c2122a
 | --- | --- |
 | 0 Build foundation | VERIFIED |
 | 1 Editing tools | Built and tested in the app on Linux; Windows installer built |
-| 2 Hebrew, text, captions | Built and tested on Linux; Windows installer build pending |
-| 3 Prompt-based editing | 7 scenarios PASS, captions PARTIAL (no transcription in app); installer build pending |
-| 4 Hardening | NOT STARTED |
+| 2 Hebrew, text, captions | Built and tested on Linux; Windows installer built |
+| 3 Prompt-based editing | 7 scenarios PASS, captions PARTIAL (no transcription in app); installer: run 51785811263 |
+| 4 Hardening | Built and tested on Linux; final installer pending |
 
 ## Decisions
 - Work on phase branches. The existing `electron-ci.yml` runs on pushes and PRs to `main`, so anything committed to `main` uses `[skip ci]`.
@@ -69,6 +69,23 @@ on a 4-thread Windows runner a 24 s FLEURS recording took 34 s including model l
 The scenario run found that Cut to beat could leave the first clip 0.5 s long when the analysis missed the first beat; fixed
 (the grid is carried back to the start, and no piece is shorter than half the asked interval unless the source is).
 
+## Phase 4 (branch `phase-4-hardening`)
+| Item | Status |
+| --- | --- |
+| Export sizes 1080x1920, 1080x1080, 1920x1080 and custom, fit or fill | VERIFIED on Linux from the exported files; the dialog controls by component tests and typecheck only |
+| 24/30/60 fps and custom rate and bitrate | VERIFIED on Linux. A rate above the canvas repeats video frames; the dialog says so |
+| 1080x1920 and 1080x1080 canvas presets | VERIFIED by component test |
+| 4K proxy recommendation in the media pool | VERIFIED by component test; not seen with a real 4K file in the app |
+| 20 s sample project (video, image, masks, keyframes, colour, music, Hebrew titles, captions) | VERIFIED: `e2e/personal/v1-sample-project.spec.ts` |
+| Duration, size, rate, frames, Hebrew text | 600 frames, 20.000 s; frames inspected |
+| Audio sync | flash at 17.000 s, beep at 17.005 s |
+| Save, close, reopen, undo/redo, cancelled export | VERIFIED |
+| 1080p30 with 3 video, 2 text layers and colour on the i5 laptop | UNVERIFIED |
+
+Behaviour changed from upstream: export now accepts a frame rate above the canvas rate (upstream refused it) and an
+exact output size; the tests that asserted the refusals were updated, and `CanvasSection` tests use another
+off-list size.
+
 ## Updates
 - `UPSTREAM_UPDATES_ENABLED = false` (`src/main/updates.ts`): the personal build never offers upstream releases.
 
@@ -81,6 +98,7 @@ The scenario run found that Cut to beat could leave the first clip 0.5 s long wh
 - Run 51773193720 (phase-1-editing) failed the upstream check `the snapshot has not drifted far from the directory`; fixed by keeping our specs in `e2e/personal`.
 
 ## Next action
-Record the `phase-2-hebrew` installer run (51782709415), build the Phase 3 installer, then Phase 4 on `phase-4-hardening`.
+Build the final installer from `phase-4-hardening`, send the Hebrew report, then stop.
 
 Phase 1 installer: run https://github.com/beeribaluka/WeftCut/actions/runs/51777715698 (commit a51f531), all steps passed.
+Phase 2 installer: run https://github.com/beeribaluka/WeftCut/actions/runs/51782709415 (commit 35549dd), all steps passed.

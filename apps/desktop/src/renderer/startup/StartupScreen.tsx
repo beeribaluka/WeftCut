@@ -65,7 +65,7 @@ import {
 import {
   DEFAULT_CANVAS,
   FPS_OPTIONS,
-  RESOLUTION_PRESETS,
+  CANVAS_PRESETS,
   canvasSizeError,
   fpsLabel,
   resolutionLabel,
@@ -684,7 +684,7 @@ export function NewProjectForm({
             disabled={busy}
             ariaLabel={t("new_project.resolution")}
             options={[
-              ...RESOLUTION_PRESETS.map((r) => ({
+              ...CANVAS_PRESETS.map((r) => ({
                 value: `${r.width}x${r.height}`,
                 label: resolutionLabel(r),
               })),

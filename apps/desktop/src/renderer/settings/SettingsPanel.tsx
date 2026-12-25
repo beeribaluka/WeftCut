@@ -56,7 +56,7 @@ import { FontSelect } from "../components/FontSelect";
 import { setPreferProxies, useProxyPrefStore } from "../state/proxyPreferenceStore";
 import {
   FPS_OPTIONS,
-  RESOLUTION_PRESETS,
+  CANVAS_PRESETS,
   canvasSizeError,
   fpsLabel,
   resolutionLabel,
@@ -1116,7 +1116,7 @@ export function CanvasSection({
   /// with any size an MCP caller set).
   const matchesPreset =
     composition !== null &&
-    RESOLUTION_PRESETS.some((p) => p.width === composition.width && p.height === composition.height);
+    CANVAS_PRESETS.some((p) => p.width === composition.width && p.height === composition.height);
   const isCustom = composition !== null && (customMode || !matchesPreset);
   const presetValue =
     composition === null ? "" : isCustom ? "custom" : `${composition.width}x${composition.height}`;
@@ -1167,7 +1167,7 @@ export function CanvasSection({
             void patch({ width: w, height: h });
           }}
           options={[
-            ...RESOLUTION_PRESETS.map((p) => ({
+            ...CANVAS_PRESETS.map((p) => ({
               value: `${p.width}x${p.height}`,
               label: resolutionLabel(p),
             })),

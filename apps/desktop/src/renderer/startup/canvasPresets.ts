@@ -22,6 +22,14 @@ export const RESOLUTION_PRESETS: ReadonlyArray<{ width: number; height: number }
     return { width: w % 2 === 0 ? w : w + 1, height };
   });
 
+/// Every preset both surfaces offer: the two social shapes first (vertical and
+/// square), then the 16:9 ladder.
+export const CANVAS_PRESETS: ReadonlyArray<{ width: number; height: number }> = [
+  { width: 1080, height: 1920 },
+  { width: 1080, height: 1080 },
+  ...RESOLUTION_PRESETS,
+];
+
 /// The authoring rules themselves — rate ladder, default, bounds, size check —
 /// live in `shared/newProject.ts`, where MCP's `create_project` reads them too.
 export {

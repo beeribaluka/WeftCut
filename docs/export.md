@@ -292,7 +292,11 @@ An export preset is a named, versioned copy of portable output values
 `decodeEngine` and `hwAccel`. Paths, conflict policy and range are never part
 of a preset. Built-ins (`builtin:match`, `builtin:hd` 720p, `builtin:fullhd`
 1080p, `builtin:uhd` 2160p) are read-only and seed explicit bitrates for
-standard and high frame rates. Personal presets and `default_export_preset_id`
+standard and high frame rates. `builtin:vertical` 1080×1920, `builtin:square`
+1080×1080 and `builtin:landscape` 1920×1080 name both sides: `resolutionWidth`
+with `resolutionHeight` is an exact size of any shape, and `framing` (`fit`
+pads black, `fill` crops) places the composition in it (`framingRect`). The
+preview shows the canvas, not that crop or padding. Personal presets and `default_export_preset_id`
 live in `app_settings.json`; library changes are individual
 create/update/delete operations in main, an update carrying a new name,
 new values or both. Names are capped at
@@ -300,8 +304,9 @@ new values or both. Names are capped at
 
 - **Copy, not reference.** Applying a preset copies its values into the dialog
   through `applyExportPreset`, which keeps the height-based, downscale-only,
-  aspect-preserving resolution contract (a larger target follows the project;
-  fractional project rates stay fractional). Projects keep their own snapshot
+  aspect-preserving resolution contract for a height-only preset (a larger
+  target follows the project; fractional project rates stay fractional). A
+  rate above the composition's is allowed; its video frames repeat. Projects keep their own snapshot
   when a preset changes or is deleted.
 - **Precedence.** Saved project settings, then the personal default, then
   `builtin:match` (also the fallback for a missing default). UI and MCP share

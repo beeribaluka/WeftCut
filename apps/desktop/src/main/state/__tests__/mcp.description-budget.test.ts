@@ -73,8 +73,10 @@ const PROPERTY_DESCRIPTION_CAP = 260
 // fit or fill) and the crop and mirror fields of image layers, and by 1,200 B
 // for `freeze_frame`, which no other tool can do, and by 1,500 B for
 // `detach_audio` and `save_clip_audio`, and by 1,000 B for `paste_attributes`, and by 1,000 B for `reverse_clip`. Raised by 1,500 B for the text preset
-// timing fields, the caption highlight fields and `set_caption_highlight`.
-const CATALOG_BYTE_BUDGET = 168_000
+// timing fields, the caption highlight fields and `set_caption_highlight`, and
+// by 1,200 B for the exact export size (`resolution_width`, `framing`), which
+// no other argument can express.
+const CATALOG_BYTE_BUDGET = 169_200
 
 function compact(v: unknown): string { return JSON.stringify(v) }
 

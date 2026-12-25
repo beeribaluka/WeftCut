@@ -85,6 +85,9 @@ export type ExportRequest =
       /// composition fps.
       outputFpsNum?: number;
       outputFpsDen?: number;
+      /// Set for an exact output size: how the composition's picture meets it.
+      /// Absent ⇒ the composite is scaled to the encoder's size.
+      framing?: "fit" | "fill";
       /// Seconds between forced keyframes. The Worker derives the GOP (frames)
       /// from this at the output fps. Absent ⇒ 1 second.
       keyframeIntervalSec?: number;

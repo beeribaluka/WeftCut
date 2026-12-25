@@ -834,6 +834,7 @@ export function createExportRunner(deps: {
           startUs: exportRange.startUs,
           endUs: exportRange.endUs,
           keyframeIntervalSec: settings.keyframeIntervalSec,
+          ...(settings.resolutionWidth != null ? { framing: settings.framing } : {}),
           writeChunk,
           signal: AbortSignal.any([exportController.signal, audioFailed.signal]),
           bitDepth: compositeBitDepth(settings),

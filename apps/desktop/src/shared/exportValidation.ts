@@ -26,7 +26,10 @@ const audioProperties = {
 };
 const properties = {
   includeVideo: { type: "boolean" }, includeAudio: { type: "boolean" },
-  resolutionHeight: nullablePositiveInteger, fps: nullablePositiveInteger,
+  resolutionHeight: nullablePositiveInteger,
+  resolutionWidth: { type: ["integer", "null"], minimum: 16, maximum: 7680 },
+  framing: enumSchema(["fit", "fill"]),
+  fps: { type: ["integer", "null"], minimum: 1, maximum: 120 },
   codec: enumSchema(["h264", "av1", "hevc", "prores", "dnxhr"]),
   quality: enumSchema(["low", "medium", "high", "custom"]),
   customBitrate: nullablePositiveInteger,
@@ -182,11 +185,11 @@ export function resolveExportRequest(
   }
   if (composition.width < 2 || composition.height < 2) throw new ExportValidationError("Composition dimensions are too small");
   if (!settings.includeVideo && !settings.includeAudio) throw new ExportValidationError("Enable video or audio for export");
-  if (settings.resolutionHeight != null && settings.resolutionHeight > composition.height) {
-    throw new ExportValidationError("resolutionHeight cannot exceed composition height");
-  }
-  if (settings.fps != null && settings.fps > composition.fps_num / composition.fps_den) {
-    throw new ExportValidationError("fps cannot exceed composition frame rate");
+  if (settings.resolutionWidth != null) {
+    if (settings.resolutionHeight == null) throw new ExportValidationError("resolutionWidth needs resolutionHeight");
+    if (settings.resolutionHeight < 16 || settings.resolutionHeight > 7680) throw new ExportValidationError("resolutionHeight must be 16..7680");
+  } else if (settings.resolutionHeight != null && settings.resolutionHeight > composition.height) {
+    throw new ExportValidationError("resolutionHeight cannot exceed composition height unless resolutionWidth is set too");
   }
   if (settings.includeVideo) {
     if (!isCodecContainerValid(settings.codec, settings.container)) throw new ExportValidationError("Codec is incompatible with container");

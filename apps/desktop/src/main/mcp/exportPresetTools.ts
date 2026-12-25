@@ -7,7 +7,7 @@ import { exportWire } from '../../shared/exportJob';
 import { ExportValidationError } from '../../shared/exportValidation';
 import { ExportJobError } from '../exportJobs';
 
-const builtinNames: Record<string, string> = { match: 'Match project', hd: '720p HD Landscape', fullhd: '1080p Full HD Landscape', uhd: '4K UHD Landscape' };
+const builtinNames: Record<string, string> = { match: 'Match project', vertical: 'Vertical 1080×1920', square: 'Square 1080×1080', landscape: 'Landscape 1920×1080', hd: '720p HD Landscape', fullhd: '1080p Full HD Landscape', uhd: '4K UHD Landscape' };
 const record = (p: ExportPreset, defaultId: string) => ({ id: p.id, name: p.id.startsWith('builtin:') ? builtinNames[p.name] : p.name,
   version: p.version, read_only: p.id.startsWith('builtin:'), is_default: p.id === defaultId,
   settings: p.values, ...(p.bitrateByFrameRate ? { bitrate_by_frame_rate: p.bitrateByFrameRate } : {}) });

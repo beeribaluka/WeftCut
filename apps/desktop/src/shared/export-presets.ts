@@ -45,6 +45,14 @@ export const BUILTIN_EXPORT_PRESETS: readonly ExportPreset[] = [
       audio: { ...base.audio, sampleRate: 48_000, channels: 2, bitrate: audioRate } },
     bitrateByFrameRate: { standard, high },
   })),
+  ...([
+    ['vertical', 1080, 1920],
+    ['square', 1080, 1080],
+    ['landscape', 1920, 1080],
+  ] as const).map(([name, width, height]): ExportPreset => ({
+    id: `builtin:${name}`, name, version: 1,
+    values: { ...base, resolutionWidth: width, resolutionHeight: height, quality: 'high' },
+  })),
 ];
 
 export const exportPresetNameKey = (name: string): string => name.trim().normalize('NFKC').toLowerCase();
@@ -59,9 +67,8 @@ export function defaultExportPreset(prefs: ExportPresetPreferences): ExportPrese
 export function applyExportPreset(preset: ExportPreset, comp: CompDims, current = mergeSettings(null)): ExportSettings {
   const settings = { ...current, ...structuredClone(preset.values) };
   settings.audio = { ...settings.audio, sampleRate: sampleRateForCodec(settings.audio.codec, settings.audio.sampleRate) };
-  if (settings.resolutionHeight != null && settings.resolutionHeight > comp.height) settings.resolutionHeight = null;
+  if (settings.resolutionWidth == null && settings.resolutionHeight != null && settings.resolutionHeight > comp.height) settings.resolutionHeight = null;
   const compFps = comp.fps_num / comp.fps_den;
-  if (settings.fps != null && settings.fps > compFps) settings.fps = null;
   if (preset.bitrateByFrameRate) {
     const nominalHeight = preset.values.resolutionHeight!;
     const dims = resolveOutputDims(comp, settings);
@@ -87,9 +94,11 @@ export function sameExportPresetValues(a: ExportPresetValues, b: ExportPresetVal
 /** Validate output intent without depending on an open project or local hardware. */
 export function validateExportPresetValues(input: unknown): ExportPresetValues {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid export preset');
-  const values = input as ExportPresetValues;
+  // A recipe saved before exact sizes existed has neither field.
+  const given = input as Partial<ExportPresetValues>;
+  const values = { ...given, resolutionWidth: given.resolutionWidth ?? null, framing: given.framing ?? 'fit' } as ExportPresetValues;
   const keys = Object.keys(base);
-  if (Object.keys(input).some(key => !keys.includes(key)) || keys.some(key => !(key in input))) throw new Error('Invalid export preset fields');
+  if (Object.keys(values).some(key => !keys.includes(key)) || keys.some(key => !(key in values))) throw new Error('Invalid export preset fields');
   const height = values.resolutionHeight ?? 1080;
   const fps = values.fps ?? 30;
   // The request validator checks field types/combinations as well as bitrate constraints.

@@ -35,7 +35,7 @@ describe('MCP export preset library without an open project', () => {
     const s = setup();
     const listed = await s.ok('list_export_presets');
     expect(listed).toMatchObject({ default_preset_id: DEFAULT_EXPORT_PRESET_ID, name_limit: EXPORT_PRESET_NAME_LIMIT });
-    expect(listed.presets).toHaveLength(4);
+    expect(listed.presets).toHaveLength(7);
     expect(listed.presets.every((p: any) => p.read_only)).toBe(true);
     expect(listed.presets.filter((p: any) => p.is_default).map((p: any) => p.id)).toEqual([DEFAULT_EXPORT_PRESET_ID]);
     // The settings schema is advertised once, in the input schemas, not in every result.

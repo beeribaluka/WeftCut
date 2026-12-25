@@ -63,7 +63,8 @@ import {
   isBitDepthValid,
   isCodecContainerValid,
   isIntermediateCodec,
-  downscaleFpsOptions,
+  FRAME_SIZES,
+  STANDARD_FPS,
   downscaleHeightOptions,
   resolveOutputDims,
   clampExportRange,
@@ -128,6 +129,9 @@ export function ExportSettingsDialog({ comp, durationUs, hasTenBitSource, onCanc
   const markedOutUs = useRangeOutUs();
   const markedRange = resolveMarkedRange(markedInUs, markedOutUs, durationUs);
   const [settings, setSettings] = useState<ExportSettings | null>(null);
+  /// "Custom" is a mode: it shows the fields even while they hold a listed value.
+  const [customSize, setCustomSize] = useState(false);
+  const [customFps, setCustomFps] = useState(false);
   const [location, setLocation] = useState<string>("");
   const [filename, setFilename] = useState<string>("weftcut-export");
   const [pathCheck, setPathCheck] = useState<'checking' | 'free' | 'exists' | 'error'>('checking');
@@ -312,7 +316,7 @@ export function ExportSettingsDialog({ comp, durationUs, hasTenBitSource, onCanc
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings?.encoderEngine, settings?.codec, settings?.fps, settings?.resolutionHeight, comp, compFps]);
+  }, [settings?.encoderEngine, settings?.codec, settings?.fps, settings?.resolutionHeight, settings?.resolutionWidth, comp, compFps]);
 
   const patch = (p: Partial<ExportSettings>) =>
     setSettings((s) => (s ? { ...s, ...p } : s));
@@ -396,6 +400,15 @@ export function ExportSettingsDialog({ comp, durationUs, hasTenBitSource, onCanc
   /// fps), so the number on screen under a preset is the number ffmpeg gets,
   /// not an independent restatement. Zero before settings load.
   const outFps = settings?.fps != null ? settings.fps : compFps;
+  const listedSize = settings != null && FRAME_SIZES.some((f) => f.width === settings.resolutionWidth && f.height === settings.resolutionHeight);
+  const sizeValue = settings == null ? "" : customSize || (settings.resolutionWidth != null && !listedSize)
+    ? "custom"
+    : settings.resolutionWidth != null ? `${settings.resolutionWidth}x${settings.resolutionHeight}` : String(settings.resolutionHeight ?? "");
+  // An exact size whose shape is not the canvas's (beyond even-pixel rounding).
+  const shapeDiffers = settings?.resolutionWidth != null && settings.resolutionHeight != null
+    && Math.abs(settings.resolutionWidth * comp.height - settings.resolutionHeight * comp.width) > 2 * Math.max(comp.width, comp.height);
+  const clampSide = (v: number | null): number | null =>
+    v != null && v >= 1 ? Math.min(7680, Math.round(v)) : null;
   const effectiveBitrate = useMemo(() => {
     if (!settings) return 0;
     const d = resolveOutputDims(comp, settings);
@@ -778,22 +791,73 @@ export function ExportSettingsDialog({ comp, durationUs, hasTenBitSource, onCanc
                   <AppSelect
                     className="export-select"
                     ariaLabel={t("export_dialog.resolution")}
-                    value={String(settings.resolutionHeight ?? "")}
-                    onValueChange={(v) =>
-                      patch({ resolutionHeight: v ? Number(v) : null })
-                    }
+                    value={sizeValue}
+                    onValueChange={(v) => {
+                      if (v === "custom") {
+                        setCustomSize(true);
+                        patch({
+                          resolutionWidth: resolveOutputDims(comp, settings).width,
+                          resolutionHeight: resolveOutputDims(comp, settings).height,
+                        });
+                        return;
+                      }
+                      setCustomSize(false);
+                      const [w, h] = v.split("x");
+                      patch(h === undefined
+                        ? { resolutionWidth: null, resolutionHeight: v ? Number(v) : null }
+                        : { resolutionWidth: Number(w), resolutionHeight: Number(h) });
+                    }}
                     options={[
                       {
                         value: "",
                         label: `${t("export_dialog.follow_comp")} (${comp.width}×${comp.height})`,
                       },
-                      ...[...new Set([...downscaleHeightOptions(comp.height), ...(settings.resolutionHeight == null ? [] : [settings.resolutionHeight])])].sort((a, b) => b - a).map((h) => ({
+                      ...FRAME_SIZES.map((f) => ({
+                        value: `${f.width}x${f.height}`,
+                        label: `${f.width}×${f.height}`,
+                      })),
+                      ...[...new Set([...downscaleHeightOptions(comp.height), ...(settings.resolutionWidth != null || settings.resolutionHeight == null ? [] : [settings.resolutionHeight])])].sort((a, b) => b - a).map((h) => ({
                         value: String(h),
                         label: `${h}p`,
                       })),
+                      { value: "custom", label: t("export_dialog.size_custom") },
                     ]}
                   />
                 </div>
+
+                {sizeValue === "custom" && (
+                  <div className="export-row">
+                    <span className="settings-toggle-label">{t("export_dialog.size_custom_fields")}</span>
+                    <span className="export-bitrate" dir="ltr">
+                      <AppNumberField value={settings.resolutionWidth} min={16} max={7680} step={2} align="center"
+                        className="settings-input-narrow" ariaLabel={t("export_dialog.width")}
+                        onValueChange={(v) => patch({ resolutionWidth: clampSide(v) })} />
+                      ×
+                      <AppNumberField value={settings.resolutionHeight} min={16} max={7680} step={2} align="center"
+                        className="settings-input-narrow" ariaLabel={t("export_dialog.height")}
+                        onValueChange={(v) => patch({ resolutionHeight: clampSide(v) })} />
+                    </span>
+                  </div>
+                )}
+
+                {shapeDiffers && (
+                  <>
+                    <div className="export-row">
+                      <span className="settings-toggle-label">{t("export_dialog.framing")}</span>
+                      <AppSelect
+                        className="export-select"
+                        ariaLabel={t("export_dialog.framing")}
+                        value={settings.framing}
+                        onValueChange={(v) => patch({ framing: v as "fit" | "fill" })}
+                        options={[
+                          { value: "fit", label: t("export_dialog.framing_fit") },
+                          { value: "fill", label: t("export_dialog.framing_fill") },
+                        ]}
+                      />
+                    </div>
+                    <p className="settings-blurb">{t("export_dialog.framing_hint")}</p>
+                  </>
+                )}
 
                 <div className="export-row">
                   <span className="settings-toggle-label">
@@ -802,20 +866,41 @@ export function ExportSettingsDialog({ comp, durationUs, hasTenBitSource, onCanc
                   <AppSelect
                     className="export-select"
                     ariaLabel={t("export_dialog.fps")}
-                    value={String(settings.fps ?? "")}
-                    onValueChange={(v) => patch({ fps: v ? Number(v) : null })}
+                    value={customFps ? "custom" : String(settings.fps ?? "")}
+                    onValueChange={(v) => {
+                      if (v === "custom") {
+                        setCustomFps(true);
+                        patch({ fps: settings.fps ?? Math.round(compFps) });
+                        return;
+                      }
+                      setCustomFps(false);
+                      patch({ fps: v ? Number(v) : null });
+                    }}
                     options={[
                       {
                         value: "",
                         label: `${t("export_dialog.follow_comp")} (${compFps.toFixed(2)})`,
                       },
-                      ...[...new Set([...downscaleFpsOptions(compFps), ...(settings.fps == null ? [] : [settings.fps])])].sort((a, b) => b - a).map((f) => ({
+                      ...[...new Set([...STANDARD_FPS, ...(settings.fps == null ? [] : [settings.fps])])].sort((a, b) => b - a).map((f) => ({
                         value: String(f),
                         label: `${f} fps`,
                       })),
+                      { value: "custom", label: t("export_dialog.fps_custom") },
                     ]}
                   />
                 </div>
+
+                {customFps && (
+                  <div className="export-row">
+                    <span className="settings-toggle-label">{t("export_dialog.fps_custom")}</span>
+                    <AppNumberField value={settings.fps} min={1} max={120} step={1} align="center"
+                      className="settings-input-narrow" ariaLabel={t("export_dialog.fps_custom")}
+                      onValueChange={(v) => { if (v != null && v >= 1) patch({ fps: Math.min(120, Math.round(v)) }); }} />
+                  </div>
+                )}
+                {settings.fps != null && settings.fps > compFps && (
+                  <p className="settings-blurb">{t("export_dialog.fps_higher_hint")}</p>
+                )}
 
                 <div className="export-row">
                   <span className="settings-toggle-label">

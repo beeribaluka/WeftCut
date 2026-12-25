@@ -8,8 +8,10 @@ import { EXPORT_PRESET_NAME_LIMIT } from '../../shared/export-presets';
 
 const HELP: Record<string, string> = {
   includeVideo: 'Include video.', includeAudio: 'Include audio; must agree with audio.include if both are set.',
-  resolutionHeight: 'Output height in pixels, downscale only. Null follows composition.',
-  fps: 'Integer output fps, no upsampling. Null follows composition.', codec: 'Output codec.', quality: 'Target bitrate preset; custom uses custom_bitrate.',
+  resolutionHeight: 'Output height in px; downscale only unless resolution_width is set. Null follows composition.',
+  resolutionWidth: 'Exact output width, with resolution_height; any shape. Null follows composition.',
+  framing: 'Other shape: fit pads black, fill crops.',
+  fps: 'Output fps, 1..120; above composition repeats frames. Null follows it.', codec: 'Output codec.', quality: 'Target bitrate preset; custom uses custom_bitrate.',
   customBitrate: 'Custom target bitrate in bits/second; null clears the saved target.', rateMode: 'Rate control; quality requires native software encoding.',
   maxBitrate: 'Native VBR peak ceiling in bits/second; null removes the cap.', bufferSize: 'Native VBV buffer in bits; null derives it from rate.',
   proresProfile: 'Profile for ProRes output.', dnxhrProfile: 'Profile for DNxHR output.', crf: 'Native constant quality value; null uses codec default.',

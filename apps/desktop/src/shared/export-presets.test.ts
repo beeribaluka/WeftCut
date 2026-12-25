@@ -26,6 +26,15 @@ describe('portable export presets', () => {
     const portrait = { ...comp, width: 1080, height: 1920 };
     expect(resolveExportRequest(null, applyExportPreset(fullhd, portrait), { ...portrait, duration_us: 1_000_000 }).dimensions).toEqual({ width: 608, height: 1080 });
   });
+  it('gives the three social sizes exactly, whatever the canvas shape, and reads recipes saved before them', () => {
+    const portrait = { ...comp, width: 1080, height: 1920 };
+    for (const [name, width, height] of [['vertical', 1080, 1920], ['square', 1080, 1080], ['landscape', 1920, 1080]] as const) {
+      const preset = BUILTIN_EXPORT_PRESETS.find(p => p.name === name)!;
+      expect(resolveExportRequest(null, applyExportPreset(preset, portrait), { ...portrait, duration_us: 1_000_000 }).dimensions).toEqual({ width, height });
+    }
+    const { resolutionWidth: _w, framing: _f, ...old } = custom().values;
+    expect(readExportPresets([{ ...custom(), values: old }])[0]!.values).toMatchObject({ resolutionWidth: null, framing: 'fit' });
+  });
   it('applies defaults only to unsaved projects and never retains engine or output-path metadata', () => {
     const p = custom();
     const prefs = { export_presets: [p], default_export_preset_id: p.id };
