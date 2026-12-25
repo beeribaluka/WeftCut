@@ -6,9 +6,9 @@ Upstream base: WeftCut/WeftCut `main` at `721c030be408b0872a3a80ebe18b75b5c2122a
 | Phase | Status |
 | --- | --- |
 | 0 Build foundation | VERIFIED |
-| 1 Editing tools | Built and tested in the app on Linux; Windows installer build pending |
+| 1 Editing tools | Built and tested in the app on Linux; Windows installer built |
 | 2 Hebrew, text, captions | Built and tested on Linux; Windows installer build pending |
-| 3 Prompt-based editing | NOT STARTED |
+| 3 Prompt-based editing | 7 scenarios PASS, captions PARTIAL (no transcription in app); installer build pending |
 | 4 Hardening | NOT STARTED |
 
 ## Decisions
@@ -56,6 +56,19 @@ Evidence: `apps/desktop/e2e/personal/` (run with `npx playwright test -c playwri
 Model check (branch `model-check`, not for merging): pinned `ggml-model.bin` is 1,624,555,275 bytes, SHA-256 `c8090411113357097bfafc2b8e228ec1639fa7f5fe4ecb5d054ac0ccef8641b1`;
 on a 4-thread Windows runner a 24 s FLEURS recording took 34 s including model load and matched the reference text.
 
+## Phase 3 features (branch `phase-3-prompts`)
+| Feature | Status |
+| --- | --- |
+| 3.1 Eight requests over real MCP calls | 7 PASS, captions PARTIAL: see `docs/v1/phase-3-gate.md` |
+| 3.2 New tools | `set_caption_highlight`, `cut_to_beat` |
+| 3.3 Agent edits reviewable, revertible as one unit | VERIFIED: the session checkpoint restores the project |
+| 3.4 State the assumption, read back before claiming success | Written in the server instructions and skill; a model's behaviour is UNTESTED |
+| 3.5 "Cut to beat" button (beat interval, sensitivity) | VERIFIED by unit tests and MCP; the button itself is not clicked by a test |
+| 3.6 Hebrew guide | `docs/he/agent-editing.md`; the Windows connection steps are UNTESTED |
+
+The scenario run found that Cut to beat could leave the first clip 0.5 s long when the analysis missed the first beat; fixed
+(the grid is carried back to the start, and no piece is shorter than half the asked interval unless the source is).
+
 ## Updates
 - `UPSTREAM_UPDATES_ENABLED = false` (`src/main/updates.ts`): the personal build never offers upstream releases.
 
@@ -68,6 +81,6 @@ on a 4-thread Windows runner a 24 s FLEURS recording took 34 s including model l
 - Run 51773193720 (phase-1-editing) failed the upstream check `the snapshot has not drifted far from the directory`; fixed by keeping our specs in `e2e/personal`.
 
 ## Next action
-Confirm the installer workflow on `phase-2-hebrew`; then Phase 3 (prompt-based editing) on `phase-3-prompts`.
+Record the `phase-2-hebrew` installer run (51782709415), build the Phase 3 installer, then Phase 4 on `phase-4-hardening`.
 
 Phase 1 installer: run https://github.com/beeribaluka/WeftCut/actions/runs/51777715698 (commit a51f531), all steps passed.

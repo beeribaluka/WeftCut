@@ -22,7 +22,7 @@ import { outputProblem, writeClipAudio, type AudioSaveFormat } from './clipAudio
 import { renderReversed, reverseWindow, type ReverseRequest } from './reverseRender'
 import { playedWindow, reverseRecord, reverseTargets, type ReverseAudio } from './mutations/reverse'
 import { layerRateNumber, sourceIn, sourceOut } from '../../renderer/layerTiming'
-import { beatCuts, onsetThresholdDb } from '../../shared/beatCuts'
+import { beatCuts, gridFromStart, onsetThresholdDb } from '../../shared/beatCuts'
 import type { MediaImporter } from './mediaImport'
 import { locateLayer } from './mutations/helpers'
 import type { Cue } from './mutations/captions'
@@ -168,7 +168,7 @@ async function cutToBeat(args: Record<string, unknown>, deps: HybridDeps): Promi
   }
   const srcIn = Math.max(0, Math.round(approximateTime(sourceIn(music))))
   const srcOut = Math.round(approximateTime(sourceOut(found.layer)))
-  const rhythm = await run<{ rhythm: string; src_beats_us: number[]; tempo?: { bpm: number } }>('analyze_rhythm', { src_start_us: srcIn, src_end_us: srcOut })
+  const rhythm = await run<{ rhythm: string; src_beats_us: number[]; tempo?: { bpm: number; period_us?: number } }>('analyze_rhythm', { src_start_us: srcIn, src_end_us: srcOut })
   const steady = rhythm.rhythm === 'steady' || rhythm.rhythm === 'drifting'
   const onsets: number[] = []
   if (!steady || p.sensitivity < 100) {
@@ -178,11 +178,15 @@ async function cutToBeat(args: Record<string, unknown>, deps: HybridDeps): Promi
     }
   }
   const rate = layerRateNumber(music)
-  const cuts = beatCuts({ beats_us: rhythm.src_beats_us, steady, onsets_us: onsets.sort((a, b) => a - b) }, p.every_beats, p.sensitivity)
-    .filter((us) => us > srcIn && us <= srcOut)
+  const beats = gridFromStart(rhythm.src_beats_us, rhythm.tempo?.period_us, srcIn)
+  const cuts = beatCuts({ beats_us: beats, steady, onsets_us: onsets.sort((a, b) => a - b) }, p.every_beats, p.sensitivity)
+    .filter((us) => us >= srcIn && us <= srcOut)
     .map((us) => Math.round(found.layer.t_start_us + (us - srcIn) / rate))
   if (cuts.length === 0) refuseArg('sensitivity', 'no cut point was found in the music; raise the sensitivity or lower every_beats')
-  const result = deps.actor.dispatch('apply_cut_to_beat', { layers: ids, start_us: Math.min(...starts), cuts_us: cuts })
+  // Half the asked interval at least, so a cut near a clip's start does not
+  // leave a sliver of it.
+  const least = rhythm.tempo?.period_us ? Math.round((p.every_beats * rhythm.tempo.period_us) / rate / 2) : 0
+  const result = deps.actor.dispatch('apply_cut_to_beat', { layers: ids, start_us: Math.min(...starts), cuts_us: cuts, least_us: least })
   if (!result.ok) throw new Error(JSON.stringify(result.error))
   return JSON.stringify({ ...(result.value as object), rhythm: rhythm.rhythm, ...(rhythm.tempo ? { bpm: rhythm.tempo.bpm } : {}), t_cuts_us: cuts })
 }

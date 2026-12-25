@@ -30,7 +30,7 @@ function setup(rhythm: { rhythm: string; src_beats_us: number[] }, onsets: numbe
     actor,
     compute: {
       analyzeSource: async (name: string) => JSON.stringify({ ok: true, result: { content: [{ type: 'text', text: JSON.stringify(
-        name === 'analyze_rhythm' ? { ...rhythm, tempo: { bpm: 120 } } : { onsets: onsets.map((src_us) => ({ src_us })) }) }] } }),
+        name === 'analyze_rhythm' ? { ...rhythm, tempo: { bpm: 120, period_us: S / 2 } } : { onsets: onsets.map((src_us) => ({ src_us })) }) }] } }),
     },
   } as unknown as HybridDeps
   const run = async (args: Record<string, unknown>) => JSON.parse(await runHybrid('cut_to_beat', { music_layer_id: song, ...args }, deps) as string) as
@@ -68,6 +68,12 @@ describe('cut_to_beat', () => {
   it('cuts on the hits when the music has no steady beat', async () => {
     const { run } = setup({ rhythm: 'free', src_beats_us: [] }, [1 * S, 1.2 * S, 2.5 * S, 4 * S])
     expect((await run({ every_beats: 2 })).t_cuts_us).toEqual([1 * S, 2.5 * S, 4 * S])
+  })
+
+  it('carries the grid back to the start when the first beat was missed', async () => {
+    const { run } = setup({ rhythm: 'steady', src_beats_us: beats.slice(1) })
+    const out = await run({ every_beats: 4 })
+    expect(out.clips.map((c) => [c.t_start_us, c.t_end_us])).toEqual([[0, 2 * S], [2 * S, 4 * S], [4 * S, 6 * S]])
   })
 
   it('asks which clips when they sit on more than one track', async () => {

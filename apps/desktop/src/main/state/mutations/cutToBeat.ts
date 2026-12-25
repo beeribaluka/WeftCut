@@ -19,7 +19,8 @@ function refuse(field: string, detail: string): never {
 
 /** `ids` in playing order; `cuts` ascending timeline instants; `start` where the
  *  first piece begins; `sourceUs` a clip's media length (null = endless). */
-export function applyCutToBeat(p: Project, ids: readonly Uuid[], start: number, cuts: readonly number[], sourceUs: (layer: Layer) => number | null): { clips: BeatPiece[] } {
+export function applyCutToBeat(p: Project, ids: readonly Uuid[], start: number, cuts: readonly number[], sourceUs: (layer: Layer) => number | null, leastUs = 0): { clips: BeatPiece[] } {
+  const least = Math.max(MIN_PIECE_US, leastUs)
   if (ids.length === 0) refuse('layer_ids', 'name at least one video or image clip')
   if (new Set(ids).size !== ids.length) refuse('layer_ids', 'a clip is named twice')
   const comp = requireLayer(p, ids[0]!).comp
@@ -51,7 +52,8 @@ export function applyCutToBeat(p: Project, ids: readonly Uuid[], start: number, 
       const m = locateLayerIn(comp, mid)!.layer
       return trimEdgeWindowUs(m, 'Out', grid, sourceUs(m)).hi
     }))
-    const next = points.find((c) => c >= at + MIN_PIECE_US && c <= longest)
+    // A clip too short for half the interval still ends on the last cut it reaches.
+    const next = points.find((c) => c >= at + least && c <= longest) ?? points.filter((c) => c >= at + MIN_PIECE_US && c <= longest).at(-1)
     const end = next ?? moved.t_end_us
     if (end !== moved.t_end_us) applyTrimLayer(p, id, 'Out', end, false)
     const done = requireLayer(p, id).layer

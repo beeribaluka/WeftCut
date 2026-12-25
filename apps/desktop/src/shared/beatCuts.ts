@@ -21,6 +21,16 @@ const LOOSE_BEAT_US = 500_000
 /** The energy rise a hit needs: 3 dB at full sensitivity, 18 dB at none. */
 export const onsetThresholdDb = (sensitivity: number): number => 18 - (15 * sensitivity) / 100
 
+/** The beat grid carried back to the stretch's start: the analysis often
+ *  misses a beat that falls on the very first samples, which would shift every
+ *  Nth beat by one. */
+export function gridFromStart(beats: readonly number[], periodUs: number | undefined, startUs: number): number[] {
+  const out = [...beats]
+  if (periodUs === undefined || !(periodUs > 0)) return out
+  while (out.length > 0 && out[0]! - periodUs >= startUs - ON_BEAT_US) out.unshift(Math.max(startUs, Math.round(out[0]! - periodUs)))
+  return out
+}
+
 /** Cut instants in the music's source time, ascending. Sensitivity 100 takes
  *  every Nth beat; lower keeps only those with a hit on them. */
 export function beatCuts(music: MusicAnalysis, everyBeats: number, sensitivity: number): number[] {

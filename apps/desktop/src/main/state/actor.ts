@@ -1322,7 +1322,7 @@ export function createActor(opts: ActorOptions): ActorHandle {
         case 'apply_cut_to_beat': {
           const ids = a.layers as Uuid[]
           const value = commit(HISTORY_SUMMARY.layerCutToBeat, layerRefs(ids), { kind: 'Coarse' }, (d) =>
-            applyCutToBeat(d, ids, parseNum(a.start_us, 'start_us'), a.cuts_us as number[], (l) => sourceDurationUs(d, l.params)))
+            applyCutToBeat(d, ids, parseNum(a.start_us, 'start_us'), a.cuts_us as number[], (l) => sourceDurationUs(d, l.params), (a.least_us as number | undefined) ?? 0))
           return { ok: true, value }
         }
         case 'unreverse_clip': {
