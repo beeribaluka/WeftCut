@@ -44,7 +44,7 @@ jobs:
           head -n 3 dev.tsv | cut -f2 > files.txt
           while read -r name; do
             wav="dev/$name"
-            python -c "import wave,sys; w=wave.open(sys.argv[1]); print('audio seconds', round(w.getnframes()/w.getframerate(),2))" "$wav"
+            echo "audio seconds about $(( ($(stat -c %s "$wav") - 44) / 64000 ))"
             start=$(date +%s)
             ./whisper/Release/whisper-cli.exe -m ggml-model.bin -f "$wav" -ojf -of out -l he -t 4 -np > /dev/null
             echo "transcribe seconds $(( $(date +%s) - start ))"
