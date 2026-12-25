@@ -4,8 +4,9 @@ import { initReactI18next } from "react-i18next";
 
 import enUS from "./locales/en-US";
 import zhCN from "./locales/zh-CN";
+import heIL from "./locales/he-IL";
 
-export const SUPPORTED_LOCALES = ["en-US", "zh-CN"] as const;
+export const SUPPORTED_LOCALES = ["en-US", "he-IL", "zh-CN"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 /// Autonyms (each language's name in itself). Combined with a globe
@@ -15,6 +16,7 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 /// sees "中文" on first launch, not the cryptic "中".
 export const LOCALE_LABELS: Record<Locale, string> = {
   "en-US": "English",
+  "he-IL": "עברית",
   "zh-CN": "中文",
 };
 
@@ -27,7 +29,23 @@ const resources = {
   en: { translation: enUS },
   "zh-CN": { translation: zhCN },
   zh: { translation: zhCN },
+  "he-IL": { translation: heIL },
+  he: { translation: heIL },
 };
+
+/** Which way the interface reads in `language`. */
+export function directionOf(language: string): "rtl" | "ltr" {
+  return language === "he" || language.startsWith("he-") ? "rtl" : "ltr";
+}
+
+// The document follows the language: screen readers pronounce it, and the
+// layout (styles/rtl.css) mirrors for Hebrew. Registered before `init`, so the
+// first language is covered too.
+i18n.on("languageChanged", (language) => {
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = language;
+  document.documentElement.dir = directionOf(language);
+});
 
 void i18n
   .use(LanguageDetector)
@@ -35,7 +53,7 @@ void i18n
   .init({
     resources,
     fallbackLng: "en-US",
-    supportedLngs: ["en-US", "en", "zh-CN", "zh"],
+    supportedLngs: ["en-US", "en", "he-IL", "he", "zh-CN", "zh"],
     nonExplicitSupportedLngs: true,
     load: "currentOnly",
     detection: {

@@ -1,0 +1,16 @@
+/* Right-to-left interface (Hebrew). Panels, menus and dialogs read right to
+ * left. What is laid out in screen coordinates stays left to right: the dock's
+ * own geometry, the timeline, the preview and its overlays, sliders and meters,
+ * and anything that is a number. */
+:root[dir="rtl"] .weft-dockview { direction: ltr; }
+:root[dir="rtl"] .weft-dock-panel { direction: rtl; }
+:root[dir="rtl"] .weft-dock-panel[data-panel-kind="timeline"],
+:root[dir="rtl"] .weft-dock-panel[data-panel-kind="preview"],
+:root[dir="rtl"] .weft-dock-panel[data-panel-kind="quick-actions"],
+:root[dir="rtl"] .weft-dock-panel[data-panel-kind="role-mixer"] { direction: ltr; }
+:root[dir="rtl"] .app-slider,
+:root[dir="rtl"] input[type="range"],
+:root[dir="rtl"] .app-number-field,
+:root[dir="rtl"] .app-timecode { direction: ltr; }
+/* Menus and popovers opened from a left-to-right panel still read in Hebrew:
+ * they are portalled to the body, which follows the root. */
