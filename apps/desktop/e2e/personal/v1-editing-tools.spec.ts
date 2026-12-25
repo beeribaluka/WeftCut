@@ -7,7 +7,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { execFileSync } from 'node:child_process'
 import { statSync } from 'node:fs'
 import path from 'node:path'
-import { launchApp, newProject, tmpDir, invokeCmd, summary, waitForHook } from './helpers/driver'
+import { launchApp, newProject, tmpDir, invokeCmd, summary, waitForHook } from '../electron/helpers/driver'
 import type { WeftcutApi } from '../../src/shared/ipc'
 
 const ffmpeg = process.env.FFMPEG || 'ffmpeg'
