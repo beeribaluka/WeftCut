@@ -1,0 +1,118 @@
+# Personal build of this fork: an unsigned Windows x64 installer, on demand only.
+# Mirrors the setup of the `checks` job and the package step in electron-ci.yml.
+name: Personal Windows installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: apps/desktop
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/desktop/cli/go.mod
+          cache: false
+
+      - name: Install dependencies
+        working-directory: .
+        run: npm ci
+
+      - name: Install Electron binary
+        run: npm run electron:install
+
+      - name: Restore ffmpeg cache
+        id: cache-ffmpeg
+        uses: actions/cache/restore@v6
+        with:
+          path: apps/desktop/resources/ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ hashFiles('apps/desktop/scripts/fetch-ffmpeg.mjs') }}
+
+      - name: Fetch ffmpeg
+        run: npm run ffmpeg:fetch
+
+      - name: Save ffmpeg cache
+        if: steps.cache-ffmpeg.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: apps/desktop/resources/ffmpeg
+          key: ${{ steps.cache-ffmpeg.outputs.cache-primary-key }}
+
+      - name: Restore ffmpeg-lgpl cache
+        id: cache-ffmpeg-lgpl
+        uses: actions/cache/restore@v6
+        with:
+          path: apps/desktop/resources/ffmpeg-lgpl
+          key: ffmpeg-lgpl-${{ runner.os }}-${{ hashFiles('apps/desktop/scripts/fetch-ffmpeg-lgpl.mjs') }}
+
+      - name: Fetch LGPL ffmpeg (native-decode)
+        run: npm run ffmpeg:fetch-lgpl
+
+      - name: Save ffmpeg-lgpl cache
+        if: steps.cache-ffmpeg-lgpl.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: apps/desktop/resources/ffmpeg-lgpl
+          key: ${{ steps.cache-ffmpeg-lgpl.outputs.cache-primary-key }}
+
+      - name: Put ffmpeg and LGPL DLLs on PATH
+        shell: bash
+        run: |
+          cygpath -w "$PWD/resources/ffmpeg/win" >> "$GITHUB_PATH"
+          cygpath -w "$PWD/resources/ffmpeg-lgpl/win/bin" >> "$GITHUB_PATH"
+
+      - uses: ./.github/actions/rust-artifacts
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        working-directory: .
+        shell: bash
+        run: npx oxlint -c apps/desktop/.oxlintrc.json --format=github apps/desktop/src
+
+      - name: Build weftcut binary
+        run: npm run build:cli
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build-script tests
+        run: npm run test:scripts
+
+      - name: Package (unsigned)
+        shell: bash
+        run: npm run build && npx electron-builder --publish never
+
+      - name: Verify packaged stdio MCP entry
+        run: node scripts/check-packaged-cli.mjs
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-windows-x64
+          if-no-files-found: error
+          retention-days: 30
+          path: apps/desktop/release/*.exe
