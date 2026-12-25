@@ -86,6 +86,10 @@ export interface TextParams {
   /** How long the presets run and how they ease; absent = the default
    *  (`shared/textAnimation.ts`). */
   intro_us?: number; outro_us?: number; intro_easing?: TextEasing; outro_easing?: TextEasing
+  /** The spoken word's colour and the box behind it (captions with word
+   *  timing), a box behind every line, and a fixed number of words to a line.
+   *  Absent = off. */
+  highlight_color?: Rgba; highlight_bg?: Rgba; background?: Rgba; words_per_line?: number
   /** Layout box in composition px, LOCAL (pre-`scale`). Which fields are set IS
    *  the resize mode — no enum to contradict them: (null, null) auto width,
    *  (set, null) auto height (wraps), (set, set) fixed (wraps and shrinks to

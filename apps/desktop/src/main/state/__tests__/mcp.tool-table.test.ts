@@ -14,6 +14,7 @@ const EXPECTED_TOOL_NAMES = new Set<string>([
   'rename_layer', 'set_layer_flags', 'update_layer_params', 'frame_layers', 'freeze_frame', 'detach_audio', 'paste_attributes', 'save_clip_audio', 'reverse_clip',
   'move_layers', 'shift_layers', 'restack_layer', 'trim_layer', 'delete_layers',
   'merge_captions',
+  'set_caption_highlight',
   'create_link', 'delete_link',
   'create_group', 'add_group_members', 'move_layers_to_composition', 'ungroup_layer', 'rename_composition', 'delete_composition',
   'add_effect', 'update_effect', 'move_effect', 'delete_effect',

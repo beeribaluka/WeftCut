@@ -9,7 +9,7 @@ import { CanvasTextMetrics, Text, TextStyle, type Container, type TextStyleFontW
 import type { FontIndex } from "../../../shared/fonts/types";
 import { renderFamilyStack } from "../fonts/textFaces";
 import type { ResolvedTextView } from "../resolveView";
-import { installBidiText, paragraphDirection, setStyleDirection, setStyleEffects } from "../text/bidi";
+import { BOX_PAD_EM, installBidiText, paragraphDirection, setStyleDirection, setStyleEffects } from "../text/bidi";
 import { fitFontSize, type TextFit } from "../textBox";
 import type { StageableSprite } from "./StageableSprite";
 
@@ -184,17 +184,38 @@ function textStyleFor(i: StyleInput, px: number): TextStyle {
   }), paragraphDirection(v.content));
 }
 
-/// The entrance presets that change how the glyphs are drawn rather than where.
-/// The style keeps its measurements, so nothing moves while they play.
+const cssColor = (c: { r: number; g: number; b: number; a: number }) => `rgba(${c.r},${c.g},${c.b},${c.a / 255})`;
+
+/// What changes how the glyphs are drawn rather than where: the entrance
+/// presets and a caption's highlighting. The style keeps its measurements, so
+/// nothing moves while they play.
 function withEffects(style: TextStyle, view: ResolvedTextView): TextStyle {
   const blur = view.anim_blur;
-  const words = view.anim_words;
-  if (blur === undefined && words === undefined) return style;
-  // Room around the block for the blur to spread into.
-  if (blur !== undefined) style.padding = Math.ceil(blur * 3);
+  const shown = view.anim_words;
+  const colour = view.highlight_color;
+  const box = view.highlight_bg;
+  const background = view.background;
+  // Highlighting draws word by word on every frame, so a word never shifts as
+  // it lights.
+  const byWord = shown !== undefined || colour !== undefined || box !== undefined;
+  if (blur === undefined && !background && !byWord) return style;
+  // Room around the block for the blur and the boxes.
+  const pad = Math.ceil(Math.max((blur ?? 0) * 3, background || box ? BOX_PAD_EM * Number(style.fontSize) : 0));
+  if (pad > 0) style.padding = pad;
   return setStyleEffects(style, {
+    lines: CanvasTextMetrics.measureText(view.content, style).lines,
     ...(blur !== undefined ? { blur } : {}),
-    ...(words !== undefined ? { words: { lines: CanvasTextMetrics.measureText(view.content, style).lines, shown: words } } : {}),
+    ...(background ? { background: cssColor(background) } : {}),
+    ...(byWord
+      ? {
+          words: {
+            ...(shown !== undefined ? { shown } : {}),
+            ...(view.active_word !== undefined ? { active: view.active_word } : {}),
+            ...(colour ? { color: cssColor(colour) } : {}),
+            ...(box ? { box: cssColor(box) } : {}),
+          },
+        }
+      : {}),
   });
 }
 
@@ -317,7 +338,8 @@ export class TextSprite implements StageableSprite {
       `${boxW ?? "-"},${boxH ?? "-"},${valign},${lineHeight},${letterSpacing}|` +
       `${o ? `${o.width}:${o.color.r},${o.color.g},${o.color.b},${o.color.a}` : "-"}|` +
       `${sh ? `${sh.offset_x},${sh.offset_y},${sh.blur}:${sh.color.r},${sh.color.g},${sh.color.b},${sh.color.a}` : "-"}|` +
-      `${view.anim_blur ?? "-"},${view.anim_words ?? "-"}`;
+      `${view.anim_blur ?? "-"},${view.anim_words ?? "-"},${view.active_word ?? "-"}|` +
+      `${[view.highlight_color, view.highlight_bg, view.background].map((c) => (c ? cssColor(c) : "-")).join(";")}`;
 
     if (fonts && sig !== this.appliedSig) {
       this.appliedSig = sig;

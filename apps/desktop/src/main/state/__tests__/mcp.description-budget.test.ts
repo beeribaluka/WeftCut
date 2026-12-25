@@ -72,8 +72,9 @@ const PROPERTY_DESCRIPTION_CAP = 260
 // Personal fork: raised by 1,500 B for `frame_layers` (no other tool computes
 // fit or fill) and the crop and mirror fields of image layers, and by 1,200 B
 // for `freeze_frame`, which no other tool can do, and by 1,500 B for
-// `detach_audio` and `save_clip_audio`, and by 1,000 B for `paste_attributes`, and by 1,000 B for `reverse_clip`.
-const CATALOG_BYTE_BUDGET = 166_500
+// `detach_audio` and `save_clip_audio`, and by 1,000 B for `paste_attributes`, and by 1,000 B for `reverse_clip`. Raised by 1,500 B for the text preset
+// timing fields, the caption highlight fields and `set_caption_highlight`.
+const CATALOG_BYTE_BUDGET = 168_000
 
 function compact(v: unknown): string { return JSON.stringify(v) }
 

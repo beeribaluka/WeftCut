@@ -499,7 +499,7 @@ type PatchKeysOf<K extends LayerParamsPatch['kind']> = Exclude<keyof Extract<Lay
  *  its length is `trim_layer`'s, its rate `retime_layers`'. */
 const keysOf = <K extends LayerParamsPatch['kind']>(_kind: K, table: Record<PatchKeysOf<K>, true>): readonly string[] => Object.keys(table).filter((k) => k !== 'src_out_us')
 export const LAYER_PARAMS_KEYS: Readonly<Record<string, readonly string[]>> = {
-  Text: keysOf('Text', { content: true, font_family: true, font_size_px: true, font_weight: true, italic: true, color: true, x: true, y: true, opacity: true, rotation_deg: true, anchor_x: true, anchor_y: true, align: true, valign: true, box_w: true, box_h: true, line_height: true, letter_spacing: true, outline_width: true, outline_color: true, shadow: true, graphic_role: true, intro: true, outro: true, intro_us: true, outro_us: true, intro_easing: true, outro_easing: true }),
+  Text: keysOf('Text', { content: true, font_family: true, font_size_px: true, font_weight: true, italic: true, color: true, x: true, y: true, opacity: true, rotation_deg: true, anchor_x: true, anchor_y: true, align: true, valign: true, box_w: true, box_h: true, line_height: true, letter_spacing: true, outline_width: true, outline_color: true, shadow: true, graphic_role: true, intro: true, outro: true, intro_us: true, outro_us: true, intro_easing: true, outro_easing: true, highlight_color: true, highlight_bg: true, background: true, words_per_line: true }),
   VideoClip: keysOf('VideoClip', { media_id: true, crop: true, src_in_us: true, src_out_us: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, flip_h: true, flip_v: true, fade_in_us: true, fade_out_us: true }),
   ImageOverlay: keysOf('ImageOverlay', { media_id: true, crop: true, flip_h: true, flip_v: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, fade_in_us: true, fade_out_us: true, graphic_role: true }),
   Motif: keysOf('Motif', { x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, src_in_us: true, motif_id: true, props: true, graphic_role: true }),
@@ -532,7 +532,7 @@ function parseOneOf(v: unknown, options: readonly string[], field: string): stri
 function parseLayerParamValue(k: string, v: unknown): unknown {
   const field = `patch.${k}`
   if (v === null) {
-    if (k === 'box_w' || k === 'box_h' || k === 'shadow' || k === 'crop' || k === 'graphic_role' || k === 'intro' || k === 'outro' || k === 'intro_us' || k === 'outro_us' || k === 'intro_easing' || k === 'outro_easing') return null
+    if (k === 'box_w' || k === 'box_h' || k === 'shadow' || k === 'crop' || k === 'graphic_role' || k === 'intro' || k === 'outro' || k === 'intro_us' || k === 'outro_us' || k === 'intro_easing' || k === 'outro_easing' || k === 'highlight_color' || k === 'highlight_bg' || k === 'background' || k === 'words_per_line') return null
     throw new McpArgError(`${field} is null, which is not a value for ${k} — omit the field to leave it alone`, field)
   }
   switch (k) {
@@ -546,7 +546,7 @@ function parseLayerParamValue(k: string, v: unknown): unknown {
     case 'graphic_role': return parseGraphicRoleOpt(v, field)
     case 'intro': return parseOneOf(v, TEXT_INTROS, field)
     case 'outro': return parseOneOf(v, TEXT_OUTROS, field)
-    case 'intro_us': case 'outro_us': return parseIntNum(v, field)
+    case 'intro_us': case 'outro_us': case 'words_per_line': return parseIntNum(v, field)
     case 'intro_easing': case 'outro_easing': return parseOneOf(v, TEXT_EASINGS, field)
     case 'font_weight': return parseIntNum(v, field)
     case 'italic': return parseBool(v, field)
@@ -555,7 +555,7 @@ function parseLayerParamValue(k: string, v: unknown): unknown {
       for (const key of Object.keys(o)) if (!['color', 'offset_x', 'offset_y', 'blur'].includes(key)) throw new McpArgError(`${field}.${key} is not a shadow field — a shadow is { color, offset_x, offset_y, blur }`, field)
       return { color: parseRgba(o.color, `${field}.color`), offset_x: parseNum(o.offset_x, `${field}.offset_x`), offset_y: parseNum(o.offset_y, `${field}.offset_y`), blur: parseNum(o.blur, `${field}.blur`) }
     }
-    case 'color': case 'outline_color': return parseRgba(v, field)
+    case 'color': case 'outline_color': case 'highlight_color': case 'highlight_bg': case 'background': return parseRgba(v, field)
     case 'flip_h': case 'flip_v': case 'mute': case 'scale_linked': return parseBool(v, field)
     case 'align': return parseOneOf(v, TEXT_ALIGN_OPTIONS, field)
     case 'valign': return parseOneOf(v, VALIGN_OPTIONS, field)
@@ -1405,6 +1405,7 @@ const T_START_SCHEMA = US_SCHEMA('Timeline start')
 const SRC_IN_SCHEMA = US_SCHEMA('Source in point')
 const ESCAPE_LINK_SCHEMA = { type: 'boolean', description: 'Act on this layer alone, leaving its link partners in place. Default false.' }
 const RGBA_SCHEMA = { type: 'object', description: 'Colour, integer channels 0..255.', properties: { r: { type: 'integer', description: 'Red 0..255.' }, g: { type: 'integer', description: 'Green 0..255.' }, b: { type: 'integer', description: 'Blue 0..255.' }, a: { type: 'integer', description: 'Alpha 0..255; 255 opaque.' } }, required: ['r', 'g', 'b', 'a'] }
+const LOOK_COLOR_SCHEMA = { type: ['object', 'null'], description: '{r,g,b,a}' }
 // What the layer is for. Any well-formed name is stored; one outside the
 // built-ins is a custom role the project's taste should declare (lint, not here).
 // A null arm only where null differs from omission: the patch (clears).
@@ -1659,10 +1660,12 @@ const LAYER_PARAM_FIELD_SCHEMAS: Readonly<Record<string, Record<string, unknown>
   graphic_role: { ...GRAPHIC_ROLE_SCHEMA, type: ['string', 'null'], description: 'Graphic role; null clears.' },
   intro: { type: ['string', 'null'], enum: [...TEXT_INTROS, null], description: 'Entrance played from the layer start; null: none.' },
   outro: { type: ['string', 'null'], enum: [...TEXT_OUTROS, null], description: 'Exit played into the layer end; null: none.' },
-  intro_us: { type: ['integer', 'null'], minimum: 1, maximum: TEXT_ANIM_MAX_US, description: 'Entrance length, µs; null: default.' },
-  outro_us: { type: ['integer', 'null'], minimum: 1, maximum: TEXT_ANIM_MAX_US, description: 'Exit length, µs; null: default.' },
-  intro_easing: { type: ['string', 'null'], enum: [...TEXT_EASINGS, null], description: 'Entrance easing; null: default.' },
-  outro_easing: { type: ['string', 'null'], enum: [...TEXT_EASINGS, null], description: 'Exit easing; null: default.' },
+  highlight_color: LOOK_COLOR_SCHEMA, highlight_bg: LOOK_COLOR_SCHEMA, background: LOOK_COLOR_SCHEMA,
+  words_per_line: { type: ['integer', 'null'], minimum: 1, maximum: 20, description: 'null off.' },
+  intro_us: { type: ['integer', 'null'], minimum: 1, maximum: TEXT_ANIM_MAX_US, description: 'µs' },
+  outro_us: { type: ['integer', 'null'], minimum: 1, maximum: TEXT_ANIM_MAX_US, description: 'µs' },
+  intro_easing: { type: ['string', 'null'], enum: [...TEXT_EASINGS, null], description: 'null: default' },
+  outro_easing: { type: ['string', 'null'], enum: [...TEXT_EASINGS, null], description: 'null: default' },
 }
 // add_layers: the shared fields sit flat on the layer; what differs by kind is
 // one `content` object, a one-level `oneOf` on `kind`, each arm carrying its
@@ -2254,6 +2257,24 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
     description: "Merge two or more captions of ONE caption lane into the earliest, as one recorded edit: its span becomes the union, its text the texts joined by a line break in time order, its style stays; the others are deleted. A gap between them is spanned. Refuses a layer that is not a caption, captions on different lanes, and a union that would overlap another cue of the lane (`LayerOverlap`). Returns the merged caption's record with `removed`.",
     inputSchema: { type: 'object', properties: { layer_ids: LAYER_IDS_SCHEMA('Two or more captions on one caption track.') }, required: ['layer_ids'] },
     parseArgs: (a) => ({ op: 'merge_captions', args: { layers: asArray(a.layer_ids, 'layer_ids').map((s) => parseUuid(s, 'layer_ids')) } }) },
+  { name: 'set_caption_highlight', exec: 'table', annotations: ANN_SET,
+    description: "Caption look, one edit, all captions or `layer_ids`: `highlight_color` / `highlight_bg` mark the spoken word (needs word timing, as apply_transcripts keeps), `background` boxes lines, `words_per_line`, `y`. null turns one off.",
+    inputSchema: { type: 'object', properties: {
+      highlight_color: LOOK_COLOR_SCHEMA, highlight_bg: LOOK_COLOR_SCHEMA, background: LOOK_COLOR_SCHEMA,
+      words_per_line: { type: ['integer', 'null'], minimum: 1, maximum: 20, description: 'null off.' },
+      y: { type: 'number', description: 'Composition px.' },
+      layer_ids: LAYER_IDS_SCHEMA('Captions to change; omit for all.'),
+    } },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['highlight_color', 'highlight_bg', 'background', 'words_per_line', 'y', 'layer_ids'], 'set_caption_highlight', {})
+      const patch: Record<string, unknown> = {}
+      for (const k of ['highlight_color', 'highlight_bg', 'background'] as const)
+        if (a[k] !== undefined) patch[k] = a[k] === null ? null : parseRgba(a[k], k)
+      if (a.words_per_line !== undefined) patch.words_per_line = a.words_per_line === null ? null : parseIntNum(a.words_per_line, 'words_per_line')
+      if (a.y !== undefined) patch.y = parseNum(a.y, 'y')
+      if (Object.keys(patch).length === 0) throw new McpArgError('set_caption_highlight needs at least one of highlight_color, highlight_bg, background, words_per_line or y')
+      return { op: 'restyle_captions', args: { patch, layer_ids: a.layer_ids === undefined || a.layer_ids === null ? null : asArray(a.layer_ids, 'layer_ids').map((s) => parseUuid(s, 'layer_ids')) } }
+    } },
   // ── table-exec: audio roles ──────────────────────────────────────────────
   { name: 'set_role_gain', exec: 'table', annotations: ANN_SET,
     description: "Set an audio role's mix gain (dB). role ∈ {dialogue,music,sfx,voiceover}. Recorded (undoable). Folds into every layer of that role at mix time.",

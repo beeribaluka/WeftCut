@@ -1052,7 +1052,8 @@ answers `changes: [{ layer_id, before, after }]`, ≤ 20 listed),
 `restyle_to_taste` (Text and Motif layers back to style tokens; groups
 `look`/`position`/`motion`, default look + motion — a caption look change is a
 caption-token edit plus `{ captions: true }`; the panel's explicit restyle is
-not an MCP tool), `merge_captions`, `export_captions` (SRT/WebVTT body; a read;
+not an MCP tool), `set_caption_highlight` (word highlighting, line box,
+words per line and height of the captions), `merge_captions`, `export_captions` (SRT/WebVTT body; a read;
 `range` takes `start_export`'s span, snaps it the same way, clips cues to it
 and shifts them to 0).
 

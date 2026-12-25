@@ -561,6 +561,7 @@ export const MCP_RESULT_READERS: Record<string, ResultReader> = {
   redo: (c) => ({ ...historyOf(c), redone: c.entryAt(c.history.cursor) }),
   jump_to: (c) => ({ ...historyOf(c), at: c.entryAt(c.history.cursor) }),
   // ── captions / roles ──
+  set_caption_highlight: (c) => ({ captions: captionCueCount(c.after), restyled: typeof c.value === 'number' ? c.value : 0 }),
   restyle_captions: (c) => ({ captions: captionCueCount(c.after), restyled: typeof c.value === 'number' ? c.value : 0 }),
   merge_captions: (c) => {
     const v = c.value as { layer: Uuid; removed: Uuid[] }

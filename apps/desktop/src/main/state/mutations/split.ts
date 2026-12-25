@@ -6,7 +6,7 @@ import type { IdGen } from '../ids'
 import { sourceInstantHibernating } from '../summary'
 import { frameGrid, snapOnGrid } from '../snap'
 import { CommandFailure } from '../errors'
-import { cloneLayer, hasSourceWindow, locateLayerIn, requireLayer } from './helpers'
+import { shiftCaptionWords, cloneLayer, hasSourceWindow, locateLayerIn, requireLayer } from './helpers'
 import { linkSiblingsExcluding, checkLinkLock } from './links'
 import { forEachAnimatedF64, forEachAnimatedRgba, shiftKeyframes } from './animated'
 
@@ -67,6 +67,7 @@ function splitSingleLayer(p: Project, idGen: IdGen, id: Uuid, atTUsRaw: number, 
   right.id = idGen()
   right.t_start_us = atTUs
   right.t_end_us = original.t_end_us
+  shiftCaptionWords(right, splitOffset)
   // Split does not re-derive the Motif content cap (no MotifCatalog reaches here;
   // `resolveMotifMaxDurUs` owns it), so a Motif's src_in_us is not rebased.
   if (hasSourceWindow(right.params) || right.params.kind === 'Motif' || right.params.kind === 'ImageOverlay')

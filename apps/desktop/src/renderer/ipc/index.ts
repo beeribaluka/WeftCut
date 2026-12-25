@@ -515,6 +515,13 @@ export interface TextView {
   outro_us?: number;
   intro_easing?: TextEasing;
   outro_easing?: TextEasing;
+  /// Caption highlighting and layout; absent = off.
+  highlight_color?: Rgba;
+  highlight_bg?: Rgba;
+  background?: Rgba;
+  words_per_line?: number;
+  /// When each written word is spoken, layer-local; only while highlighting.
+  word_times?: { word: number; start_us: number; end_us: number }[];
   /// The text block's placement INSIDE the box — orthogonal to `anchor_y`,
   /// which places the box against `x`/`y`.
   valign: "Top" | "Middle" | "Bottom";
@@ -746,6 +753,10 @@ export interface TextPatch {
   outro_us?: number | null;
   intro_easing?: TextEasing | null;
   outro_easing?: TextEasing | null;
+  highlight_color?: Rgba | null;
+  highlight_bg?: Rgba | null;
+  background?: Rgba | null;
+  words_per_line?: number | null;
 }
 
 export interface VideoClipPatch {
@@ -3559,11 +3570,20 @@ export interface CaptionStylePatch {
   font_size_px?: number;
   color?: Rgba;
   outline_width?: number;
+  highlight_color?: Rgba | null;
+  highlight_bg?: Rgba | null;
+  background?: Rgba | null;
+  words_per_line?: number | null;
+  y?: number;
 }
 
 /// Project-wide caption restyle: patch every caption-role Track's Text layers
 /// atomically as one undo entry — the Caption Panel's corpus-level styling
 /// command.
+export async function saveCaptionsSrt(path: string, compositionId: string): Promise<void> {
+  await invoke<string>("save_captions_srt", { path, composition_id: compositionId });
+}
+
 export async function restyleCaptions(patch: CaptionStylePatch): Promise<void> {
   return invoke<void>("restyle_captions", { patch });
 }

@@ -4,7 +4,7 @@ import { exactTime, approximateTime, addTime, multiplyTime } from '../../../rend
 // apps/desktop/src/main/state/mutations/trim.ts
 import type { Layer, Project, Uuid } from '../model'
 import { frameGrid, snapDownOnGrid, snapOnGrid, snapUpOnGrid, type Grid } from '../snap'
-import { applyDurationAutofit, hasSourceWindow, locateLayerIn, requireLayer, shiftLayerKeyframes, sourceDurationUs } from './helpers'
+import { shiftCaptionWords, applyDurationAutofit, hasSourceWindow, locateLayerIn, requireLayer, shiftLayerKeyframes, sourceDurationUs } from './helpers'
 import { CommandFailure } from '../errors'
 import { linkSiblingsExcluding, checkLinkLock } from './links'
 
@@ -162,6 +162,7 @@ export function applyTrimLayer(p: Project, id: Uuid, edge: LayerEdge, newTUs: nu
     }
     if (edge === 'In') {
       m.t_start_us += delta
+      shiftCaptionWords(m, delta)
       shiftLayerKeyframes(params, -delta) // keyframes glued to content
       for (const effect of m.effects) for (const track of Object.values(effect.params)) shiftKeyframes(track, -delta)
     } else {

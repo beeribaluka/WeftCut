@@ -44,6 +44,16 @@ impl TranscriptParser for WhisperJsonParser {
         for seg in &full.transcription {
             let seg_text = seg.text.trim().to_string();
             let mut words = group_tokens_into_words(&seg.tokens);
+            // A token can hold half of a multi-byte letter (read as U+FFFD);
+            // the segment's own text has the letters whole.
+            if words.iter().any(|w| w.text.contains('\u{FFFD}')) {
+                let whole: Vec<&str> = seg_text.split_whitespace().collect();
+                if whole.len() == words.len() {
+                    for (word, text) in words.iter_mut().zip(whole) {
+                        word.text = text.to_string();
+                    }
+                }
+            }
             if words.is_empty() {
                 // Fallback: some whisper builds omit the token array
                 // (segment-only JSON). Keep a usable word by spanning the whole
@@ -280,5 +290,20 @@ mod tests {
             .parse("{not json")
             .expect_err("should fail");
         assert!(matches!(err, SpeechError::Parse(_)));
+    }
+
+    #[test]
+    fn a_letter_split_between_tokens_is_read_from_the_segment() {
+        let raw = "{\"result\":{\"language\":\"he\"},\"transcription\":[{\"offsets\":{\"from\":0,\"to\":900},\"text\":\" קפה טרי\",\"tokens\":[\
+            {\"text\":\" ק\u{FFFD}\",\"offsets\":{\"from\":0,\"to\":200}},\
+            {\"text\":\"\u{FFFD}ה\",\"offsets\":{\"from\":200,\"to\":400}},\
+            {\"text\":\" טרי\",\"offsets\":{\"from\":500,\"to\":900}}]}]}";
+        let out = WhisperJsonParser.parse(raw).unwrap();
+        let words: Vec<&str> = out.segments[0]
+            .words
+            .iter()
+            .map(|w| w.text.as_str())
+            .collect();
+        assert_eq!(words, ["קפה", "טרי"]);
     }
 }

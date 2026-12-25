@@ -18,6 +18,7 @@ import { useOpenComposition } from "../state/projectStore";
 import { setColorOverride } from "../render/colorOverrides";
 import { AppColorField, hexToRgba, rgbaToHex } from "../components/AppColorField";
 import { AppNumberField } from "../components/AppNumberField";
+import { CaptionsStyleExtra } from "./CaptionsStyleExtra";
 import { TextCorrectionDialog } from "../speech/TextCorrectionDialog";
 import { Button } from "../components/ui/button";
 import { AppIcon } from "../components/AppIcon";
@@ -264,6 +265,14 @@ export function CaptionPanel({ onMutated, selectedLayerId, onActivateCue }: Capt
               }
             />
           </div>
+          {comp && captionTracks[0]?.layers.some((l) => l.params.kind === "Text") && (
+            <CaptionsStyleExtra
+              first={captionTracks[0].layers.find((l) => l.params.kind === "Text")!}
+              compositionId={comp.id}
+              compositionHeight={comp.height}
+              onMutated={onMutated}
+            />
+          )}
         </div>
       )}
       <CaptionsComputeStatus comp={comp} />

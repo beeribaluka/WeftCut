@@ -142,6 +142,16 @@ pub struct TextParams {
     pub intro_easing: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outro_easing: Option<String>,
+    /// The spoken word's colour and box, a box behind every line and a fixed
+    /// number of words to a line; absent = off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlight_color: Option<Rgba>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlight_bg: Option<Rgba>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<Rgba>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub words_per_line: Option<u32>,
     /// Layout box in composition px, LOCAL (before `scale`). Which fields are
     /// set IS the resize mode — no mode enum to contradict them: `(None, None)`
     /// auto width, `(Some, None)` auto height (wraps), `(Some, Some)` fixed

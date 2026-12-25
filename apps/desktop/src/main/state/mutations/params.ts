@@ -1,4 +1,5 @@
 import { sourceIn, sourceOut, layerRate, layerRateNumber, writeSourceWindow, padsWithSilence } from '../../../renderer/layerTiming'
+import { CAPTION_TIMING_KEY, readCaptionTiming, retimeCaption } from '../../../shared/captionTiming'
 import { approximateTime, exactTime, subtractTime, addTime, multiplyTime, compareTime } from '../../../renderer/timeMapping'
 import { canonicalCrop, cropProblem, type CropRect } from '../../../shared/crop'
 import type { Animated, AudioParams, AudioRole, ColorParams, Composition, CompositionRefParams, ImageOverlayParams, Layer, LayerParams, MediaItem, MotifParams, Project, Rgba, TextAlign, TextAnimPreset, TextParams, Uuid, VAlign, VideoClipParams , Shadow} from '../model'
@@ -31,7 +32,7 @@ import { graphicRoleProblem } from '../../../shared/graphicRole'
  *  `null` is a value distinct from absent — see the `case 'Text'` merge — and
  *  `graphic_role` (Text, ImageOverlay, Motif) is another: null clears the tag. */
 export type LayerParamsPatch =
-  | { kind: 'Text'; content?: string; font_family?: string; font_size_px?: number; font_weight?: number; italic?: boolean; shadow?: Shadow | null; color?: Rgba; x?: number; y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; align?: TextAlign; valign?: VAlign; box_w?: number | null; box_h?: number | null; line_height?: number; letter_spacing?: number; outline_width?: number; outline_color?: Rgba; graphic_role?: string | null; intro?: TextAnimPreset | null; outro?: TextAnimPreset | null; intro_us?: number | null; outro_us?: number | null; intro_easing?: TextEasing | null; outro_easing?: TextEasing | null }
+  | { kind: 'Text'; content?: string; font_family?: string; font_size_px?: number; font_weight?: number; italic?: boolean; shadow?: Shadow | null; color?: Rgba; x?: number; y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; align?: TextAlign; valign?: VAlign; box_w?: number | null; box_h?: number | null; line_height?: number; letter_spacing?: number; outline_width?: number; outline_color?: Rgba; graphic_role?: string | null; intro?: TextAnimPreset | null; outro?: TextAnimPreset | null; intro_us?: number | null; outro_us?: number | null; intro_easing?: TextEasing | null; outro_easing?: TextEasing | null; highlight_color?: Rgba | null; highlight_bg?: Rgba | null; background?: Rgba | null; words_per_line?: number | null }
   | { kind: 'VideoClip'; media_id?: Uuid; crop?: CropRect | null; src_in_us?: number; src_out_us?: number; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; flip_h?: boolean; flip_v?: boolean; fade_in_us?: number; fade_out_us?: number }
   | { kind: 'ImageOverlay'; media_id?: Uuid; crop?: CropRect | null; flip_h?: boolean; flip_v?: boolean; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; fade_in_us?: number; fade_out_us?: number; graphic_role?: string | null }
   | { kind: 'Motif'; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; src_in_us?: number; motif_id?: string; props?: Record<string, unknown>; graphic_role?: string | null }
@@ -145,6 +146,9 @@ export function applyParamsPatch(layer: Layer, patch: LayerParamsPatch): void {
       throw new CommandFailure({ error: 'InvalidArgument', field: 'intro', detail: `intro must be one of ${TEXT_INTROS.join(', ')} or null — got ${JSON.stringify(patch.intro)}` })
     if (patch.outro !== undefined && patch.outro !== null && !(TEXT_OUTROS as readonly string[]).includes(patch.outro))
       throw new CommandFailure({ error: 'InvalidArgument', field: 'outro', detail: `outro must be one of ${TEXT_OUTROS.join(', ')} or null — got ${JSON.stringify(patch.outro)}` })
+    const perLine = patch.words_per_line
+    if (perLine !== undefined && perLine !== null && !(Number.isInteger(perLine) && perLine >= 1 && perLine <= WORDS_PER_LINE_MAX))
+      throw new CommandFailure({ error: 'InvalidArgument', field: 'words_per_line', detail: `words_per_line must be a whole number in 1..${WORDS_PER_LINE_MAX}, or null` })
     for (const field of ['intro_us', 'outro_us'] as const) {
       const v = patch[field]
       if (v !== undefined && v !== null && !(Number.isInteger(v) && v > 0 && v <= TEXT_ANIM_MAX_US))
@@ -154,6 +158,13 @@ export function applyParamsPatch(layer: Layer, patch: LayerParamsPatch): void {
       const v = patch[field]
       if (v !== undefined && v !== null && !(TEXT_EASINGS as readonly string[]).includes(v))
         throw new CommandFailure({ error: 'InvalidArgument', field, detail: `${field} must be one of ${TEXT_EASINGS.join(', ')} or null` })
+    }
+  }
+  if (patch.kind === 'Text' && patch.content !== undefined) {
+    const timing = readCaptionTiming(layer.metadata[CAPTION_TIMING_KEY])
+    if (timing && timing.text === (p as TextParams).content && patch.content !== timing.text) {
+      const next = retimeCaption(timing, patch.content)
+      if (next) layer.metadata = { ...layer.metadata, [CAPTION_TIMING_KEY]: next }
     }
   }
   switch (patch.kind) {
@@ -303,6 +314,7 @@ export function applyParamsPatch(layer: Layer, patch: LayerParamsPatch): void {
       if (patch.outro_us !== undefined) { if (patch.outro_us === null) delete t.outro_us; else t.outro_us = patch.outro_us }
       if (patch.intro_easing !== undefined) { if (patch.intro_easing === null) delete t.intro_easing; else t.intro_easing = patch.intro_easing }
       if (patch.outro_easing !== undefined) { if (patch.outro_easing === null) delete t.outro_easing; else t.outro_easing = patch.outro_easing }
+      applyCaptionLook(t, patch)
       return
     }
     case 'VideoClip': {
@@ -825,4 +837,19 @@ export function applyUpdateLayerParamTrack(p: Project, id: Uuid, paramKey: strin
   const lens = f64Lens(layer, paramKey)
   if (!lens) throw new CommandFailure({ error: 'UnknownKeyframeParam', layer: id, param_key: paramKey })
   lens.set(scalar)
+}
+
+/** The most words `words_per_line` can ask for. */
+export const WORDS_PER_LINE_MAX = 20
+
+/** The word highlighting, background and words-per-line fields of a patch;
+ *  null turns one off. */
+export function applyCaptionLook(t: TextParams, patch: { highlight_color?: Rgba | null; highlight_bg?: Rgba | null; background?: Rgba | null; words_per_line?: number | null }): void {
+  for (const key of ['highlight_color', 'highlight_bg', 'background'] as const) {
+    const v = patch[key]
+    if (v === null) delete t[key]
+    else if (v !== undefined) t[key] = v
+  }
+  if (patch.words_per_line === null) delete t.words_per_line
+  else if (patch.words_per_line !== undefined) t.words_per_line = patch.words_per_line
 }

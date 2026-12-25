@@ -1532,6 +1532,12 @@
   width: calc(48 * var(--ui-px));
 }
 
+/* The font's long names must not widen the panel. */
+.captions-toolbar .font-select {
+  width: calc(170 * var(--ui-px));
+  min-width: 0;
+}
+
 .property-panel {
   padding: calc(12 * var(--ui-px)) calc(14 * var(--ui-px));
   display: flex;

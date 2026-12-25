@@ -1,4 +1,5 @@
 import { localAtContent, contentAt, splitExact } from '../../renderer/layerTiming'
+import { formatSrt } from '../../shared/subtitleFormat'
 import { approximateTime, exactTime } from '../../renderer/timeMapping'
 import type { TimingFields } from '../../shared/timeMapping'
 // apps/desktop/src/main/state/hybrids.ts
@@ -856,6 +857,18 @@ export async function runHybrid(tool: string, args: Record<string, unknown>, dep
       const durationUs = Math.round(approximateTime(sourceOut(layer))) - startUs
       await writeClipAudio({ input: source.path_abs, output, startUs, durationUs, format })
       return JSON.stringify({ path: output, duration_us: durationUs })
+    }
+    case 'save_captions_srt': {
+      const snapshot = deps.actor.snapshot()
+      const composition = snapshot.compositions[String(args.composition_id ?? '')] ?? snapshot.compositions[snapshot.root_id]!
+      const output = String(args.path ?? '')
+      if (!nodePath.isAbsolute(output) || !output.toLowerCase().endsWith('.srt')) refuseArg('path', 'captions are saved to an absolute .srt path')
+      const cues = composition.tracks.filter((t) => t.role === 'Caption').flatMap((t) => t.layers)
+        .flatMap((l) => (l.params.kind === 'Text' ? [{ start_us: l.t_start_us, end_us: l.t_end_us, text: l.params.content }] : []))
+        .sort((a, b) => a.start_us - b.start_us)
+      // The byte-order mark makes Windows players read Hebrew as UTF-8.
+      await nodeFs.promises.writeFile(output, `\uFEFF${formatSrt(cues)}`, 'utf8')
+      return JSON.stringify({ path: output, cues: cues.length })
     }
     case 'reverse_clip':
       return reverseClip(args, deps)

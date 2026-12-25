@@ -101,6 +101,10 @@ pub fn cue_to_text_params(cue: &Cue, comp_w: u32, comp_h: u32) -> TextParams {
         outro_us: None,
         intro_easing: None,
         outro_easing: None,
+        highlight_color: None,
+        highlight_bg: None,
+        background: None,
+        words_per_line: None,
         // Auto height, never Fixed: it wraps a transcript's unbroken line
         // without shrinking, so every cue keeps the size its style asked for.
         // Fixed would compress the long ones and make two cues of one file

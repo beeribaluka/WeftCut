@@ -1,4 +1,5 @@
 import type { TextEasing } from '../../shared/textAnimation'
+import { CAPTION_TIMING_KEY, captionWordTimes, readCaptionTiming } from '../../shared/captionTiming'
 import { reverseRecord } from './mutations/reverse'
 import { localAtContent, sourceIn, sourceOut } from '../../renderer/layerTiming'
 import { addTime, approximateTime, exactTime, compareTime, ZERO_TIME } from '../../renderer/timeMapping'
@@ -8,7 +9,7 @@ import type { CropRect } from '../../shared/crop'
 import { positionView, type PositionAnimation } from '../../shared/position'
 import { mediaPictureKey, parseMediaRef } from '../../shared/motifs/mediaProp'
 // apps/desktop/src/main/state/summary.ts
-import type { Animated, Composition, Effect, Link, Layer, LayerParams, Marker, MarkerAnchor, MediaItem, Outline, Project, Rational, Rgba, RoleMixSettings, Shadow, TextAlign, TextAnimPreset, Track, TransitionKind, Uuid, VAlign } from './model'
+import type { TextParams, Animated, Composition, Effect, Link, Layer, LayerParams, Marker, MarkerAnchor, MediaItem, Outline, Project, Rational, Rgba, RoleMixSettings, Shadow, TextAlign, TextAnimPreset, Track, TransitionKind, Uuid, VAlign } from './model'
 import type { HistoryStatus } from './history'
 import type { MediaFiles } from './poolFiles'
 import { hasSourceWindow } from './mutations/helpers'
@@ -45,6 +46,9 @@ export interface TextView {
    *  start and end (`shared/textAnimation.ts`). */
   intro: TextAnimPreset | null; outro: TextAnimPreset | null
   intro_us?: number; outro_us?: number; intro_easing?: TextEasing; outro_easing?: TextEasing
+  highlight_color?: Rgba; highlight_bg?: Rgba; background?: Rgba; words_per_line?: number
+  /** When each written word is spoken, layer-local; only while highlighting. */
+  word_times?: Array<{ word: number; start_us: number; end_us: number }>
 }
 export interface ColorView { kind: 'Color'; color: Animated<Rgba>; width: number; height: number }
 export interface AudioView extends TimingFields {
@@ -275,6 +279,24 @@ function motifMediaKeys(props: Record<string, unknown>, pool: Record<Uuid, Media
   return keys ? { media_keys: keys } : {}
 }
 
+/** The highlighting and layout fields a Text layer has set. */
+function captionLook(params: TextParams): Partial<Pick<TextParams, 'highlight_color' | 'highlight_bg' | 'background' | 'words_per_line'>> {
+  const out: Partial<TextParams> = {}
+  if (params.highlight_color) out.highlight_color = params.highlight_color
+  if (params.highlight_bg) out.highlight_bg = params.highlight_bg
+  if (params.background) out.background = params.background
+  if (params.words_per_line) out.words_per_line = params.words_per_line
+  return out
+}
+
+/** A highlighting caption also carries when each of its words is spoken. */
+function withWordTimes(view: LayerParamsView, l: Layer): LayerParamsView {
+  if (view.kind !== 'Text' || !(view.highlight_color || view.highlight_bg)) return view
+  const timing = readCaptionTiming(l.metadata[CAPTION_TIMING_KEY])
+  const times = timing && captionWordTimes(timing, view.content)
+  return times ? { ...view, word_times: times } : view
+}
+
 export function layerParamsView(params: LayerParams, pool: Record<Uuid, MediaItem>, compositions: Record<Uuid, Composition> = {}): LayerParamsView {
   switch (params.kind) {
     case 'VideoClip': {
@@ -306,7 +328,8 @@ export function layerParamsView(params: LayerParams, pool: Record<Uuid, MediaIte
         ...(params.intro_us !== undefined ? { intro_us: params.intro_us } : {}),
         ...(params.outro_us !== undefined ? { outro_us: params.outro_us } : {}),
         ...(params.intro_easing !== undefined ? { intro_easing: params.intro_easing } : {}),
-        ...(params.outro_easing !== undefined ? { outro_easing: params.outro_easing } : {}) }
+        ...(params.outro_easing !== undefined ? { outro_easing: params.outro_easing } : {}),
+        ...captionLook(params) }
     }
     case 'Color':
       return { kind: 'Color', color: params.color, width: params.width, height: params.height }
@@ -528,7 +551,7 @@ export function buildProjectSummary(
         layers: t.layers.map((l: Layer): LayerSummary => ({
           id: l.id, label: l.label, t_start_us: l.t_start_us, t_end_us: l.t_end_us, kind: layerKind(l.params),
           color_hint: layerColorHint(l), enabled: l.enabled, locked: l.locked,
-          params: layerParamsView(l.params, p.media_pool, p.compositions), effects: l.effects,
+          params: withWordTimes(layerParamsView(l.params, p.media_pool, p.compositions), l), effects: l.effects,
           ...(reverseRecord(l) ? { reversed: true as const } : {}),
         })),
       })),

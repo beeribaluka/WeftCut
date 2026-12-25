@@ -6,6 +6,7 @@ import { createActor, type ActorHandle } from '../actor'
 import { seededGen } from '../ids'
 import { blankProject, type TextParams } from '../model'
 import { root } from './fixtures/project'
+import { buildProjectSummary } from '../summary'
 
 const call = (a: ActorHandle, tool: string, args: Record<string, unknown>) => a.mcpCall(tool, JSON.stringify(args))
 const body = <T,>(r: ReturnType<ActorHandle['mcpCall']>): T => { if (!r.ok) throw new Error(r.error.message); return JSON.parse(r.result.content[0].text) as T }
@@ -166,5 +167,62 @@ describe('correct_caption_text { script }', () => {
     expect(call(a, 'correct_caption_text', {}).ok).toBe(false)
     const set = call(a, 'set_project_settings', { patch: { correction_script: 'x' } })
     expect(!set.ok && set.error.message).toContain('correct_caption_text { script }')
+  })
+})
+
+describe('set_caption_highlight', () => {
+  const YELLOW = { r: 255, g: 214, b: 0, a: 255 }
+  it('writes every field on every caption as one undo step, and null turns one off', () => {
+    const { a, ids } = captioned()
+    const len = a.historyStatus().len
+    expect(call(a, 'set_caption_highlight', { highlight_color: YELLOW, highlight_bg: YELLOW, background: YELLOW, words_per_line: 3, y: 1500 }).ok).toBe(true)
+    expect(a.historyStatus().len).toBe(len + 1)
+    for (const id of ids) {
+      const p = layer(a, id)!.params as TextParams
+      expect(p).toMatchObject({ highlight_color: YELLOW, highlight_bg: YELLOW, background: YELLOW, words_per_line: 3 })
+      expect(p.transform.position).toMatchObject({ y: { value: 1500 } })
+    }
+    expect(call(a, 'set_caption_highlight', { highlight_color: null, words_per_line: null, layer_ids: [ids[0]] }).ok).toBe(true)
+    expect(layer(a, ids[0]!)!.params).not.toHaveProperty('highlight_color')
+    expect(layer(a, ids[0]!)!.params).not.toHaveProperty('words_per_line')
+    expect(layer(a, ids[1]!)!.params).toHaveProperty('highlight_color')
+  })
+
+  it('refuses an empty call, a bad colour and too many words', () => {
+    const { a } = captioned()
+    for (const args of [{}, { highlight_color: 'yellow' }, { words_per_line: 0 }, { words_per_line: 21 }, { colour: YELLOW }])
+      expect(call(a, 'set_caption_highlight', args).ok, JSON.stringify(args)).toBe(false)
+  })
+})
+
+describe('caption word timing through edits', () => {
+  const S = 1_000_000
+  function timed() {
+    const gen = seededGen()
+    const a = createActor({ initial: blankProject(gen, 'timed'), idGen: gen, clock: () => '<TS>' })
+    const words = ['קפה', 'טרי', 'ומאפה', 'חם'].map((text, i) => ({ text, t_start_us: i * S, t_end_us: (i + 1) * S }))
+    const r = body<{ cue_layer_ids: string[] }>(call(a, 'apply_transcripts', { transcripts: [{ word_timing: 'exact', segments: [{ text: 'קפה טרי ומאפה חם', t_start_us: 0, t_end_us: 4 * S, words }] }] }))
+    const id = r.cue_layer_ids[0]!
+    expect(call(a, 'set_caption_highlight', { highlight_color: { r: 255, g: 214, b: 0, a: 255 } }).ok).toBe(true)
+    const times = () => {
+      const p = a.snapshot()
+      const view = buildProjectSummary(p, a.historyStatus(), () => ({ source: 'present', quick_proxy: false, full_proxy: false, conform: false }))
+      const l = view.compositions[p.root_id]!.tracks.flatMap((t) => t.layers).find((x) => x.id === id)!
+      return (l.params as { word_times?: Array<{ word: number; start_us: number }> }).word_times?.map((w) => [w.word, w.start_us])
+    }
+    return { a, id, times }
+  }
+
+  it('keeps the times when the text is corrected by hand', () => {
+    const { a, id, times } = timed()
+    expect(times()).toEqual([[0, 0], [1, S], [2, 2 * S], [3, 3 * S]])
+    expect(call(a, 'update_layer_params', { layer_id: id, patch: { kind: 'Text', content: 'קפה טרי, ועוגה חמה' } }).ok).toBe(true)
+    expect(times()).toEqual([[0, 0], [1, S], [2, 2 * S], [3, expect.any(Number)]])
+  })
+
+  it('follows the head of a trimmed caption', () => {
+    const { a, id, times } = timed()
+    expect(call(a, 'trim_layer', { layer_id: id, edge: 'in', t_edge_us: S }).ok).toBe(true)
+    expect(times()![1]).toEqual([1, 0])
   })
 })

@@ -1,6 +1,7 @@
 import type { Composition, Project, Rgba, TextAlign, TextParams, Track, Uuid } from '../model'
 import { locateLayerIn, requireLayer, requireSameComposition, scopeComposition } from './helpers'
 import { applyDeleteLayer } from './delete'
+import { applyCaptionLook, WORDS_PER_LINE_MAX } from './params'
 import { CommandFailure } from '../errors'
 import type { IdGen } from '../ids'
 import { frameGrid, snapOnGrid } from '../snap'
@@ -129,6 +130,14 @@ export interface CaptionStylePatch {
   font_size_px?: number | null
   color?: Rgba | null
   outline_width?: number | null
+  /** Word highlighting, the box behind the lines and words per line: null
+   *  turns one off, absent leaves it (`applyCaptionLook`). */
+  highlight_color?: Rgba | null
+  highlight_bg?: Rgba | null
+  background?: Rgba | null
+  words_per_line?: number | null
+  /** Vertical position, composition px. Captions on a path keep their place. */
+  y?: number | null
 }
 
 /** add_caption_track — lay the cues onto Caption tracks (one Text layer per
@@ -202,6 +211,8 @@ function restyleTrackTextLayers(track: Track, patch: CaptionStylePatch): void {
 /** One caption's restyle. A positive outline_width keeps the existing outline
  *  color (or BLACK if none); zero removes the outline (see `CaptionStylePatch`). */
 function restyleTextLayer(tp: TextParams, patch: CaptionStylePatch): void {
+  applyCaptionLook(tp, patch)
+  if (patch.y !== undefined && patch.y !== null && tp.transform.position.mode === 'XY') tp.transform.position.y = { mode: 'Static', value: quantizeParam('y', patch.y) }
   if (patch.font_family !== undefined && patch.font_family !== null) tp.font.family = patch.font_family
   if (patch.font_size_px !== undefined && patch.font_size_px !== null) tp.font.size_px = patch.font_size_px
   if (patch.color !== undefined && patch.color !== null) tp.color = { mode: 'Static', value: patch.color }
@@ -222,6 +233,9 @@ function restyleTextLayer(tp: TextParams, patch: CaptionStylePatch): void {
  *  hold zero caption tracks, in which case this is a no-op (commit's no-op guard
  *  then records nothing). */
 export function applyRestyleCaptions(p: Project, patch: CaptionStylePatch, layerIds: readonly Uuid[] | null = null): number {
+  const perLine = patch.words_per_line
+  if (perLine !== undefined && perLine !== null && !(Number.isInteger(perLine) && perLine >= 1 && perLine <= WORDS_PER_LINE_MAX))
+    throw new CommandFailure({ error: 'InvalidArgument', field: 'words_per_line', detail: `words_per_line must be a whole number in 1..${WORDS_PER_LINE_MAX}, or null` })
   if (layerIds === null) {
     let n = 0
     for (const track of captionTracks(p)) { restyleTrackTextLayers(track, patch); n += track.layers.filter((l) => l.params.kind === 'Text').length }

@@ -1,3 +1,4 @@
+import { CAPTION_TIMING_KEY, readCaptionTiming } from '../../../shared/captionTiming'
 import { current, isDraft } from 'immer'
 import type { Composition, Layer, LayerParams, Marker, Project, Track, Uuid } from '../model'
 import { CommandFailure } from '../errors'
@@ -287,4 +288,12 @@ export function sourceDurationUs(p: Project, params: LayerParams): number | null
   if (params.kind === 'VideoClip' || params.kind === 'Audio') return p.media_pool[params.media]?.metadata.duration_us ?? null
   if (params.kind === 'CompositionRef') return p.compositions[params.composition]?.duration_us ?? null
   return null
+}
+
+/** A caption whose head moved `delta` µs later: its word times now start that
+ *  much before it (`CaptionTiming.shift_us`). */
+export function shiftCaptionWords(layer: Layer, delta: number): void {
+  if (layer.params.kind !== 'Text') return
+  const timing = readCaptionTiming(layer.metadata[CAPTION_TIMING_KEY])
+  if (timing) layer.metadata = { ...layer.metadata, [CAPTION_TIMING_KEY]: { ...timing, shift_us: (timing.shift_us ?? 0) + delta } }
 }

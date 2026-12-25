@@ -177,16 +177,21 @@ async fn read_body(
 ) -> Result<String, SpeechError> {
     match output {
         OutputSink::Stdout => Ok(String::from_utf8_lossy(stdout).into_owned()),
-        OutputSink::File(path) => tokio::fs::read_to_string(path).await.map_err(|e| {
-            SpeechError::Io(std::io::Error::new(
-                e.kind(),
-                format!(
+        // Lossy: whisper.cpp writes token texts byte for byte, and a token can
+        // hold half of a multi-byte letter.
+        OutputSink::File(path) => tokio::fs::read(path)
+            .await
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+            .map_err(|e| {
+                SpeechError::Io(std::io::Error::new(
+                    e.kind(),
+                    format!(
                     "engine exited successfully but cannot read output {}: {e}; engine stderr: {}",
                     path.display(),
                     String::from_utf8_lossy(stderr).trim()
                 ),
-            ))
-        }),
+                ))
+            }),
     }
 }
 

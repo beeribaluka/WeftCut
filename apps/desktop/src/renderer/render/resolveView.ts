@@ -68,6 +68,8 @@ export interface ResolvedTextView
   anim_blur?: number;
   /** Words shown so far by the Word Reveal entrance; absent = all. */
   anim_words?: number;
+  /** The word being spoken, counted across the caption. */
+  active_word?: number;
 }
 export interface ResolvedColorView extends Omit<ColorView, "color"> {
   color: Rgba;
@@ -119,6 +121,14 @@ export function resolveImageOverlayView(
 
 /// `durUs` is the layer's length, which the entrance and exit presets play
 /// against (`shared/textAnimation.ts`); without it the presets are not applied.
+/// `content` with `count` words to a line, its own line breaks aside.
+function wordsPerLine(content: string, count: number): string {
+  const words = content.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  for (let i = 0; i < words.length; i += count) lines.push(words.slice(i, i + count).join(" "));
+  return lines.join("\n");
+}
+
 export function resolveTextView(v: TextView, tInLayerUs: number, durUs?: number): ResolvedTextView {
   const resolved: ResolvedTextView = {
     ...v,
@@ -137,6 +147,10 @@ export function resolveTextView(v: TextView, tInLayerUs: number, durUs?: number)
     if (a.visibleWords !== null) resolved.anim_words = a.visibleWords;
     if (a.visibleChars !== null) resolved.content = [...v.content].slice(0, a.visibleChars).join("");
   }
+  // The spoken word stays lit until the next one begins.
+  const spoken = v.word_times?.filter((w) => w.start_us <= tInLayerUs).at(-1);
+  if (spoken) resolved.active_word = spoken.word;
+  if (v.words_per_line) resolved.content = wordsPerLine(resolved.content, v.words_per_line);
   return resolved;
 }
 

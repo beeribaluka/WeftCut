@@ -7,7 +7,7 @@ Upstream base: WeftCut/WeftCut `main` at `721c030be408b0872a3a80ebe18b75b5c2122a
 | --- | --- |
 | 0 Build foundation | VERIFIED |
 | 1 Editing tools | Built and tested in the app on Linux; Windows installer build pending |
-| 2 Hebrew, text, captions | 2.1, 2.2, 2.3 done on Linux; 2.4, 2.5 open |
+| 2 Hebrew, text, captions | Built and tested on Linux; Windows installer build pending |
 | 3 Prompt-based editing | NOT STARTED |
 | 4 Hardening | NOT STARTED |
 
@@ -48,10 +48,13 @@ did not compile under WebGL (a variable named `step`), which blacked out the mas
 | 2.1 Hebrew interface, right-to-left layout, left-to-right timeline | VERIFIED on Linux (screenshots) |
 | 2.2 Right-to-left titles, captions, Motifs | VERIFIED on Linux for the four test strings and nikud, preview and export frames |
 | 2.3 Entrance/exit panel, Pop, Scale In, Blur In, word by word, duration and easing (schema v10) | VERIFIED on Linux: panel, MCP, preview and export frames; reopen covered by unit tests only |
-| 2.4 Hebrew transcription model | NOT STARTED |
-| 2.5 Word highlighting and SRT export | NOT STARTED |
+| 2.4 Hebrew transcription model (optional download, ivrit.ai, Apache-2.0) | VERIFIED: model file checksum, format and Hebrew output on a Windows runner (run 51779808903); the in-app download and transcribe flow is UNTESTED |
+| 2.5 Word highlighting, box, background, words per line, height, SRT | VERIFIED on Linux (preview and export frames, SRT file read back); the Save dialog button itself is not clicked by a test |
 
 Evidence: `apps/desktop/e2e/personal/` (run with `npx playwright test -c playwright.personal.config.ts`).
+
+Model check (branch `model-check`, not for merging): pinned `ggml-model.bin` is 1,624,555,275 bytes, SHA-256 `c8090411113357097bfafc2b8e228ec1639fa7f5fe4ecb5d054ac0ccef8641b1`;
+on a 4-thread Windows runner a 24 s FLEURS recording took 34 s including model load and matched the reference text.
 
 ## Updates
 - `UPSTREAM_UPDATES_ENABLED = false` (`src/main/updates.ts`): the personal build never offers upstream releases.
@@ -59,8 +62,12 @@ Evidence: `apps/desktop/e2e/personal/` (run with `npx playwright test -c playwri
 ## Known issues
 - Reverse renders only the stretch the clip plays plus 1 s each side; a reversed clip cannot be trimmed further than that.
 - Reverse drops an alpha channel.
+- Whisper often gives Hebrew words the same start time; highlighting shares such an instant between the words by length.
+- Catalog byte budget of the MCP description test raised by 1,500 B for the new fields and `set_caption_highlight`.
 - Project schema is now v10. Merging upstream later needs care if upstream also adds a v9 or v10.
 - Run 51773193720 (phase-1-editing) failed the upstream check `the snapshot has not drifted far from the directory`; fixed by keeping our specs in `e2e/personal`.
 
 ## Next action
-Confirm the rerun of the installer workflow on `phase-1-editing`; then 2.4 (ivrit-ai model download) and 2.5 (word highlighting, SRT).
+Confirm the installer workflow on `phase-2-hebrew`; then Phase 3 (prompt-based editing) on `phase-3-prompts`.
+
+Phase 1 installer: run https://github.com/beeribaluka/WeftCut/actions/runs/51777715698 (commit a51f531), all steps passed.
