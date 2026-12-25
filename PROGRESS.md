@@ -9,7 +9,7 @@ Upstream base: WeftCut/WeftCut `main` at `721c030be408b0872a3a80ebe18b75b5c2122a
 | 1 Editing tools | Built and tested in the app on Linux; Windows installer built |
 | 2 Hebrew, text, captions | Built and tested on Linux; Windows installer built |
 | 3 Prompt-based editing | 7 scenarios PASS, captions PARTIAL (no transcription in app); installer: run 51785811263 |
-| 4 Hardening | Built and tested on Linux; final installer pending |
+| 4 Hardening | Built and tested on Linux; final installer built |
 
 ## Decisions
 - Work on phase branches. The existing `electron-ci.yml` runs on pushes and PRs to `main`, so anything committed to `main` uses `[skip ci]`.
@@ -98,7 +98,9 @@ off-list size.
 - Run 51773193720 (phase-1-editing) failed the upstream check `the snapshot has not drifted far from the directory`; fixed by keeping our specs in `e2e/personal`.
 
 ## Next action
-Build the final installer from `phase-4-hardening`, send the Hebrew report, then stop.
+Stop here. Wait for the test on the laptop.
+
+Version 1 installer: run https://github.com/beeribaluka/WeftCut/actions/runs/51789174782 (commit aa13d9e).
 
 Phase 1 installer: run https://github.com/beeribaluka/WeftCut/actions/runs/51777715698 (commit a51f531), all steps passed.
 Phase 2 installer: run https://github.com/beeribaluka/WeftCut/actions/runs/51782709415 (commit 35549dd), all steps passed.
