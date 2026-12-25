@@ -1,0 +1,53 @@
+# Runs the catalog's Hebrew model the way the app does: download the pinned
+# whisper.cpp runtime and ivrit.ai model, verify both, and transcribe a few
+# Hebrew recordings from the FLEURS set (CC BY 4.0).
+name: Personal Hebrew model check
+
+on:
+  push:
+    branches: [model-check]
+
+permissions:
+  contents: read
+
+jobs:
+  transcribe:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Download and verify the runtime and the model
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL -o whisper.zip https://github.com/ggml-org/whisper.cpp/releases/download/v1.9.1/whisper-bin-x64.zip
+          echo "7d8be46ecd31828e1eb7a2ecdd0d6b314feafd82163038ab6092594b0a063539  whisper.zip" | sha256sum -c
+          unzip -q whisper.zip -d whisper
+          curl -sSfL -o ggml-model.bin "https://huggingface.co/ivrit-ai/whisper-large-v3-turbo-ggml/resolve/2130c78e4a9cb4914cc4df91a1c3031407789705/ggml-model.bin?download=true"
+          stat -c 'bytes %s' ggml-model.bin
+          echo "c8090411113357097bfafc2b8e228ec1639fa7f5fe4ecb5d054ac0ccef8641b1  ggml-model.bin" | sha256sum -c
+          echo "magic: $(head -c 4 ggml-model.bin | od -An -c | tr -d ' ')"
+      - name: Download Hebrew recordings
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://huggingface.co/datasets/google/fleurs/resolve/main/data/he_il
+          curl -sSfL -o dev.tsv "$base/dev.tsv"
+          curl -sSfL -o dev.tar.gz "$base/audio/dev.tar.gz"
+          tar -xzf dev.tar.gz
+          head -n 3 dev.tsv | cut -f2,3
+      - name: Transcribe
+        shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          head -n 3 dev.tsv | cut -f2 > files.txt
+          while read -r name; do
+            wav="dev/$name"
+            python -c "import wave,sys; w=wave.open(sys.argv[1]); print('audio seconds', round(w.getnframes()/w.getframerate(),2))" "$wav"
+            start=$(date +%s)
+            ./whisper/Release/whisper-cli.exe -m ggml-model.bin -f "$wav" -ojf -of out -l he -t 4 -np > /dev/null
+            echo "transcribe seconds $(( $(date +%s) - start ))"
+            echo "reference: $(grep -F "$name" dev.tsv | cut -f3)"
+            python -c "import json; d=json.load(open('out.json',encoding='utf-8',errors='replace')); print('heard:', ' '.join(s['text'] for s in d['transcription'])); print('tokens:', json.dumps([[t['text'],t['offsets']['from'],t['offsets']['to']] for s in d['transcription'] for t in s['tokens']], ensure_ascii=False))"
+          done < files.txt
