@@ -19,6 +19,7 @@ import { validate, reconcileMarkers, reconcileTransitions, type DroppedMarker, t
 import { automationGrid, frameGrid, snapFrameCeil, snapFrameRound, snapOnGrid } from './snap'
 import { applyRestyleToTaste, type RestyleGroup } from './mutations/restyleTaste'
 import { applyFrameLayers, type FrameAction } from './mutations/frame'
+import { applyExtractAudio } from './mutations/extractAudio'
 import { applyFreezeFrame, type FreezeMode } from './mutations/freeze'
 import { styleText } from '../taste/apply'
 import { motifTokenProps } from '../taste/motifProps'
@@ -1301,6 +1302,11 @@ export function createActor(opts: ActorOptions): ActorHandle {
           const layer = a.layer as Uuid
           const value = commit(HISTORY_SUMMARY.layerFreeze, (r: { layer_id: Uuid }) => layerRefs([layer, r.layer_id]), { kind: 'Coarse' }, (d) =>
             applyFreezeFrame(d, idGen, layer, parseNum(a.at_t_us, 'at_t_us'), parseNum(a.duration_us, 'duration_us'), a.mode as FreezeMode, a.media as Uuid))
+          return { ok: true, value }
+        }
+        case 'extract_audio': {
+          const layer = a.layer as Uuid
+          const value = commit(HISTORY_SUMMARY.layerExtractAudio, (r: { layer_id: Uuid }) => layerRefs([layer, r.layer_id]), { kind: 'Coarse' }, (d) => applyExtractAudio(d, idGen, layer))
           return { ok: true, value }
         }
         case 'frame_layers': {

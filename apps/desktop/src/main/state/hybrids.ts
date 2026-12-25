@@ -17,6 +17,8 @@ import nodeFs from 'node:fs'
 import nodePath from 'node:path'
 import { freezePoint, FREEZE_DEFAULT_US, type FreezeMode } from './mutations/freeze'
 import { grabStill, type StillRequest } from './stillFrame'
+import { outputProblem, writeClipAudio, type AudioSaveFormat } from './clipAudio'
+import { sourceIn, sourceOut } from '../../renderer/layerTiming'
 import type { MediaImporter } from './mediaImport'
 import { locateLayer } from './mutations/helpers'
 import type { Cue } from './mutations/captions'
@@ -774,6 +776,25 @@ export async function removePauses(
  *  Throws on a rejected actor write or an unhandled tool. */
 export async function runHybrid(tool: string, args: Record<string, unknown>, deps: HybridDeps): Promise<unknown> {
   switch (tool) {
+    case 'save_clip_audio': {
+      const snapshot = deps.actor.snapshot()
+      const layerId = String(args.layer_id ?? '')
+      const layer = locateLayer(snapshot, layerId)?.layer
+      if (!layer || (layer.params.kind !== 'VideoClip' && layer.params.kind !== 'Audio'))
+        refuseArg('layer_id', 'save_clip_audio takes a video or audio clip')
+      const source = snapshot.media_pool[layer.params.media]
+      if (!source?.path_abs) refuseArg('layer_id', 'the clip’s media file is not available')
+      if (!source.metadata.audio) refuseArg('layer_id', 'this media has no audio stream')
+      const format = args.format as AudioSaveFormat
+      const output = String(args.path ?? '')
+      const sources = Object.values(snapshot.media_pool).flatMap((m) => (m.path_abs ? [m.path_abs] : []))
+      const problem = outputProblem(output, format, sources, args.overwrite === true)
+      if (problem) refuseArg('path', problem)
+      const startUs = Math.max(0, Math.round(approximateTime(sourceIn(layer.params))))
+      const durationUs = Math.round(approximateTime(sourceOut(layer))) - startUs
+      await writeClipAudio({ input: source.path_abs, output, startUs, durationUs, format })
+      return JSON.stringify({ path: output, duration_us: durationUs })
+    }
     case 'freeze_frame': {
       const snapshot = deps.actor.snapshot()
       const layerId = String(args.layer_id ?? args.layer ?? '')

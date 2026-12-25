@@ -225,6 +225,7 @@ const ACCEPTED_ARGS: Record<string, Record<string, unknown>> = {
   set_layer_flags: { enabled: true },
   frame_layers: { action: 'fit' },
   freeze_frame: { t_us: 0 },
+  save_clip_audio: { path: '/home/u/a.wav', format: 'wav' },
   update_layer_params: { patch: { kind: 'Color', width: 640 } },
   move_layers: { t_start_us: 0 },
   shift_layers: { delta_us: 1_000_000 },

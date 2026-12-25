@@ -1514,6 +1514,16 @@ export async function freezeFrame(layerId: string, atTUs: number, durationUs: nu
   await invoke<string>("freeze_frame", { layer_id: layerId, t_us: atTUs, duration_us: durationUs, mode });
 }
 
+/// A video clip's sound as its own clip on a new track.
+export async function extractAudio(layerId: string): Promise<void> {
+  await invoke<unknown>("extract_audio", { layerId });
+}
+
+/// The source audio under a clip, written to `path`.
+export async function saveClipAudio(layerId: string, path: string, format: "wav" | "mp3"): Promise<void> {
+  await invoke<string>("save_clip_audio", { layer_id: layerId, path, format, overwrite: true });
+}
+
 /// Fit, fill, center, rotate 90° or reset layers against their composition.
 export async function frameLayers(layerIds: string[], action: "fit" | "fill" | "center" | "rotate_90" | "reset"): Promise<void> {
   return invoke<void>("frame_layers", { layerIds, action });

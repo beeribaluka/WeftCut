@@ -6,6 +6,7 @@ import { validateTimeFraction } from '../../renderer/layerTiming'
 import { readExactTime } from '../../renderer/timeMapping'
 import { cropProblem } from '../../shared/crop'
 import { FRAME_ACTIONS } from './mutations/frame'
+import { AUDIO_SAVE_FORMATS } from './clipAudio'
 import { FREEZE_DEFAULT_US, FREEZE_MAX_US, FREEZE_MODES } from './mutations/freeze'
 import { BUILTIN_GRAPHIC_ROLES, GRAPHIC_ROLE_PATTERN, graphicRoleProblem } from '../../shared/graphicRole'
 // apps/desktop/src/main/state/mcp-commands.ts
@@ -2576,6 +2577,26 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
       const duration_us = parseNumOpt(a.duration_us, 'duration_us') ?? FREEZE_DEFAULT_US
       if (!(duration_us > 0 && duration_us <= FREEZE_MAX_US)) throw new McpArgError(`duration_us must be in 1..${FREEZE_MAX_US}`, 'duration_us')
       return { layer_id: parseUuid(a.layer_id, 'layer_id'), t_us: parseNum(a.t_us, 't_us'), duration_us, mode }
+    } },
+  { name: 'detach_audio', exec: 'table', annotations: ANN_WRITE,
+    description: "Make a video clip's sound a clip of its own on a new track, unlinked from the picture (adds it back if the clip has none). One undo step. Returns `{ layer_id }` of the audio.",
+    inputSchema: { type: 'object', properties: { layer_id: { type: 'string', description: 'The VideoClip layer.' } }, required: ['layer_id'] },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['layer_id'], 'detach_audio', {})
+      return { op: 'extract_audio', args: { layer: parseUuid(a.layer_id, 'layer_id') } }
+    } },
+  { name: 'save_clip_audio', exec: 'dedicated', annotations: ANN_WRITE,
+    description: "Write the source audio under a video or audio clip to a WAV or MP3 file (no gain, effects, speed or mix). Never overwrites source media. Returns `{ path, duration_us }`.",
+    inputSchema: { type: 'object', properties: {
+      layer_id: { type: 'string', description: 'The clip.' },
+      path: { type: 'string', description: 'Absolute output path ending in the format.' },
+      format: { type: 'string', enum: [...AUDIO_SAVE_FORMATS], description: 'File format.' },
+      overwrite: { type: 'boolean', description: 'Replace an existing file. Default false.' },
+    }, required: ['layer_id', 'path', 'format'] },
+    parseDedicated: (a) => {
+      strictKeys(a, ['layer_id', 'path', 'format', 'overwrite'], 'save_clip_audio', {})
+      if (!(AUDIO_SAVE_FORMATS as readonly unknown[]).includes(a.format)) throw new McpArgError(`format must be one of ${AUDIO_SAVE_FORMATS.join(', ')}`, 'format')
+      return { layer_id: parseUuid(a.layer_id, 'layer_id'), path: parseStr(a.path, 'path'), format: a.format, overwrite: parseBoolOpt(a.overwrite, 'overwrite', false) }
     } },
   { name: 'remove_pauses', exec: 'dedicated', annotations: ANN_DESTRUCTIVE,
     description: "Cut pauses out of the audio a clip plays and ripple downstream, as one edit. `layer_id` is an Audio layer, or a VideoClip read through its linked Audio member; link members are cut together, on the frame grid. `pauses` cuts exactly those ranges (`detect_pauses` output, e.g. the subset the user kept); without it the clip is detected at `threshold_db` / `min_pause_us` (detect_pauses' defaults). `pad_us` keeps 100000 µs of each pause on each side; a pause at a clip edge trims whole. Returns `{ surviving_layer_ids, removed, removed_us }`. To review first: `detect_pauses`, then one `create_tacks` batch. Refuses whole, before any write: `RippleInsideHole` (a layer on another track starts inside a pause), `RippleCollision`, `RippleLinkStraddles`, `RippleLockedLayer` / `TrackLocked`, `InvalidArgument` (pad too large, a pause outside the clip or overlapping another, a clip silent end to end).",

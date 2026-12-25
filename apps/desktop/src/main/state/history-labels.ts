@@ -66,6 +66,7 @@ export const HISTORY_SUMMARY = {
   layerSeparateAudio: { key: 'history.layer.separate_audio', text: 'Separated audio' },
   layerFrame: { key: 'history.layer.frame', text: 'Reframed clip' },
   layerFreeze: { key: 'history.layer.freeze', text: 'Froze a frame' },
+  layerExtractAudio: { key: 'history.layer.extract_audio', text: 'Extracted audio' },
   layerAddAvPair: { key: 'history.layer.add_av_pair', text: 'Added A/V pair' },
 
   trackAdd: { key: 'history.track.add', text: 'Added track' },

@@ -962,6 +962,8 @@ image and Group layers against their composition, in one edit; keyframed
 channels are offset, not flattened.
 `freeze_frame` holds one frame of a video clip as an image layer (`insert`
 pushes later layers, `overlay` uses a new track), in one edit.
+`detach_audio` makes a video clip's sound a clip of its own; `save_clip_audio`
+writes the source audio under a clip as WAV or MP3.
 Other layer edits: `update_layer_params` (one closed `oneOf` variant per kind; a static
 write replaces that field's animation, `x`/`y` included; it answers each
 patched field as committed under `params`; `scale_linked` links the scale pair

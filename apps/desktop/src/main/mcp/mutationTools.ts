@@ -11,7 +11,7 @@ export type McpRoute = 'ts' | 'rust' | 'hybrid' | 'motif' | 'export'
  *  computes (shot report / waveform peaks) and the TS actor writes, so the def
  *  has to merge into the catalog from the TS side. */
 export const HYBRID_TOOLS: ReadonlySet<string> = new Set([
-  'import_media', 'apply_subtitles', 'synthesize_speech', 'auto_split_by_shot', 'freeze_frame',
+  'import_media', 'apply_subtitles', 'synthesize_speech', 'auto_split_by_shot', 'freeze_frame', 'save_clip_audio',
   'remove_pauses',
 ])
 
