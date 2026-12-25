@@ -14,3 +14,9 @@
 :root[dir="rtl"] .app-timecode { direction: ltr; }
 /* Menus and popovers opened from a left-to-right panel still read in Hebrew:
  * they are portalled to the body, which follows the root. */
+
+/* Typed text takes its direction from what is typed, in any interface language. */
+textarea,
+input[type="text"],
+input:not([type]),
+[contenteditable="true"] { unicode-bidi: plaintext; }

@@ -72,7 +72,7 @@ motif.define({
     const root=document.getElementById('root'); root.textContent='';
     const cjk=CJK.test(props.name), family=cjk?props.font_cjk:props.font_headline, weight=cjk?900:400;
     await loadFace(weight,76,family); await loadFace(400,34,props.font_folio);
-    const name=document.createElement('div'); name.id='name'; name.textContent=props.name;
+    const name=document.createElement('div'); name.id='name'; name.textContent=props.name; name.dir='auto';
     Object.assign(name.style,{fontFamily:family,fontWeight:String(weight),fontSize:'76px',color:props.ink}); root.appendChild(name);
     const w0=name.getBoundingClientRect().width, size=w0>860?Math.floor(76*860/w0):76; name.style.fontSize=size+'px';
     const tw=name.getBoundingClientRect().width, W=Math.round(tw+80), H=Math.round(size+44), x0=40, y0=48;
@@ -81,7 +81,7 @@ motif.define({
     strip.innerHTML=paperSvg(W,H,props.paper,rng(seedOf(props.name)),false);
     Object.assign(name.style,{left:'40px',top:(22+size*0.02)+'px'}); strip.appendChild(name); root.appendChild(strip);
     let stamp=null;
-    if(props.line2){ stamp=document.createElement('div'); stamp.id='stamp'; stamp.className='piece'; stamp.textContent=props.line2;
+    if(props.line2){ stamp=document.createElement('div'); stamp.id='stamp'; stamp.className='piece'; stamp.textContent=props.line2; stamp.dir='auto';
       Object.assign(stamp.style,{fontFamily:props.font_folio,color:props.accent,background:'rgba(242,236,223,0.92)',left:(x0+26)+'px',top:(y0+H+14)+'px'}); root.appendChild(stamp); }
     const t1=tape(120,44); t1.style.left=(x0-58)+'px'; t1.style.top=(y0-22)+'px'; root.appendChild(t1);
     // Tape is optional (`tape`); off, the piece sits on the frame by its shadow alone.

@@ -9,6 +9,7 @@ import { CanvasTextMetrics, Text, TextStyle, type Container, type TextStyleFontW
 import type { FontIndex } from "../../../shared/fonts/types";
 import { renderFamilyStack } from "../fonts/textFaces";
 import type { ResolvedTextView } from "../resolveView";
+import { installBidiText, paragraphDirection, setStyleDirection } from "../text/bidi";
 import { fitFontSize, type TextFit } from "../textBox";
 import type { StageableSprite } from "./StageableSprite";
 
@@ -144,7 +145,7 @@ function textStyleFor(i: StyleInput, px: number): TextStyle {
   // were before the box existed.
   const f = v.font_size_px > 0 ? px / v.font_size_px : 1;
   const offX = (sh?.offset_x ?? 0) * f, offY = (sh?.offset_y ?? 0) * f;
-  return new TextStyle({
+  return setStyleDirection(new TextStyle({
     fontFamily: i.fontFamily,
     fontSize: px,
     fontWeight: String(v.weight || 400) as TextStyleFontWeight,
@@ -180,7 +181,7 @@ function textStyleFor(i: StyleInput, px: number): TextStyle {
           },
         }
       : {}),
-  });
+  }), paragraphDirection(v.content));
 }
 
 export class TextSprite implements StageableSprite {
@@ -210,6 +211,7 @@ export class TextSprite implements StageableSprite {
   private lastY = NaN;
 
   constructor(init: TextSpriteInit) {
+    installBidiText();
     this.layerId = init.layerId;
     this.snapToPixels = init.snapToPixels === true;
     this.fontIndex = init.fontIndex;

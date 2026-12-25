@@ -33,7 +33,7 @@
       },
       frame: function(t, ctx) {
         var n = Math.max(0, Math.ceil(ctx.duration - t));
-        num.textContent = n > 0 ? String(n) : _label;
+        num.dir = "auto"; num.textContent = n > 0 ? String(n) : _label;
       },
     });
   </script>

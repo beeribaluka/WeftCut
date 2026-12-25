@@ -72,7 +72,7 @@ motif.define({
     const band={paper:[props.paper,props.ink],ink:[props.ink,props.paper],red:[props.accent,props.paper]}[props.band]||[props.paper,props.ink];
     const cjk=CJK.test(props.text), family=cjk?props.font_cjk:props.font_headline, weight=cjk?900:400;
     await loadFace(weight,150,family); await loadFace(400,36,props.font_folio);
-    const text=document.createElement('div'); text.id='text'; text.textContent=props.text;
+    const text=document.createElement('div'); text.id='text'; text.textContent=props.text; text.dir='auto';
     Object.assign(text.style,{fontFamily:family,fontWeight:String(weight),color:band[1],fontSize:'150px'}); root.appendChild(text);
     const w0=text.getBoundingClientRect().width, size=w0>1360?Math.floor(150*1360/w0):150; text.style.fontSize=size+'px';
     const tw=text.getBoundingClientRect().width, padX=56, padY=Math.round(size*0.32);
@@ -82,7 +82,7 @@ motif.define({
     strip.innerHTML=paperSvg(W,H,band[0],rng(seedOf(props.text)),false);
     Object.assign(text.style,{left:padX+'px',top:(padY+(cjk?-size*0.02:size*0.02))+'px'}); strip.appendChild(text); root.appendChild(strip);
     let kicker=null;
-    if(props.kicker){ kicker=document.createElement('div'); kicker.id='kicker'; kicker.className='piece'; kicker.textContent=props.kicker;
+    if(props.kicker){ kicker=document.createElement('div'); kicker.id='kicker'; kicker.className='piece'; kicker.textContent=props.kicker; kicker.dir='auto';
       Object.assign(kicker.style,{fontFamily:props.font_folio,background:props.band==='red'?props.ink:props.accent,color:props.paper,left:(x0+28)+'px',top:(y0-26)+'px'}); root.appendChild(kicker); }
     const t1=tape(170,50); t1.style.left=(x0+W-110)+'px'; t1.style.top=(y0-20)+'px'; root.appendChild(t1);
     // Tape is optional (`tape`); off, the piece sits on the frame by its shadow alone.
