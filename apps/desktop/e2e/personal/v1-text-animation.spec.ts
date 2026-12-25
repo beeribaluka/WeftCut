@@ -5,7 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
-import { launchApp, newProject, tmpDir, waitForHook } from './helpers/driver'
+import { launchApp, newProject, tmpDir, waitForHook } from '../electron/helpers/driver'
 import type { WeftcutApi } from '../../src/shared/ipc'
 
 test('text entrance presets play in preview and export', async ({}, info) => {

@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
-import { launchApp, newProject, importAndPlaceMedia, tmpDir, waitForHook } from './helpers/driver'
+import { launchApp, newProject, importAndPlaceMedia, tmpDir, waitForHook } from '../electron/helpers/driver'
 
 test('Hebrew interface: right to left, timeline left to right', async ({}, info) => {
   test.setTimeout(180_000)
