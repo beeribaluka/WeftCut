@@ -94,3 +94,6 @@ the same breadth.
 `v9.json` is the personal fork's generation: images gain `crop`, `flip_h` and
 `flip_v` (`migrate.imageView.test.ts`). v8 has no image layer, so only the
 version differs.
+
+`v10.json`: text presets gain optional duration and easing fields; nothing
+already written changes, so only the version differs.

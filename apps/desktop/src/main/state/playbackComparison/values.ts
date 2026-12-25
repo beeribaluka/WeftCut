@@ -7,7 +7,7 @@ import { keyTimeUs } from '../../../shared/keyframe'
 import { keyTimeExact } from '../../../renderer/layerTiming'
 import { approximateTime, exactTime, subtractTime } from '../../../renderer/timeMapping'
 import { resolveAnimated, resolveAnimatedColor } from '../../../renderer/render/animated'
-import { textAnimationSpans } from '../../../shared/textAnimation'
+import { textAnimationSpans, textWords } from '../../../shared/textAnimation'
 
 function keyAt(k: Keyframe<unknown>, offset: number): number {
   return approximateTime(subtractTime(keyTimeExact(k), exactTime(offset)))
@@ -93,7 +93,7 @@ function presets(l: Layer, offset: number, duration: number): unknown {
   const p = l.params
   if (p.kind !== 'Text') return null
   const span = l.t_end_us - l.t_start_us
-  const played = textAnimationSpans(p.intro, p.outro, span, [...p.content].length)
+  const played = textAnimationSpans(p.intro, p.outro, span, [...p.content].length, p, textWords(p.content).length)
   const entrance = played.intro > 0 && offset < played.intro ? { kind: p.intro, start: -offset, duration: played.intro } : null
   const exit = played.outro > 0 && (duration === 0 ? offset > span - played.outro : offset + duration > span - played.outro)
     ? { kind: p.outro, end: span - offset, duration: played.outro } : null
@@ -105,7 +105,7 @@ function presets(l: Layer, offset: number, duration: number): unknown {
  *  id playing the same picture. */
 export function playbackValues(l: Layer, offset: number, duration: number): unknown {
   const params = { ...l.params } as Record<string, unknown>
-  for (const key of ['media', 'src_in_us', 'src_out_us', 'content_window', 'source_phase', 'fade_in_us', 'fade_out_us', 'fade_phase', 'intro', 'outro', 'graphic_role', 'role']) delete params[key]
+  for (const key of ['media', 'src_in_us', 'src_out_us', 'content_window', 'source_phase', 'fade_in_us', 'fade_out_us', 'fade_phase', 'intro', 'outro', 'intro_us', 'outro_us', 'intro_easing', 'outro_easing', 'graphic_role', 'role']) delete params[key]
   const effects = l.effects.filter(e => e.enabled).map(e => ({ kind: e.kind, params: values(e.params, offset, duration) }))
   return { params: values(params, offset, duration), effects, fades: fades(l, offset, duration), presets: presets(l, offset, duration) }
 }

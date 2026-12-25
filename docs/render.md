@@ -263,7 +263,8 @@ scenario whose allocation class your change touches.
 
 ### Text entrance and exit presets
 
-`TextParams.intro` (`FadeIn | SlideUp | SlideDown | Typewriter`) and `outro`
+`TextParams.intro` (`FadeIn | SlideUp | SlideDown | Typewriter | Pop |
+ScaleIn | BlurIn | WordReveal`) and `outro`
 (`FadeOut | SlideUp | SlideDown`) are semantic presets, not keyframes: they
 stay attached to the layer's start and end, so trims and moves keep them,
 and a cut leaves each only on the piece holding that end
@@ -275,7 +276,14 @@ applies them, so preview and export play the same frames:
   cubic; fades multiply the layer's opacity;
 - slides travel half the font size (`SlideUp` rises into place; on exit rises
   away);
-- `Typewriter` reveals one character per 40 ms over at most half the layer.
+- `Typewriter` reveals one character per 40 ms over at most half the layer;
+- `Pop` grows from half size, past full size and back; `ScaleIn` grows from
+  75%; `BlurIn` sharpens from a blur of 0.35 of the font size;
+- `WordReveal` shows one word per 250 ms over at most 60% of the layer. The
+  hidden words keep their room, so nothing moves, and right-to-left text
+  reveals from the right;
+- `intro_us`, `outro_us` and `intro_easing`, `outro_easing` (`Linear`,
+  `EaseIn`, `EaseOut`, `EaseInOut`, `Back`) replace the defaults.
 
 Both limits follow the layer's own length, so a trim, or a cut that leaves a
 piece under 1.2 s (under twice the reveal for `Typewriter`), shortens the

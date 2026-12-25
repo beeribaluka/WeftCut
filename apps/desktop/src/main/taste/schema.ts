@@ -78,7 +78,7 @@ export type MotifsByRole = Record<string, string[]>
 
 const HEX = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
 const PALETTE_NAME = /^[a-z][a-z0-9_]{0,31}$/
-const INTROS: readonly string[] = ['FadeIn', 'SlideUp', 'SlideDown', 'Typewriter']
+const INTROS: readonly string[] = ['FadeIn', 'SlideUp', 'SlideDown', 'Typewriter', 'Pop', 'ScaleIn', 'BlurIn', 'WordReveal']
 const OUTROS: readonly string[] = ['FadeOut', 'SlideUp', 'SlideDown']
 const ALIGNS: readonly string[] = ['Left', 'Center', 'Right']
 

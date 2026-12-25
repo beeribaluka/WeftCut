@@ -9,7 +9,7 @@ import { CanvasTextMetrics, Text, TextStyle, type Container, type TextStyleFontW
 import type { FontIndex } from "../../../shared/fonts/types";
 import { renderFamilyStack } from "../fonts/textFaces";
 import type { ResolvedTextView } from "../resolveView";
-import { installBidiText, paragraphDirection, setStyleDirection } from "../text/bidi";
+import { installBidiText, paragraphDirection, setStyleDirection, setStyleEffects } from "../text/bidi";
 import { fitFontSize, type TextFit } from "../textBox";
 import type { StageableSprite } from "./StageableSprite";
 
@@ -184,6 +184,20 @@ function textStyleFor(i: StyleInput, px: number): TextStyle {
   }), paragraphDirection(v.content));
 }
 
+/// The entrance presets that change how the glyphs are drawn rather than where.
+/// The style keeps its measurements, so nothing moves while they play.
+function withEffects(style: TextStyle, view: ResolvedTextView): TextStyle {
+  const blur = view.anim_blur;
+  const words = view.anim_words;
+  if (blur === undefined && words === undefined) return style;
+  // Room around the block for the blur to spread into.
+  if (blur !== undefined) style.padding = Math.ceil(blur * 3);
+  return setStyleEffects(style, {
+    ...(blur !== undefined ? { blur } : {}),
+    ...(words !== undefined ? { words: { lines: CanvasTextMetrics.measureText(view.content, style).lines, shown: words } } : {}),
+  });
+}
+
 export class TextSprite implements StageableSprite {
   readonly text: Text;
   readonly layerId: string;
@@ -302,7 +316,8 @@ export class TextSprite implements StageableSprite {
       // cost an unchanged box zero re-measures per frame.
       `${boxW ?? "-"},${boxH ?? "-"},${valign},${lineHeight},${letterSpacing}|` +
       `${o ? `${o.width}:${o.color.r},${o.color.g},${o.color.b},${o.color.a}` : "-"}|` +
-      `${sh ? `${sh.offset_x},${sh.offset_y},${sh.blur}:${sh.color.r},${sh.color.g},${sh.color.b},${sh.color.a}` : "-"}`;
+      `${sh ? `${sh.offset_x},${sh.offset_y},${sh.blur}:${sh.color.r},${sh.color.g},${sh.color.b},${sh.color.a}` : "-"}|` +
+      `${view.anim_blur ?? "-"},${view.anim_words ?? "-"}`;
 
     if (fonts && sig !== this.appliedSig) {
       this.appliedSig = sig;
@@ -344,7 +359,7 @@ export class TextSprite implements StageableSprite {
       // Re-create the style (TextStyle is mutable but Pixi recommends
       // re-assignment for predictable atlas invalidation).
       this.text.text = view.content;
-      this.text.style = style ?? textStyleFor(si, this.fitState.effectivePx);
+      this.text.style = withEffects(style ?? textStyleFor(si, this.fitState.effectivePx), view);
     }
 
     // Per-frame transforms and alpha are cheap and do not rebuild the atlas.

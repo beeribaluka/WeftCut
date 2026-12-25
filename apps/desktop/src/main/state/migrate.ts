@@ -538,6 +538,13 @@ export const STEPS: readonly MigrationStep[] = [{
       }
     }
   },
+}, {
+  from: 9,
+  apply() {
+    // v10 adds text presets (Pop, ScaleIn, BlurIn, WordReveal) and their
+    // optional duration and easing. Every v9 file is already a valid v10 file;
+    // the bump makes an older build refuse by version.
+  },
 }]
 
 export interface UpgradeOutcome {

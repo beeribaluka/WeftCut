@@ -1003,6 +1003,9 @@ read a stale one as valid.
   content on open. The step never refuses a project.
 - **v8 → v9**: an ImageOverlay gains `crop: null`, `flip_h: false`,
   `flip_v: false`, with the same meaning as on VideoClip.
+- **v9 → v10**: no rewrite. Text presets gain `Pop`, `ScaleIn`, `BlurIn`,
+  `WordReveal` and optional `intro_us`, `outro_us`, `intro_easing`,
+  `outro_easing` (absent = default).
 
 ## Time mapping (schema 3)
 

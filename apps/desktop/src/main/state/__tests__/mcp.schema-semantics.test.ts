@@ -90,6 +90,7 @@ describe('update_layer_params advertises one variant per kind, from the table th
         if (k === 'graphic_role') probe[k] = 'title'
         if (k === 'intro') probe[k] = 'FadeIn'
         if (k === 'outro') probe[k] = 'FadeOut'
+        if (k === 'intro_easing' || k === 'outro_easing') probe[k] = 'Linear'
         if (k === 'media_id') probe[k] = '00000000-0000-7000-8000-000000000001'
         expect(() => parseLayerParamsPatch(probe), `${kind}.${k}`).not.toThrow()
       }
@@ -207,6 +208,9 @@ describe('null arms are advertised only where null means something omission does
     // null repairs a folder whose files make no package: it has no revision.
     'update_motif_files.expected_revision',
     'update_layer_params.patch.intro', 'update_layer_params.patch.outro',
+    // null returns a preset's duration or easing to the default.
+    'update_layer_params.patch.intro_us', 'update_layer_params.patch.outro_us',
+    'update_layer_params.patch.intro_easing', 'update_layer_params.patch.outro_easing',
     'update_effect.patch.params.*',
     // null selects the untagged Text and Motif layers.
     'restyle_to_taste.graphic_role',

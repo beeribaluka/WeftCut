@@ -7,7 +7,7 @@
 // Fallback constants mirror the view builder's per-property defaults
 // (`src/main/state/summary.ts`) when a track is absent (x/y/rotation -> 0,
 // scale/opacity -> 1, text WHITE, color BLACK).
-import { textAnimationAt } from "../../shared/textAnimation";
+import { textAnimationAt, textWords } from "../../shared/textAnimation";
 import type {
   ColorView,
   CompositionRefView,
@@ -64,6 +64,10 @@ export interface ResolvedTextView
   extends Omit<TextView, TransformTrackKey | "color" | "scale_linked">,
     ResolvedTransform {
   color: Rgba;
+  /** Blur radius of the Blur In entrance at this instant, local px. */
+  anim_blur?: number;
+  /** Words shown so far by the Word Reveal entrance; absent = all. */
+  anim_words?: number;
 }
 export interface ResolvedColorView extends Omit<ColorView, "color"> {
   color: Rgba;
@@ -123,9 +127,14 @@ export function resolveTextView(v: TextView, tInLayerUs: number, durUs?: number)
   };
   if ((v.intro || v.outro) && durUs !== undefined) {
     const chars = [...v.content].length;
-    const a = textAnimationAt(v.intro, v.outro, tInLayerUs, durUs, v.font_size_px, chars);
+    const a = textAnimationAt(v.intro, v.outro, tInLayerUs, durUs, v.font_size_px, chars, v, textWords(v.content).length);
     resolved.opacity *= a.opacity;
     resolved.y += a.dy;
+    resolved.scale_x *= a.scale;
+    resolved.scale_y *= a.scale;
+    // Held to whole values, so a frame near the end re-rasterizes nothing.
+    if (a.blur > 0.25) resolved.anim_blur = Math.round(a.blur * 4) / 4;
+    if (a.visibleWords !== null) resolved.anim_words = a.visibleWords;
     if (a.visibleChars !== null) resolved.content = [...v.content].slice(0, a.visibleChars).join("");
   }
   return resolved;

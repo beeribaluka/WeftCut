@@ -1,4 +1,5 @@
 // apps/desktop/src/main/state/model.ts
+import type { TextEasing } from '../../shared/textAnimation'
 import type { IdGen } from './ids'
 import type { DecodeRoute } from '../../shared/decode-route'
 import type { Animated } from '../../shared/keyframe'
@@ -15,7 +16,7 @@ import type { ProjectPath } from '../../shared/projectPath'
  *
  *  This is the only home for the number: Rust deserializes projects but has no
  *  opinion about the version (`native/src/state/project.rs`). */
-export const SCHEMA_VERSION = 9
+export const SCHEMA_VERSION = 10
 
 export type Uuid = string
 export type TimeUs = number
@@ -60,7 +61,7 @@ export type TextAlign = 'Left' | 'Center' | 'Right'
 export type VAlign = 'Top' | 'Middle' | 'Bottom'
 export interface Shadow { color: Rgba; offset_x: number; offset_y: number; blur: number }
 export interface Outline { color: Rgba; width: number }
-export type TextAnimPreset = 'FadeIn' | 'FadeOut' | 'SlideUp' | 'SlideDown' | 'Typewriter'
+export type TextAnimPreset = 'FadeIn' | 'FadeOut' | 'SlideUp' | 'SlideDown' | 'Typewriter' | 'Pop' | 'ScaleIn' | 'BlurIn' | 'WordReveal'
 
 export interface VideoClipParams extends TimingFields {
   kind: 'VideoClip'; media: Uuid; src_in_us: TimeUs; src_out_us: TimeUs
@@ -82,6 +83,9 @@ export interface TextParams {
   kind: 'Text'; content: string; font: FontSpec; color: Animated<Rgba>; align: TextAlign
   transform: Transform; opacity: Animated<number>; shadow: Shadow | null; outline: Outline | null
   intro: TextAnimPreset | null; outro: TextAnimPreset | null
+  /** How long the presets run and how they ease; absent = the default
+   *  (`shared/textAnimation.ts`). */
+  intro_us?: number; outro_us?: number; intro_easing?: TextEasing; outro_easing?: TextEasing
   /** Layout box in composition px, LOCAL (pre-`scale`). Which fields are set IS
    *  the resize mode — no enum to contradict them: (null, null) auto width,
    *  (set, null) auto height (wraps), (set, set) fixed (wraps and shrinks to

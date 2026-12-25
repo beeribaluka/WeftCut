@@ -133,6 +133,15 @@ pub struct TextParams {
     pub outline: Option<Outline>,
     pub intro: Option<TextAnimPreset>,
     pub outro: Option<TextAnimPreset>,
+    /// How long the presets run and how they ease; absent = the default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub intro_us: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outro_us: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub intro_easing: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outro_easing: Option<String>,
     /// Layout box in composition px, LOCAL (before `scale`). Which fields are
     /// set IS the resize mode — no mode enum to contradict them: `(None, None)`
     /// auto width, `(Some, None)` auto height (wraps), `(Some, Some)` fixed
@@ -207,6 +216,10 @@ pub enum TextAnimPreset {
     SlideUp,
     SlideDown,
     Typewriter,
+    Pop,
+    ScaleIn,
+    BlurIn,
+    WordReveal,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

@@ -1,4 +1,5 @@
 import type { MotifStatus } from '../../shared/motifs/projectMotifs';
+import type { TextEasing } from "../../shared/textAnimation";
 import type { PortabilityReport } from '../../shared/portability';
 import type { FaultEncoder } from '../../shared/exportFault';
 import type { TimingFields } from '../../shared/timeMapping'
@@ -509,6 +510,11 @@ export interface TextView {
   /// built before they played.
   intro?: string | null;
   outro?: string | null;
+  /// How long the presets run and how they ease; absent = the default.
+  intro_us?: number;
+  outro_us?: number;
+  intro_easing?: TextEasing;
+  outro_easing?: TextEasing;
   /// The text block's placement INSIDE the box — orthogonal to `anchor_y`,
   /// which places the box against `x`/`y`.
   valign: "Top" | "Middle" | "Bottom";
@@ -732,6 +738,14 @@ export interface TextPatch {
   /// same patch or the mutation refuses.
   outline_width?: number;
   outline_color?: Rgba;
+  /// Entrance and exit presets; null takes one off, or returns a duration or
+  /// easing to its default.
+  intro?: string | null;
+  outro?: string | null;
+  intro_us?: number | null;
+  outro_us?: number | null;
+  intro_easing?: TextEasing | null;
+  outro_easing?: TextEasing | null;
 }
 
 export interface VideoClipPatch {

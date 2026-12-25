@@ -5,7 +5,7 @@
 // alignment, classification or sync (`ranges.ts`), nor where a tack's
 // recorded content plays now (`anchors.ts`).
 import { keyTimeUs } from '../../../shared/keyframe'
-import { textAnimationSpans } from '../../../shared/textAnimation'
+import { textAnimationSpans, textWords } from '../../../shared/textAnimation'
 import { motifEntry } from '../../../shared/motifs/projectMotifs'
 import { localAtContent } from '../../../renderer/layerTiming'
 import { addTime, approximateTime, exactTime, ZERO_TIME } from '../../../renderer/timeMapping'
@@ -155,7 +155,7 @@ function layerBoundaries(l: Layer, out: number[]): void {
     if (fo > 0) out.push(l.t_end_us - Math.ceil(fo))
   }
   if (p.kind === 'Text') {
-    const played = textAnimationSpans(p.intro, p.outro, l.t_end_us - l.t_start_us, [...p.content].length)
+    const played = textAnimationSpans(p.intro, p.outro, l.t_end_us - l.t_start_us, [...p.content].length, p, textWords(p.content).length)
     // A third of a short layer is not a whole microsecond: rounding outward
     // keeps all of each preset in its own slice.
     if (played.intro > 0) out.push(l.t_start_us + Math.ceil(played.intro))

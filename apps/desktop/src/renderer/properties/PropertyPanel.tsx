@@ -77,6 +77,7 @@ import {
 import { MediaFields } from "./MediaFields";
 import { TransitionFields } from "./TransitionFields";
 import { Field } from "./Field";
+import { TextAnimationFields } from "./TextAnimationFields";
 import { FadeFields } from "./FadeFields";
 import { ClipTools } from "./ClipTools";
 import { PasteAttributes } from "./PasteAttributes";
@@ -1088,6 +1089,7 @@ function TextFields({
           </Field>
         )}
       </PropSection>
+      <TextAnimationFields layer={layer} v={v} commit={(patch) => commit({ kind: "Text", ...patch })} />
     </PropSection>
   );
 }

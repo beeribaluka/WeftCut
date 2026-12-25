@@ -2,7 +2,7 @@ import { REVERSE_AUDIO } from './mutations/reverse'
 import { RESTYLE_GROUPS } from './mutations/restyleTaste'
 import { CORRECTION_SCRIPT_MAX } from '../../shared/textCorrectionRequest'
 import { pauseAmpFromDb } from '../../shared/pauseLevel'
-import { TEXT_INTROS, TEXT_OUTROS } from '../../shared/textAnimation'
+import { TEXT_INTROS, TEXT_OUTROS, TEXT_EASINGS, TEXT_ANIM_MAX_US } from '../../shared/textAnimation'
 import { validateTimeFraction } from '../../renderer/layerTiming'
 import { readExactTime } from '../../renderer/timeMapping'
 import { cropProblem } from '../../shared/crop'
@@ -499,7 +499,7 @@ type PatchKeysOf<K extends LayerParamsPatch['kind']> = Exclude<keyof Extract<Lay
  *  its length is `trim_layer`'s, its rate `retime_layers`'. */
 const keysOf = <K extends LayerParamsPatch['kind']>(_kind: K, table: Record<PatchKeysOf<K>, true>): readonly string[] => Object.keys(table).filter((k) => k !== 'src_out_us')
 export const LAYER_PARAMS_KEYS: Readonly<Record<string, readonly string[]>> = {
-  Text: keysOf('Text', { content: true, font_family: true, font_size_px: true, font_weight: true, italic: true, color: true, x: true, y: true, opacity: true, rotation_deg: true, anchor_x: true, anchor_y: true, align: true, valign: true, box_w: true, box_h: true, line_height: true, letter_spacing: true, outline_width: true, outline_color: true, shadow: true, graphic_role: true, intro: true, outro: true }),
+  Text: keysOf('Text', { content: true, font_family: true, font_size_px: true, font_weight: true, italic: true, color: true, x: true, y: true, opacity: true, rotation_deg: true, anchor_x: true, anchor_y: true, align: true, valign: true, box_w: true, box_h: true, line_height: true, letter_spacing: true, outline_width: true, outline_color: true, shadow: true, graphic_role: true, intro: true, outro: true, intro_us: true, outro_us: true, intro_easing: true, outro_easing: true }),
   VideoClip: keysOf('VideoClip', { media_id: true, crop: true, src_in_us: true, src_out_us: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, flip_h: true, flip_v: true, fade_in_us: true, fade_out_us: true }),
   ImageOverlay: keysOf('ImageOverlay', { media_id: true, crop: true, flip_h: true, flip_v: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, fade_in_us: true, fade_out_us: true, graphic_role: true }),
   Motif: keysOf('Motif', { x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, src_in_us: true, motif_id: true, props: true, graphic_role: true }),
@@ -532,7 +532,7 @@ function parseOneOf(v: unknown, options: readonly string[], field: string): stri
 function parseLayerParamValue(k: string, v: unknown): unknown {
   const field = `patch.${k}`
   if (v === null) {
-    if (k === 'box_w' || k === 'box_h' || k === 'shadow' || k === 'crop' || k === 'graphic_role' || k === 'intro' || k === 'outro') return null
+    if (k === 'box_w' || k === 'box_h' || k === 'shadow' || k === 'crop' || k === 'graphic_role' || k === 'intro' || k === 'outro' || k === 'intro_us' || k === 'outro_us' || k === 'intro_easing' || k === 'outro_easing') return null
     throw new McpArgError(`${field} is null, which is not a value for ${k} — omit the field to leave it alone`, field)
   }
   switch (k) {
@@ -546,6 +546,8 @@ function parseLayerParamValue(k: string, v: unknown): unknown {
     case 'graphic_role': return parseGraphicRoleOpt(v, field)
     case 'intro': return parseOneOf(v, TEXT_INTROS, field)
     case 'outro': return parseOneOf(v, TEXT_OUTROS, field)
+    case 'intro_us': case 'outro_us': return parseIntNum(v, field)
+    case 'intro_easing': case 'outro_easing': return parseOneOf(v, TEXT_EASINGS, field)
     case 'font_weight': return parseIntNum(v, field)
     case 'italic': return parseBool(v, field)
     case 'shadow': {
@@ -1655,8 +1657,12 @@ const LAYER_PARAM_FIELD_SCHEMAS: Readonly<Record<string, Record<string, unknown>
   media_id: { type: 'string', description: 'Another pool item to play (project://media).' },
   props: { type: 'object', description: "Motif props, matched against its props_schema." },
   graphic_role: { ...GRAPHIC_ROLE_SCHEMA, type: ['string', 'null'], description: 'Graphic role; null clears.' },
-  intro: { type: ['string', 'null'], enum: [...TEXT_INTROS, null], description: 'Entrance played from the layer start (400 ms, or a third of a short layer); null: none.' },
+  intro: { type: ['string', 'null'], enum: [...TEXT_INTROS, null], description: 'Entrance played from the layer start; null: none.' },
   outro: { type: ['string', 'null'], enum: [...TEXT_OUTROS, null], description: 'Exit played into the layer end; null: none.' },
+  intro_us: { type: ['integer', 'null'], minimum: 1, maximum: TEXT_ANIM_MAX_US, description: 'Entrance length, µs; null: default.' },
+  outro_us: { type: ['integer', 'null'], minimum: 1, maximum: TEXT_ANIM_MAX_US, description: 'Exit length, µs; null: default.' },
+  intro_easing: { type: ['string', 'null'], enum: [...TEXT_EASINGS, null], description: 'Entrance easing; null: default.' },
+  outro_easing: { type: ['string', 'null'], enum: [...TEXT_EASINGS, null], description: 'Exit easing; null: default.' },
 }
 // add_layers: the shared fields sit flat on the layer; what differs by kind is
 // one `content` object, a one-level `oneOf` on `kind`, each arm carrying its

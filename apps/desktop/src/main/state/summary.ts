@@ -1,3 +1,4 @@
+import type { TextEasing } from '../../shared/textAnimation'
 import { reverseRecord } from './mutations/reverse'
 import { localAtContent, sourceIn, sourceOut } from '../../renderer/layerTiming'
 import { addTime, approximateTime, exactTime, compareTime, ZERO_TIME } from '../../renderer/timeMapping'
@@ -43,6 +44,7 @@ export interface TextView {
   /** Entrance and exit presets, played by the renderer from the layer's own
    *  start and end (`shared/textAnimation.ts`). */
   intro: TextAnimPreset | null; outro: TextAnimPreset | null
+  intro_us?: number; outro_us?: number; intro_easing?: TextEasing; outro_easing?: TextEasing
 }
 export interface ColorView { kind: 'Color'; color: Animated<Rgba>; width: number; height: number }
 export interface AudioView extends TimingFields {
@@ -300,7 +302,11 @@ export function layerParamsView(params: LayerParams, pool: Record<Uuid, MediaIte
         shadow: params.shadow, outline: params.outline,
         box_w: params.box_w, box_h: params.box_h, valign: params.valign,
         line_height: params.line_height, letter_spacing: params.letter_spacing, graphic_role: params.graphic_role,
-        intro: params.intro, outro: params.outro }
+        intro: params.intro, outro: params.outro,
+        ...(params.intro_us !== undefined ? { intro_us: params.intro_us } : {}),
+        ...(params.outro_us !== undefined ? { outro_us: params.outro_us } : {}),
+        ...(params.intro_easing !== undefined ? { intro_easing: params.intro_easing } : {}),
+        ...(params.outro_easing !== undefined ? { outro_easing: params.outro_easing } : {}) }
     }
     case 'Color':
       return { kind: 'Color', color: params.color, width: params.width, height: params.height }
