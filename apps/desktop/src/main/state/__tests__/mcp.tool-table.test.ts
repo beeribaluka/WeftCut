@@ -11,7 +11,7 @@ const EXPECTED_TOOL_NAMES = new Set<string>([
   // table-exec tools
   'set_position', 'translate_position',
   'add_track', 'delete_track', 'rename_track', 'paste_layers', 'move_track', 'set_track_flags',
-  'rename_layer', 'set_layer_flags', 'update_layer_params', 'frame_layers',
+  'rename_layer', 'set_layer_flags', 'update_layer_params', 'frame_layers', 'freeze_frame',
   'move_layers', 'shift_layers', 'restack_layer', 'trim_layer', 'delete_layers',
   'merge_captions',
   'create_link', 'delete_link',

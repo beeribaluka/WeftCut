@@ -19,6 +19,7 @@ import { validate, reconcileMarkers, reconcileTransitions, type DroppedMarker, t
 import { automationGrid, frameGrid, snapFrameCeil, snapFrameRound, snapOnGrid } from './snap'
 import { applyRestyleToTaste, type RestyleGroup } from './mutations/restyleTaste'
 import { applyFrameLayers, type FrameAction } from './mutations/frame'
+import { applyFreezeFrame, type FreezeMode } from './mutations/freeze'
 import { styleText } from '../taste/apply'
 import { motifTokenProps } from '../taste/motifProps'
 import { captionLimits } from '../../shared/craft'
@@ -1296,6 +1297,12 @@ export function createActor(opts: ActorOptions): ActorHandle {
         // set_layers_enabled — the caller's set, verbatim (the renderer hands it a
         // link's members when the toggle fans out). One entry; a set already in
         // the requested state leaves the draft untouched and records nothing.
+        case 'freeze_frame': {
+          const layer = a.layer as Uuid
+          const value = commit(HISTORY_SUMMARY.layerFreeze, (r: { layer_id: Uuid }) => layerRefs([layer, r.layer_id]), { kind: 'Coarse' }, (d) =>
+            applyFreezeFrame(d, idGen, layer, parseNum(a.at_t_us, 'at_t_us'), parseNum(a.duration_us, 'duration_us'), a.mode as FreezeMode, a.media as Uuid))
+          return { ok: true, value }
+        }
         case 'frame_layers': {
           const layers = [...new Set((a.layers as Uuid[]) ?? [])]
           commit(HISTORY_SUMMARY.layerFrame, layerRefs(layers), { kind: 'Coarse' }, (d) => applyFrameLayers(d, layers, a.action as FrameAction))

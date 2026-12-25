@@ -70,8 +70,9 @@ const PROPERTY_DESCRIPTION_CAP = 260
  *  which no onset list gives. */
 //
 // Personal fork: raised by 1,500 B for `frame_layers` (no other tool computes
-// fit or fill) and the crop and mirror fields of image layers.
-const CATALOG_BYTE_BUDGET = 161_800
+// fit or fill) and the crop and mirror fields of image layers, and by 1,200 B
+// for `freeze_frame`, which no other tool can do.
+const CATALOG_BYTE_BUDGET = 163_000
 
 function compact(v: unknown): string { return JSON.stringify(v) }
 

@@ -629,6 +629,7 @@ export function createTsActorHost(deps: TsActorHostDeps): TsActorHost {
     snapshotComposition: () => rootComposition(actor.snapshot()),
   }
   const mediaImporter = createMediaImporter(hybridDeps)
+  hybridDeps.mediaImporter = mediaImporter
 
   // What the disk holds for each pool item (ADR 0153), read once per item
   // object and cached; see poolFiles.ts for what reads it again.

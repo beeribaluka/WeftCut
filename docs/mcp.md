@@ -960,6 +960,8 @@ do not take naming its owner — `t_start_us` → `move_layers`, `t_end_us` →
 `frame_layers` (`fit`, `fill`, `center`, `rotate_90`, `reset`) frames video,
 image and Group layers against their composition, in one edit; keyframed
 channels are offset, not flattened.
+`freeze_frame` holds one frame of a video clip as an image layer (`insert`
+pushes later layers, `overlay` uses a new track), in one edit.
 Other layer edits: `update_layer_params` (one closed `oneOf` variant per kind; a static
 write replaces that field's animation, `x`/`y` included; it answers each
 patched field as committed under `params`; `scale_linked` links the scale pair

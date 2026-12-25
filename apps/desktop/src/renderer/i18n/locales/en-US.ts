@@ -1667,6 +1667,7 @@ const enUS = {
     "restack_layer": "Restack clip",
     "set_layer_flags": "Set clip flags",
     "frame_layers": "Frame clips",
+    "freeze_frame": "Freeze frame",
     "create_link": "Link clips",
     "delete_link": "Unlink clips",
     "create_group": "Group clips",
@@ -2888,6 +2889,15 @@ const enUS = {
       params: { amount: "Amount" },
     },
   },
+  clip_tools: {
+    title: "Clip tools",
+    freeze: "Freeze frame",
+    freeze_duration: "Freeze length",
+    freeze_insert: "Insert",
+    freeze_insert_hint: "Cut at the playhead and push later clips to make room",
+    freeze_overlay: "Overlay",
+    freeze_overlay_hint: "Lay the still on a track above without moving anything",
+  },
   property_panel: {
     // Spatial progress is a scalar track, displayed as a percentage.
     path_progress: 'Path progress (%)',
@@ -3685,6 +3695,7 @@ const enUS = {
       scale_unlink: "Unlinked scale",
       separate_audio: "Separated audio",
       frame: "Reframed clip",
+      freeze: "Froze a frame",
       add_av_pair: "Added A/V pair",
       // A recording placed on the timeline: its clip and fresh track in one entry.
       record: "Recorded “{{name}}”",

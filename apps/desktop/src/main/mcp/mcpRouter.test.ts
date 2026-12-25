@@ -38,11 +38,11 @@ describe('routeMcpTool', () => {
     expect(routeMcpTool('auto_split_by_shot')).toBe('hybrid')
     expect(routeMcpTool('remove_pauses')).toBe('hybrid')
   })
-  it('the hybrid tools with a TS-owned def are apply_subtitles, auto_split_by_shot and remove_pauses (the rest are Rust-catalog-sourced)', () => {
+  it('the hybrid tools with a TS-owned def are apply_subtitles, auto_split_by_shot, remove_pauses and freeze_frame (the rest are Rust-catalog-sourced)', () => {
     // import_media / synthesize_speech advertise via the Rust catalog, so they
     // are NOT in MCP_TOOLS. The three whose defs are TS-owned — they must merge
     // into the catalog from the TS side — are the only overlap.
-    const TS_OWNED = new Set(['apply_subtitles', 'auto_split_by_shot', 'remove_pauses'])
+    const TS_OWNED = new Set(['apply_subtitles', 'auto_split_by_shot', 'remove_pauses', 'freeze_frame'])
     for (const t of HYBRID_TOOLS) {
       expect(MCP_TOOLS.has(t), t).toBe(TS_OWNED.has(t))
     }

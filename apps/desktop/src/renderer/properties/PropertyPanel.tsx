@@ -78,6 +78,7 @@ import { MediaFields } from "./MediaFields";
 import { TransitionFields } from "./TransitionFields";
 import { Field } from "./Field";
 import { FadeFields } from "./FadeFields";
+import { ClipTools } from "./ClipTools";
 import { MotifParamsFrame } from "./MotifParamsFrame";
 import { MotifPropField } from "./MotifPropFields";
 import { PausesSection } from "./PausesSection";
@@ -402,6 +403,9 @@ function LayerPanel({
       ) : null}
       {layer.params.kind !== "Audio" && layer.params.kind !== "Color" ? (
         <TransformFields layer={layer} scaleLinked={layer.params.scale_linked} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
+      ) : null}
+      {layer.params.kind === "VideoClip" ? (
+        <ClipTools key={layer.id} layer={layer} fpsNum={fpsNum} fpsDen={fpsDen} currentTimeUs={currentTimeUs} onMutated={onMutated} />
       ) : null}
       <PropSection layerKind={layer.kind} sectionId="timing" title={t("property_panel.timing")}>
         <Field label={t("property_panel.t_start")} hint={t("property_panel.t_start_hint")}>

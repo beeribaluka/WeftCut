@@ -13,6 +13,12 @@ import type { TimingFields } from '../../shared/timeMapping'
 import type { AudioParams, Composition, Layer, MediaItem, Rgba, VideoClipParams } from './model'
 import { eachLayer, rootComposition } from './model'
 import { McpArgError, mcpDef, parseReviewedPauses } from './mcp-commands'
+import nodeFs from 'node:fs'
+import nodePath from 'node:path'
+import { freezePoint, FREEZE_DEFAULT_US, type FreezeMode } from './mutations/freeze'
+import { grabStill, type StillRequest } from './stillFrame'
+import type { MediaImporter } from './mediaImport'
+import { locateLayer } from './mutations/helpers'
 import type { Cue } from './mutations/captions'
 import { scopeComposition } from './mutations/helpers'
 import { parseDiscardSegments } from './mutations/split'
@@ -109,6 +115,9 @@ interface ShotReportShot { t_start_us: number; t_end_us: number; keyframe_t_us: 
 interface ShotReport { shots: ShotReportShot[]; cut_scores: Array<{ t_us: number; score: number }> }
 
 export type HybridDeps = MediaImportDeps & {
+  /** The host's importer, for arms that make a media file of their own. */
+  mediaImporter?: MediaImporter
+  grabStill?: (request: StillRequest) => Promise<void>
   compute: ComputeNapi
   /** Read a subtitle document. */
   readFile: (p: string) => string
@@ -765,6 +774,34 @@ export async function removePauses(
  *  Throws on a rejected actor write or an unhandled tool. */
 export async function runHybrid(tool: string, args: Record<string, unknown>, deps: HybridDeps): Promise<unknown> {
   switch (tool) {
+    case 'freeze_frame': {
+      const snapshot = deps.actor.snapshot()
+      const layerId = String(args.layer_id ?? args.layer ?? '')
+      const mode = (args.mode as FreezeMode | undefined) ?? 'insert'
+      const durationUs = (args.duration_us as number | undefined) ?? FREEZE_DEFAULT_US
+      const point = freezePoint(snapshot, layerId, Number(args.t_us))
+      const clip = locateLayer(snapshot, layerId)!.layer.params as VideoClipParams
+      const source = snapshot.media_pool[clip.media]
+      const workspace = deps.workspaceDir()
+      if (!source?.path_abs) refuseArg('layer_id', 'the clip’s media file is not available')
+      if (!workspace) refuseArg('layer_id', 'open a project first')
+      if (!deps.mediaImporter) refuseArg('layer_id', 'importing is not available in this session')
+      const video = source.metadata.video
+      const still = nodePath.join(workspace, 'Media', 'Freeze',
+        `freeze-${(source.file_hash_blake3 || source.id).replace(/[^A-Za-z0-9-]/g, '').slice(0, 16)}-${point.srcUs}.png`)
+      // Same source and instant, same picture: reuse the file already there.
+      if (!nodeFs.existsSync(still)) {
+        await (deps.grabStill ?? grabStill)({
+          input: source.path_abs, atUs: point.srcUs, output: still,
+          colorMatrix: video?.color_matrix as string | null | undefined, height: video?.height,
+          fps: video?.fps_num && video.fps_den ? video.fps_num / video.fps_den : undefined,
+        })
+      }
+      const imported = await deps.mediaImporter.ensureImported(still)
+      const result = deps.actor.dispatch('freeze_frame', { layer: layerId, at_t_us: point.atUs, duration_us: durationUs, mode, media: imported.mediaId })
+      if (!result.ok) throw new Error(JSON.stringify(result.error))
+      return JSON.stringify({ ...(result.value as object), media_id: imported.mediaId, source_us: point.srcUs })
+    }
     case 'apply_subtitles':
       // Reached by the agent's tool and by a Subtitle item dropped on the
       // timeline, which passes the drop time as `t_start_us`.

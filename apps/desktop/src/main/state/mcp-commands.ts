@@ -6,6 +6,7 @@ import { validateTimeFraction } from '../../renderer/layerTiming'
 import { readExactTime } from '../../renderer/timeMapping'
 import { cropProblem } from '../../shared/crop'
 import { FRAME_ACTIONS } from './mutations/frame'
+import { FREEZE_DEFAULT_US, FREEZE_MAX_US, FREEZE_MODES } from './mutations/freeze'
 import { BUILTIN_GRAPHIC_ROLES, GRAPHIC_ROLE_PATTERN, graphicRoleProblem } from '../../shared/graphicRole'
 // apps/desktop/src/main/state/mcp-commands.ts
 // Pure MCP-tool adapter helpers: arg parsing (snake_case MCP vocab → internal
@@ -2560,6 +2561,22 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
     description: "Split a VideoClip at cached analyze_clip shot cuts as one edit. min_shot_us defaults to 500000. drop_short deletes shorter shots and overlapping link members. Returns layer_ids in timeline order (the original id alone when no interior cut exists) and `siblings: [{ layer_id, segments }]`, each link partner cut with it.",
     inputSchema: { type: 'object', properties: { layer_id: { type: 'string', description: 'The VideoClip to split.' }, min_shot_us: US_SCHEMA('Shortest shot to keep; default 500000'), drop_short: { type: 'boolean', description: 'Also delete segments shorter than min_shot_us, with the overlapping members of their link. Default false.' } }, required: ['layer_id'] },
     parseDedicated: (a) => ({ layer: parseUuid(a.layer_id, 'layer_id'), min_shot_us: parseNumOpt(a.min_shot_us, 'min_shot_us'), drop_short: parseBoolOpt(a.drop_short, 'drop_short', false) }) },
+  { name: 'freeze_frame', exec: 'dedicated', annotations: ANN_WRITE,
+    description: "Hold one frame of a video clip as a still image layer, with the clip's framing, crop and effects. `t_us` is timeline time inside the clip; its end freezes the last frame and lands after it. `insert` (default) cuts there, linked audio included, and pushes everything starting at or after it; `overlay` uses a new track above and moves nothing. One undo step. Returns `{ layer_id, track_id, t_start_us, t_end_us, media_id }`.",
+    inputSchema: { type: 'object', properties: {
+      layer_id: { type: 'string', description: 'The VideoClip layer.' },
+      t_us: US_SCHEMA('The moment to freeze, timeline'),
+      duration_us: { type: 'integer', minimum: 1, maximum: FREEZE_MAX_US, description: 'Length of the still, µs. Default 2000000.' },
+      mode: { type: 'string', enum: [...FREEZE_MODES], description: 'Make room, or lay over.' },
+    }, required: ['layer_id', 't_us'] },
+    parseDedicated: (a) => {
+      strictKeys(a, ['layer_id', 't_us', 'duration_us', 'mode'], 'freeze_frame', {})
+      const mode = a.mode === undefined || a.mode === null ? 'insert' : a.mode
+      if (!(FREEZE_MODES as readonly unknown[]).includes(mode)) throw new McpArgError(`mode must be one of ${FREEZE_MODES.join(', ')}`, 'mode')
+      const duration_us = parseNumOpt(a.duration_us, 'duration_us') ?? FREEZE_DEFAULT_US
+      if (!(duration_us > 0 && duration_us <= FREEZE_MAX_US)) throw new McpArgError(`duration_us must be in 1..${FREEZE_MAX_US}`, 'duration_us')
+      return { layer_id: parseUuid(a.layer_id, 'layer_id'), t_us: parseNum(a.t_us, 't_us'), duration_us, mode }
+    } },
   { name: 'remove_pauses', exec: 'dedicated', annotations: ANN_DESTRUCTIVE,
     description: "Cut pauses out of the audio a clip plays and ripple downstream, as one edit. `layer_id` is an Audio layer, or a VideoClip read through its linked Audio member; link members are cut together, on the frame grid. `pauses` cuts exactly those ranges (`detect_pauses` output, e.g. the subset the user kept); without it the clip is detected at `threshold_db` / `min_pause_us` (detect_pauses' defaults). `pad_us` keeps 100000 µs of each pause on each side; a pause at a clip edge trims whole. Returns `{ surviving_layer_ids, removed, removed_us }`. To review first: `detect_pauses`, then one `create_tacks` batch. Refuses whole, before any write: `RippleInsideHole` (a layer on another track starts inside a pause), `RippleCollision`, `RippleLinkStraddles`, `RippleLockedLayer` / `TrackLocked`, `InvalidArgument` (pad too large, a pause outside the clip or overlapping another, a clip silent end to end).",
     inputSchema: { type: 'object', properties: {

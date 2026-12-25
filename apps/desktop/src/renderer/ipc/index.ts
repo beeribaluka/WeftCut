@@ -1509,6 +1509,11 @@ export async function updateLayerParams(
   return invoke<void>("update_layer_params", { layerId, patch });
 }
 
+/// A still of the frame at `atTUs`, placed after a cut (`insert`) or over it.
+export async function freezeFrame(layerId: string, atTUs: number, durationUs: number, mode: "insert" | "overlay"): Promise<void> {
+  await invoke<string>("freeze_frame", { layer_id: layerId, t_us: atTUs, duration_us: durationUs, mode });
+}
+
 /// Fit, fill, center, rotate 90° or reset layers against their composition.
 export async function frameLayers(layerIds: string[], action: "fit" | "fill" | "center" | "rotate_90" | "reset"): Promise<void> {
   return invoke<void>("frame_layers", { layerIds, action });
