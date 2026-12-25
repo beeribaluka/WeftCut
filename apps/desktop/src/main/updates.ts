@@ -10,6 +10,11 @@ type Updater = Pick<AppUpdater,
   'on' | 'checkForUpdates' | 'downloadUpdate' | 'autoDownload' | 'autoInstallOnAppQuit' | 'disableWebInstaller' |
   'allowPrerelease' | 'allowDowngrade' | 'logger' | 'quitAndInstall'>
 
+/** This fork is a personal build. The packaged `app-update.yml` still names the
+ *  upstream releases, and accepting one would replace this build with stock
+ *  WeftCut, losing the fork's features; so the updater is never constructed. */
+export const UPSTREAM_UPDATES_ENABLED = false
+
 /** Electron's own autoUpdater on macOS: Squirrel.Mac, behind electron-updater. */
 type Squirrel = {
   on(event: 'update-downloaded', listener: () => void): unknown

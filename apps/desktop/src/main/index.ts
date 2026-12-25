@@ -30,7 +30,7 @@ import { BITMAP_CANVAS_RUNTIME_SOURCE } from './motif/bitmapCanvasRuntime.js'
 import { builtinMotifs } from './motif/authoring.js'
 import { loadAllKeys, setKey, onKeyringChecked } from './keys.js'
 import electronUpdater from 'electron-updater'
-import { createUpdates, macSelfUpdateBlocked } from './updates.js'
+import { createUpdates, macSelfUpdateBlocked, UPSTREAM_UPDATES_ENABLED } from './updates.js'
 import { createUpdateResume } from './updateResume.js'
 import { openRequests } from './fileAssociation/openRequests.js'
 import { FILE_OPEN_REQUEST_EVENT } from '../shared/fileOpen.js'
@@ -1721,7 +1721,7 @@ void app.whenReady().then(async () => {
     clear: () => fs.rmSync(resumePath, { force: true }),
   })
   const resumeAfterUpdate = updateResume.take()
-  const updates = createUpdates(app.isPackaged ? electronUpdater.autoUpdater : null, {
+  const updates = createUpdates(UPSTREAM_UPDATES_ENABLED && app.isPackaged ? electronUpdater.autoUpdater : null, {
     installOnQuit: () => appSettings.get().auto_install_updates_on_quit !== false,
     skippedVersion: () => appSettings.get().skipped_update_version,
     prepareRestart: async version => {
