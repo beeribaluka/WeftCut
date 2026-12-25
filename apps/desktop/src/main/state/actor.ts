@@ -20,6 +20,7 @@ import { automationGrid, frameGrid, snapFrameCeil, snapFrameRound, snapOnGrid } 
 import { applyRestyleToTaste, type RestyleGroup } from './mutations/restyleTaste'
 import { applyFrameLayers, type FrameAction } from './mutations/frame'
 import { applyExtractAudio } from './mutations/extractAudio'
+import { applyReverseClip, applyUnreverseClip, type ReverseAudio } from './mutations/reverse'
 import { applyPasteAttributes, type PasteAttribute } from './mutations/pasteAttributes'
 import { applyFreezeFrame, type FreezeMode } from './mutations/freeze'
 import { styleText } from '../taste/apply'
@@ -1308,6 +1309,17 @@ export function createActor(opts: ActorOptions): ActorHandle {
         case 'extract_audio': {
           const layer = a.layer as Uuid
           const value = commit(HISTORY_SUMMARY.layerExtractAudio, (r: { layer_id: Uuid }) => layerRefs([layer, r.layer_id]), { kind: 'Coarse' }, (d) => applyExtractAudio(d, idGen, layer))
+          return { ok: true, value }
+        }
+        case 'reverse_clip': {
+          const layer = a.layer as Uuid
+          const value = commit(HISTORY_SUMMARY.layerReverse, (r: { audio_layer_ids: Uuid[] }) => layerRefs([layer, ...r.audio_layer_ids]), { kind: 'Coarse' }, (d) =>
+            applyReverseClip(d, layer, a.media as Uuid, parseNum(a.b_us, 'b_us'), a.audio as ReverseAudio))
+          return { ok: true, value }
+        }
+        case 'unreverse_clip': {
+          const layer = a.layer as Uuid
+          const value = commit(HISTORY_SUMMARY.layerUnreverse, (r: { audio_layer_ids: Uuid[] }) => layerRefs([layer, ...r.audio_layer_ids]), { kind: 'Coarse' }, (d) => applyUnreverseClip(d, layer))
           return { ok: true, value }
         }
         case 'paste_attributes': {

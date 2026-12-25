@@ -225,6 +225,7 @@ const ACCEPTED_ARGS: Record<string, Record<string, unknown>> = {
   set_layer_flags: { enabled: true },
   frame_layers: { action: 'fit' },
   freeze_frame: { t_us: 0 },
+  reverse_clip: { reversed: false, audio: 'mute' },
   paste_attributes: { attributes: ['crop'] },
   save_clip_audio: { path: '/home/u/a.wav', format: 'wav' },
   update_layer_params: { patch: { kind: 'Color', width: 640 } },

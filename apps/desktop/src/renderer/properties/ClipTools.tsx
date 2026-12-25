@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { AppTimecodeField } from "../components/AppTimecodeField";
 import { save as saveDialog } from "@/bridge/dialog";
-import { addEffect, extractAudio, freezeFrame, removeEffect, saveClipAudio, setLayersEnabled, type LayerSummary } from "../ipc";
+import { addEffect, extractAudio, freezeFrame, removeEffect, reverseClip, saveClipAudio, setLayersEnabled, type LayerSummary } from "../ipc";
 import { isMaskKind, maskKind, MASK_SHAPES } from "../../shared/effects/mask";
 import { beginMaskEdit, endMaskEdit, useMaskEditingStore } from "../state/maskEditingStore";
 import { useOpenComposition } from "../state/projectStore";
@@ -24,6 +24,7 @@ export function ClipTools({ layer, fpsNum, fpsDen, currentTimeUs, onMutated }: {
   const { t } = useTranslation();
   const [durationUs, setDurationUs] = useState(2_000_000);
   const [busy, setBusy] = useState(false);
+  const [muteReversed, setMuteReversed] = useState(false);
   // The clip's end is allowed: it freezes the last frame.
   const inside = currentTimeUs >= layer.t_start_us && currentTimeUs <= layer.t_end_us;
   // The sound this clip plays: an audio layer of the same media linked to it.
@@ -85,6 +86,13 @@ export function ClipTools({ layer, fpsNum, fpsDen, currentTimeUs, onMutated }: {
               if (path) await saveClipAudio(layer.id, path, format);
             })}>{format.toUpperCase()}</Button>
           ))}
+        </div>
+      </InspectorRow>
+      <InspectorRow label={t("clip_tools.reverse")} reserveStopwatch>
+        <div className="prop-flags">
+          <Button size="xs" variant="ghost" className="prop-flag" disabled={busy} aria-pressed={layer.reversed === true} title={t("clip_tools.reverse_hint")}
+            onClick={() => void act(() => reverseClip(layer.id, !layer.reversed, muteReversed ? "mute" : "reverse"))}>{t(layer.reversed ? "clip_tools.play_forward" : "clip_tools.play_backward")}</Button>
+          {!layer.reversed && audio ? <Button size="xs" variant="ghost" className="prop-flag" aria-pressed={muteReversed} onClick={() => setMuteReversed(!muteReversed)}>{t("clip_tools.reverse_mute")}</Button> : null}
         </div>
       </InspectorRow>
       <InspectorRow label={t("clip_tools.freeze_duration")} reserveStopwatch>

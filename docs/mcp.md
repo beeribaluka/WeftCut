@@ -962,6 +962,9 @@ image and Group layers against their composition, in one edit; keyframed
 channels are offset, not flattened.
 `freeze_frame` holds one frame of a video clip as an image layer (`insert`
 pushes later layers, `overlay` uses a new track), in one edit.
+`reverse_clip` plays a video clip backwards from a reversed copy of the used
+stretch (the source is untouched), linked sound reversed or muted, in one edit;
+`reversed: false` plays it forward again.
 `detach_audio` makes a video clip's sound a clip of its own; `save_clip_audio`
 writes the source audio under a clip as WAV or MP3.
 `paste_attributes` copies chosen attributes of one layer onto others.

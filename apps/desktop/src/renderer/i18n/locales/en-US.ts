@@ -1669,6 +1669,7 @@ const enUS = {
     "frame_layers": "Frame clips",
     "freeze_frame": "Freeze frame",
     "detach_audio": "Extract audio",
+    "reverse_clip": "Reverse clip",
     "paste_attributes": "Paste attributes",
     "save_clip_audio": "Save clip audio",
     "create_link": "Link clips",
@@ -2966,6 +2967,13 @@ const enUS = {
     freeze_insert_hint: "Cut at the playhead and push later clips to make room",
     freeze_overlay: "Overlay",
     freeze_overlay_hint: "Lay the still on a track above without moving anything",
+    reverse: "Reverse",
+    reverse_hint: "Renders a reversed copy of the clip. The source file is not changed.",
+    play_backward: "Play backwards",
+    play_forward: "Play forwards",
+    reverse_mute: "Mute sound",
+    reversing: "Reversing… {{percent}}%",
+    reverse_cancel: "Cancel",
   },
   property_panel: {
     // Spatial progress is a scalar track, displayed as a percentage.
@@ -3766,6 +3774,8 @@ const enUS = {
       frame: "Reframed clip",
       freeze: "Froze a frame",
       extract_audio: "Extracted audio",
+      reverse: "Reversed clip",
+      unreverse: "Played clip forward",
       paste_attributes: "Pasted attributes",
       add_av_pair: "Added A/V pair",
       // A recording placed on the timeline: its clip and fresh track in one entry.

@@ -42,7 +42,7 @@ describe('routeMcpTool', () => {
     // import_media / synthesize_speech advertise via the Rust catalog, so they
     // are NOT in MCP_TOOLS. The three whose defs are TS-owned — they must merge
     // into the catalog from the TS side — are the only overlap.
-    const TS_OWNED = new Set(['apply_subtitles', 'auto_split_by_shot', 'remove_pauses', 'freeze_frame', 'save_clip_audio'])
+    const TS_OWNED = new Set(['apply_subtitles', 'auto_split_by_shot', 'remove_pauses', 'freeze_frame', 'save_clip_audio', 'reverse_clip'])
     for (const t of HYBRID_TOOLS) {
       expect(MCP_TOOLS.has(t), t).toBe(TS_OWNED.has(t))
     }

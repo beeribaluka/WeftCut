@@ -346,6 +346,8 @@ export interface LayerSummary {
   color_hint: string;
   enabled: boolean;
   locked: boolean;
+  /** Set on a clip that plays a reversed copy of its source. */
+  reversed?: true;
   params: LayerParamsView;
   /// Ordered effect chain for this layer. Each entry is resolved per-frame
   /// by the renderer using `params` as raw `AnimTrack<number>` tracks.
@@ -1512,6 +1514,16 @@ export async function updateLayerParams(
 /// A still of the frame at `atTUs`, placed after a cut (`insert`) or over it.
 export async function freezeFrame(layerId: string, atTUs: number, durationUs: number, mode: "insert" | "overlay"): Promise<void> {
   await invoke<string>("freeze_frame", { layer_id: layerId, t_us: atTUs, duration_us: durationUs, mode });
+}
+
+/// Play a video clip backwards from a reversed copy (rendered in the
+/// background), or forward again.
+export async function reverseClip(layerId: string, reversed: boolean, audio: "reverse" | "mute" = "reverse"): Promise<void> {
+  await invoke<string>("reverse_clip", { layer_id: layerId, reversed, audio });
+}
+
+export async function cancelReverse(layerId: string): Promise<void> {
+  await invoke<string>("cancel_reverse", { layer_id: layerId });
 }
 
 export type PasteAttribute = "transform" | "crop" | "opacity" | "effects" | "color" | "speed" | "volume";

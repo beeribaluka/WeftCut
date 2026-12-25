@@ -18,6 +18,8 @@ import nodePath from 'node:path'
 import { freezePoint, FREEZE_DEFAULT_US, type FreezeMode } from './mutations/freeze'
 import { grabStill, type StillRequest } from './stillFrame'
 import { outputProblem, writeClipAudio, type AudioSaveFormat } from './clipAudio'
+import { renderReversed, reverseWindow, type ReverseRequest } from './reverseRender'
+import { playedWindow, reverseRecord, reverseTargets, type ReverseAudio } from './mutations/reverse'
 import { sourceIn, sourceOut } from '../../renderer/layerTiming'
 import type { MediaImporter } from './mediaImport'
 import { locateLayer } from './mutations/helpers'
@@ -120,10 +122,64 @@ export type HybridDeps = MediaImportDeps & {
   /** The host's importer, for arms that make a media file of their own. */
   mediaImporter?: MediaImporter
   grabStill?: (request: StillRequest) => Promise<void>
+  renderReversed?: (request: ReverseRequest) => Promise<void>
+  /** Tells the window how far a long job has got. */
+  reportProgress?: (event: string, payload: unknown) => void
   compute: ComputeNapi
   /** Read a subtitle document. */
   readFile: (p: string) => string
   snapshotComposition: () => { width: number; height: number; duration_us: number }
+}
+
+/** Reverse renders in flight, by layer, for `cancel_reverse`. */
+const reversing = new Map<string, AbortController>()
+
+async function reverseClip(args: Record<string, unknown>, deps: HybridDeps): Promise<string> {
+  const layerId = String(args.layer_id ?? args.layer ?? '')
+  const audio = (args.audio as ReverseAudio | undefined) ?? 'reverse'
+  const snapshot = deps.actor.snapshot()
+  if (args.reversed === false) {
+    const back = deps.actor.dispatch('unreverse_clip', { layer: layerId })
+    if (!back.ok) throw new Error(JSON.stringify(back.error))
+    return JSON.stringify({ ...(back.value as object), reversed: false })
+  }
+  const { clip, sounds } = reverseTargets(snapshot, layerId)
+  if (reverseRecord(clip)) refuseArg('layer_id', 'the clip is already reversed; pass reversed: false to play it forward')
+  const source = snapshot.media_pool[(clip.params as VideoClipParams).media]
+  const video = source?.metadata.video
+  const workspace = deps.workspaceDir()
+  if (!source?.path_abs || !video) refuseArg('layer_id', 'the clip’s media file is not available')
+  if (!workspace) refuseArg('layer_id', 'open a project first')
+  if (!deps.mediaImporter) refuseArg('layer_id', 'importing is not available in this session')
+  const fps = video.fps_num && video.fps_den ? { num: video.fps_num, den: video.fps_den } : { num: 30, den: 1 }
+  const played = [clip, ...(audio === 'reverse' ? sounds : [])].map(playedWindow)
+  const inUs = Math.max(0, Math.min(...played.map((w) => w.inUs)))
+  const outUs = Math.max(...played.map((w) => w.outUs))
+  const stretch = reverseWindow(inUs, outUs, source.metadata.duration_us ?? outUs, fps.num, fps.den)
+  const output = nodePath.join(workspace, 'Media', 'Reverse',
+    `reverse-${(source.file_hash_blake3 || source.id).replace(/[^A-Za-z0-9-]/g, '').slice(0, 16)}-${stretch.startFrame}-${stretch.frameCount}.mp4`)
+  // Same source and frames, same file: a second reverse of it renders nothing.
+  if (!nodeFs.existsSync(output)) {
+    if (reversing.has(layerId)) refuseArg('layer_id', 'this clip is already being reversed')
+    const controller = new AbortController()
+    reversing.set(layerId, controller)
+    const report = (payload: object) => deps.reportProgress?.('reverse:progress', { layer_id: layerId, ...payload })
+    try {
+      await (deps.renderReversed ?? renderReversed)({
+        input: source.path_abs, output, startFrame: stretch.startFrame, frameCount: stretch.frameCount,
+        fpsNum: fps.num, fpsDen: fps.den, width: video.width ?? 1920, height: video.height ?? 1080,
+        hasAudio: source.metadata.audio != null, signal: controller.signal,
+        onProgress: (done, total) => report({ done, total }),
+      })
+    } finally {
+      reversing.delete(layerId)
+      report({ finished: true })
+    }
+  }
+  const imported = await deps.mediaImporter.ensureImported(output)
+  const result = deps.actor.dispatch('reverse_clip', { layer: layerId, media: imported.mediaId, b_us: stretch.endUs, audio })
+  if (!result.ok) throw new Error(JSON.stringify(result.error))
+  return JSON.stringify({ ...(result.value as object), reversed: true, media_id: imported.mediaId })
 }
 
 const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e))
@@ -794,6 +850,13 @@ export async function runHybrid(tool: string, args: Record<string, unknown>, dep
       const durationUs = Math.round(approximateTime(sourceOut(layer))) - startUs
       await writeClipAudio({ input: source.path_abs, output, startUs, durationUs, format })
       return JSON.stringify({ path: output, duration_us: durationUs })
+    }
+    case 'reverse_clip':
+      return reverseClip(args, deps)
+    case 'cancel_reverse': {
+      const running = reversing.get(String(args.layer_id ?? ''))
+      running?.abort()
+      return JSON.stringify({ cancelled: running !== undefined })
     }
     case 'freeze_frame': {
       const snapshot = deps.actor.snapshot()

@@ -83,6 +83,7 @@ import { open as shellOpen } from "@/bridge/shell";
 import { saveAsDialogOptions } from "./app/saveAsDialog";
 import { describeSaveAsError } from "./startup/openError";
 import { PickOverlayHost } from "./colorpick/PickOverlayHost";
+import { ReverseProgressHost } from "./components/ReverseProgressHost";
 import { ExportSettingsDialog } from "./panels/ExportSettingsDialog";
 import { type PreviewSurfaceHandle } from "./preview/PreviewSurface";
 import { SearchPalette } from "./search/SearchPalette";
@@ -1221,6 +1222,7 @@ export function App({ onCloseProject, onWorkspaceReady, onProjectReplaced }: App
       )}
       {!backgroundExportActive && !settingsOpen && exportPanel}
       <PickOverlayHost />
+      <ReverseProgressHost />
       {settingsOpen && (
         <SettingsPanel
           readDecodeDevices={readDecodeDevices}

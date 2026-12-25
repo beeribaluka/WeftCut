@@ -1,3 +1,4 @@
+import { REVERSE_AUDIO } from './mutations/reverse'
 import { RESTYLE_GROUPS } from './mutations/restyleTaste'
 import { CORRECTION_SCRIPT_MAX } from '../../shared/textCorrectionRequest'
 import { pauseAmpFromDb } from '../../shared/pauseLevel'
@@ -2591,6 +2592,20 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
       const duration_us = parseNumOpt(a.duration_us, 'duration_us') ?? FREEZE_DEFAULT_US
       if (!(duration_us > 0 && duration_us <= FREEZE_MAX_US)) throw new McpArgError(`duration_us must be in 1..${FREEZE_MAX_US}`, 'duration_us')
       return { layer_id: parseUuid(a.layer_id, 'layer_id'), t_us: parseNum(a.t_us, 't_us'), duration_us, mode }
+    } },
+  { name: 'reverse_clip', exec: 'dedicated', annotations: ANN_WRITE,
+    description: "Play a video clip backwards, or `reversed: false` to play it forward again. Renders a reversed copy of the used stretch (source untouched); the call returns when it is done. `audio` `reverse` (default) turns the linked sound around too, `mute` silences it. One undo step. Returns `{ layer_id, audio_layer_ids, reversed, media_id? }`.",
+    inputSchema: { type: 'object', properties: {
+      layer_id: { type: 'string', description: 'The VideoClip layer.' },
+      reversed: { type: 'boolean', description: 'Default true.' },
+      audio: { type: 'string', enum: [...REVERSE_AUDIO], description: 'The linked sound.' },
+    }, required: ['layer_id'] },
+    parseDedicated: (a) => {
+      strictKeys(a, ['layer_id', 'reversed', 'audio'], 'reverse_clip', {})
+      const audio = a.audio === undefined || a.audio === null ? 'reverse' : a.audio
+      if (!(REVERSE_AUDIO as readonly unknown[]).includes(audio)) throw new McpArgError(`audio must be one of ${REVERSE_AUDIO.join(', ')}`, 'audio')
+      if (a.reversed !== undefined && a.reversed !== null && typeof a.reversed !== 'boolean') throw new McpArgError('reversed must be a boolean', 'reversed')
+      return { layer_id: parseUuid(a.layer_id, 'layer_id'), reversed: a.reversed !== false, audio }
     } },
   { name: 'detach_audio', exec: 'table', annotations: ANN_WRITE,
     description: "Make a video clip's sound a clip of its own on a new track, unlinked from the picture (adds it back if the clip has none). One undo step. Returns `{ layer_id }` of the audio.",

@@ -626,6 +626,7 @@ export function createTsActorHost(deps: TsActorHostDeps): TsActorHost {
     realPath: deps.realPath,
     fileKey: deps.fileKey,
     rasterizeSvg: deps.rasterizeSvg,
+    reportProgress: (event, payload) => deps.send(event, payload),
     snapshotComposition: () => rootComposition(actor.snapshot()),
   }
   const mediaImporter = createMediaImporter(hybridDeps)

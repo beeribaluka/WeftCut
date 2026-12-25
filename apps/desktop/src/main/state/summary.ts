@@ -1,3 +1,4 @@
+import { reverseRecord } from './mutations/reverse'
 import { localAtContent, sourceIn, sourceOut } from '../../renderer/layerTiming'
 import { addTime, approximateTime, exactTime, compareTime, ZERO_TIME } from '../../renderer/timeMapping'
 import { layerRateNumber } from '../../renderer/layerTiming'
@@ -408,6 +409,8 @@ export interface MediaSummary {
 export interface LayerSummary {
   id: string; label: string | null; t_start_us: number; t_end_us: number; kind: string; color_hint: string
   enabled: boolean; locked: boolean; params: LayerParamsView; effects: Effect[]
+  /** Set on a clip that plays a reversed copy of its source. */
+  reversed?: true
 }
 export interface TrackSummary {
   id: string; kind: string; label: string | null; enabled: boolean; locked: boolean; muted: boolean; solo: boolean
@@ -520,6 +523,7 @@ export function buildProjectSummary(
           id: l.id, label: l.label, t_start_us: l.t_start_us, t_end_us: l.t_end_us, kind: layerKind(l.params),
           color_hint: layerColorHint(l), enabled: l.enabled, locked: l.locked,
           params: layerParamsView(l.params, p.media_pool, p.compositions), effects: l.effects,
+          ...(reverseRecord(l) ? { reversed: true as const } : {}),
         })),
       })),
       markers,
