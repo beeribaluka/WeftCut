@@ -689,7 +689,11 @@ export function parseProject(json: unknown, opts: ParseProjectOptions = {}): Pro
   // refused here with a structured error — see the function. Before the twin
   // repair below, which dereferences the record.
   forEachWireLayerParams(o, params => {
-    if (params.kind !== 'VideoClip') return
+    if (params.kind !== 'VideoClip' && params.kind !== 'ImageOverlay') return
+    if (params.kind === 'ImageOverlay') {
+      if (params.flip_h === undefined) params.flip_h = false
+      if (params.flip_v === undefined) params.flip_v = false
+    }
     if (params.crop === undefined) params.crop = null
     const problem = cropProblem(params.crop)
     if (problem) throw new Error('parseProject: ' + problem)

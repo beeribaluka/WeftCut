@@ -848,7 +848,7 @@ export class CompositionNode {
       sprite.displayObject.filters = effectsFor(effects, layer, tInLayerUs, effectOpts);
       stageAdd(STAGE.Effects, tEffects);
     }
-    if (layer.params.kind === 'VideoClip') {
+    if (layer.params.kind === 'VideoClip' || layer.params.kind === 'ImageOverlay') {
       const draft = this.host.mode === 'preview' ? cropPreview(layer.id) : undefined;
       const crop = draft === undefined ? layer.params.crop : draft;
       if (crop && sprite.stageReady) {

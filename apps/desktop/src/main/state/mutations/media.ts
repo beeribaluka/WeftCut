@@ -40,7 +40,7 @@ export function isAnimatedImage(metadata: MediaMetadata): boolean {
  *  only the media ref). Untagged unless the caller names a graphic role. */
 export function imageOverlayParams(media: Uuid, size?: { width: number; height: number }, graphicRole: string | null = null): LayerParams {
   return { kind: 'ImageOverlay', media, transform: defaultTransform((size?.width ?? 0) / 2, (size?.height ?? 0) / 2),
-    opacity: { mode: 'Static', value: 1 }, blend_mode: 'Normal', fade_in_us: 0, fade_out_us: 0, graphic_role: graphicRole }
+    opacity: { mode: 'Static', value: 1 }, blend_mode: 'Normal', fade_in_us: 0, fade_out_us: 0, crop: null, flip_h: false, flip_v: false, graphic_role: graphicRole }
 }
 
 /** Fixed-defaults media-pool item. imported_at is reconciled against the

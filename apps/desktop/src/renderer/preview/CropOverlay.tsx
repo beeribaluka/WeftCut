@@ -29,7 +29,7 @@ export function CropOverlayHost() {
   const track = composition?.tracks.find(t => t.layers.some(l => l.id === editing));
   const layer = track?.layers.find(l => l.id === editing);
   const valid = editing !== null && editing === selected && target === composition?.id && tool === 'select'
-    && layer?.params.kind === 'VideoClip' && layer.enabled && !layer.locked && track?.enabled && !track.locked;
+    && (layer?.params.kind === 'VideoClip' || layer?.params.kind === 'ImageOverlay') && layer.enabled && !layer.locked && track?.enabled && !track.locked;
   useEffect(() => { if (editing && !valid) endCrop(); }, [editing, valid]);
   return valid && layer && composition ? <CropOverlay key={layer.id} layer={layer} composition={composition} /> : null;
 }

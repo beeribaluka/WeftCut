@@ -957,6 +957,9 @@ exactly the named layers, one edit; nothing is expanded). Both refuse a key they
 do not take naming its owner — `t_start_us` → `move_layers`, `t_end_us` →
 `trim_layer` (they carry link partners and the source window), a param →
 `update_layer_params`.
+`frame_layers` (`fit`, `fill`, `center`, `rotate_90`, `reset`) frames video,
+image and Group layers against their composition, in one edit; keyframed
+channels are offset, not flattened.
 Other layer edits: `update_layer_params` (one closed `oneOf` variant per kind; a static
 write replaces that field's animation, `x`/`y` included; it answers each
 patched field as committed under `params`; `scale_linked` links the scale pair

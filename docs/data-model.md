@@ -882,7 +882,7 @@ after relaunch — copy mode only, explicit confirm, never `userData` itself.
 ## Versioning
 
 `project.wcpr` carries `schema_version`. `SCHEMA_VERSION` (`state/model.ts`,
-currently **8**) is the only home of the number; Rust round-trips the field and
+currently **9**) is the only home of the number; Rust round-trips the field and
 never gates on it.
 
 The load path is a **version-keyed upgrade chain** ([ADR 0047](adr/0047-project-schema-upgrades-are-a-version-keyed-chain.md)):
@@ -1001,6 +1001,8 @@ read a stale one as valid.
   pooled from `Cache/voiceover/` is copied to `Media/Voiceover/` and hashed on
   open (a failed copy is listed as missing media). A renamed file is found by
   content on open. The step never refuses a project.
+- **v8 → v9**: an ImageOverlay gains `crop: null`, `flip_h: false`,
+  `flip_v: false`, with the same meaning as on VideoClip.
 
 ## Time mapping (schema 3)
 

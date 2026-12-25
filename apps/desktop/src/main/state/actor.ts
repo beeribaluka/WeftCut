@@ -18,6 +18,7 @@ import { CommandFailure, ValidationFailure, type CommandError } from './errors'
 import { validate, reconcileMarkers, reconcileTransitions, type DroppedMarker, type DroppedTransition } from './validate'
 import { automationGrid, frameGrid, snapFrameCeil, snapFrameRound, snapOnGrid } from './snap'
 import { applyRestyleToTaste, type RestyleGroup } from './mutations/restyleTaste'
+import { applyFrameLayers, type FrameAction } from './mutations/frame'
 import { styleText } from '../taste/apply'
 import { motifTokenProps } from '../taste/motifProps'
 import { captionLimits } from '../../shared/craft'
@@ -1295,6 +1296,11 @@ export function createActor(opts: ActorOptions): ActorHandle {
         // set_layers_enabled — the caller's set, verbatim (the renderer hands it a
         // link's members when the toggle fans out). One entry; a set already in
         // the requested state leaves the draft untouched and records nothing.
+        case 'frame_layers': {
+          const layers = [...new Set((a.layers as Uuid[]) ?? [])]
+          commit(HISTORY_SUMMARY.layerFrame, layerRefs(layers), { kind: 'Coarse' }, (d) => applyFrameLayers(d, layers, a.action as FrameAction))
+          return { ok: true, value: null }
+        }
         case 'set_layers_enabled': {
           const layers = [...new Set((a.layers as Uuid[]) ?? [])]
           const enabled = parseBool(a.enabled, 'enabled')

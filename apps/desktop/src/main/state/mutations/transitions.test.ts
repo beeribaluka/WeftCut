@@ -95,7 +95,7 @@ describe('extendLayerTEnd / shrinkLayerTEnd', () => {
       id: 'x', label: null, t_start_us: 0, t_end_us: 2_000_000, enabled: true, locked: false,
       metadata: {}, effects: [],
       params: { kind: 'ImageOverlay', media: 'm', transform: defaultTransform(), opacity: { mode: 'Static', value: 1 },
-        blend_mode: 'Normal', fade_in_us: 0, fade_out_us: 0, graphic_role: null, content_window: { in_us: 0, out_us: 2_000_000 } },
+        blend_mode: 'Normal', crop: null, flip_h: false, flip_v: false, fade_in_us: 0, fade_out_us: 0, graphic_role: null, content_window: { in_us: 0, out_us: 2_000_000 } },
     }
     const contentWindow = () => (l.params as { content_window?: { in_us: number; out_us: number } }).content_window
     extendLayerTEnd(l, 500_000)

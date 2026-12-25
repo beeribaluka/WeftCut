@@ -650,6 +650,12 @@ export function LayerContextMenu({
                 ))}
               </>
             )}
+            {layerKind === "ImageOverlay" && (
+              <>
+                <MenuSeparator />
+                {CROP_MENU_COMMAND_IDS.map(id => <CommandContextItem key={id} id={id} onRun={onClose} />)}
+              </>
+            )}
             {layerKind === "VideoClip" && (
               <>
                 <MenuSeparator />

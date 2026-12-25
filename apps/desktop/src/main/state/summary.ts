@@ -22,7 +22,7 @@ export interface VideoClipView extends TimingFields {
   crop: CropRect | null; speed: number; flip_h: boolean; flip_v: boolean; fade_in_us: number; fade_out_us: number
 }
 export interface ImageOverlayView extends TimingFields {
-  kind: 'ImageOverlay'; media_id: string; media_label: string
+  kind: 'ImageOverlay'; media_id: string; media_label: string; crop: CropRect | null; flip_h: boolean; flip_v: boolean
   position?: PositionAnimation; path_progress?: Animated<number>; x: Animated<number>; y: Animated<number>; scale_x: Animated<number>; scale_y: Animated<number>; scale_linked: boolean; rotation_deg: Animated<number>; opacity: Animated<number>
   anchor_x: Animated<number>; anchor_y: Animated<number>
   fade_in_us: number; fade_out_us: number
@@ -285,6 +285,7 @@ export function layerParamsView(params: LayerParams, pool: Record<Uuid, MediaIte
     case 'ImageOverlay': {
       const t = params.transform
       return { ...timingView(params), kind: 'ImageOverlay', media_id: params.media, media_label: mediaLabelFor(params.media, pool),
+        crop: params.crop ?? null, flip_h: params.flip_h, flip_v: params.flip_v,
         ...positionView(t.position), scale_x: t.scale_x, scale_y: t.scale_y, scale_linked: t.scale_linked, rotation_deg: t.rotation_deg, opacity: params.opacity,
         anchor_x: t.anchor_x, anchor_y: t.anchor_y,
         fade_in_us: params.fade_in_us, fade_out_us: params.fade_out_us, graphic_role: params.graphic_role }

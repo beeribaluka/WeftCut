@@ -68,7 +68,10 @@ const PROPERTY_DESCRIPTION_CAP = 260
  *  controls is a capability no other tool carries. Raised by 1,300 B for
  *  `analyze_rhythm`: tempo, bar lines and seamless joins of a whole track,
  *  which no onset list gives. */
-const CATALOG_BYTE_BUDGET = 160_300
+//
+// Personal fork: raised by 1,500 B for `frame_layers` (no other tool computes
+// fit or fill) and the crop and mirror fields of image layers.
+const CATALOG_BYTE_BUDGET = 161_800
 
 function compact(v: unknown): string { return JSON.stringify(v) }
 

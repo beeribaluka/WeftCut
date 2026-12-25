@@ -15,7 +15,7 @@ function targetIn(comp: CompositionSummary | null, id: string | null, previewId:
   if (!comp || comp.id !== previewId || !id) return null;
   const track = comp.tracks.find(t => t.layers.some(l => l.id === id));
   const layer = track?.layers.find(l => l.id === id);
-  return track?.enabled && !track.locked && layer?.enabled && !layer.locked && layer.params.kind === 'VideoClip'
+  return track?.enabled && !track.locked && layer?.enabled && !layer.locked && (layer.params.kind === 'VideoClip' || layer.params.kind === 'ImageOverlay')
     ? { layer, comp } : null;
 }
 
@@ -26,7 +26,9 @@ function cropTarget() {
 export function canEditCrop(): boolean { return cropTarget() !== null; }
 export function canResetCrop(): boolean {
   const target = cropTarget();
-  return !!target && target.layer.params.kind === 'VideoClip' && !!target.layer.params.crop;
+  if (!target) return false;
+  const { params } = target.layer;
+  return (params.kind === 'VideoClip' || params.kind === 'ImageOverlay') && !!params.crop;
 }
 export function useCanEditCrop(): boolean {
   return targetIn(useOpenComposition(), usePrimaryLayerId(), usePreviewRenderTargetId()) !== null;
@@ -48,6 +50,8 @@ export function editCrop(): void {
 export async function resetCrop(): Promise<void> {
   const target = cropTarget();
   if (!target || !canResetCrop()) return;
+  const kind = target.layer.params.kind;
+  if (kind !== 'VideoClip' && kind !== 'ImageOverlay') return;
   endCrop();
-  await updateLayerParams(target.layer.id, { kind: 'VideoClip', crop: null });
+  await updateLayerParams(target.layer.id, { kind, crop: null });
 }

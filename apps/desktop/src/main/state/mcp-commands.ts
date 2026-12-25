@@ -5,6 +5,7 @@ import { TEXT_INTROS, TEXT_OUTROS } from '../../shared/textAnimation'
 import { validateTimeFraction } from '../../renderer/layerTiming'
 import { readExactTime } from '../../renderer/timeMapping'
 import { cropProblem } from '../../shared/crop'
+import { FRAME_ACTIONS } from './mutations/frame'
 import { BUILTIN_GRAPHIC_ROLES, GRAPHIC_ROLE_PATTERN, graphicRoleProblem } from '../../shared/graphicRole'
 // apps/desktop/src/main/state/mcp-commands.ts
 // Pure MCP-tool adapter helpers: arg parsing (snake_case MCP vocab → internal
@@ -496,7 +497,7 @@ const keysOf = <K extends LayerParamsPatch['kind']>(_kind: K, table: Record<Patc
 export const LAYER_PARAMS_KEYS: Readonly<Record<string, readonly string[]>> = {
   Text: keysOf('Text', { content: true, font_family: true, font_size_px: true, font_weight: true, italic: true, color: true, x: true, y: true, opacity: true, rotation_deg: true, anchor_x: true, anchor_y: true, align: true, valign: true, box_w: true, box_h: true, line_height: true, letter_spacing: true, outline_width: true, outline_color: true, shadow: true, graphic_role: true, intro: true, outro: true }),
   VideoClip: keysOf('VideoClip', { media_id: true, crop: true, src_in_us: true, src_out_us: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, flip_h: true, flip_v: true, fade_in_us: true, fade_out_us: true }),
-  ImageOverlay: keysOf('ImageOverlay', { media_id: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, fade_in_us: true, fade_out_us: true, graphic_role: true }),
+  ImageOverlay: keysOf('ImageOverlay', { media_id: true, crop: true, flip_h: true, flip_v: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, fade_in_us: true, fade_out_us: true, graphic_role: true }),
   Motif: keysOf('Motif', { x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, src_in_us: true, motif_id: true, props: true, graphic_role: true }),
   Color: keysOf('Color', { color: true, width: true, height: true }),
   Audio: keysOf('Audio', { media_id: true, src_in_us: true, src_out_us: true, gain_db: true, pan: true, fade_in_us: true, fade_out_us: true, mute: true, role: true }),
@@ -1810,6 +1811,17 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
   // A layer's envelope as tracks have it: `rename_layer` + `set_layer_flags`
   // beside `rename_track` + `set_track_flags`. Both strict — a time or a param
   // key is refused naming the tool that writes it.
+  { name: 'frame_layers', exec: 'table', annotations: ANN_WRITE,
+    description: "Frame video, image or Group layers against their composition in one edit. `fit` shows the whole visible source, `fill` covers the frame, both centred; `center` only moves; `rotate_90` turns clockwise; `reset` clears scale, rotation, crop and mirrors and centres. Keyframes are offset, not removed (`reset` removes them; fit/fill refuse an animated scale).",
+    inputSchema: { type: 'object', properties: {
+      layer_ids: LAYER_IDS_SCHEMA('The layers to frame.'),
+      action: { type: 'string', enum: [...FRAME_ACTIONS], description: 'What to do.' },
+    }, required: ['layer_ids', 'action'] },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['layer_ids', 'action'], 'frame_layers', {})
+      if (!(FRAME_ACTIONS as readonly unknown[]).includes(a.action)) throw new McpArgError(`action must be one of ${FRAME_ACTIONS.join(', ')}`, 'action')
+      return { op: 'frame_layers', args: { layers: asNonEmptyArray(a.layer_ids, 'layer_ids', 'name at least one layer').map((s) => parseUuid(s, 'layer_ids')), action: a.action } }
+    } },
   { name: 'rename_layer', exec: 'table', annotations: ANN_SET,
     description: "Rename a layer: `label`, or null to clear it. One recorded edit. Times are `move_layers` (start) and `trim_layer` (one edge); `enabled` / `locked` are `set_layer_flags`; kind-specific params are `update_layer_params`.",
     inputSchema: { type: 'object', properties: { layer_id: LAYER_ID_SCHEMA, label: { type: ['string', 'null'], description: 'Display name; null clears it.' } }, required: ['layer_id', 'label'] },

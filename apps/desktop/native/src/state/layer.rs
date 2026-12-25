@@ -103,6 +103,12 @@ pub struct ImageOverlayParams {
     pub opacity: Animated<f64>,
     #[serde(default)]
     pub blend_mode: BlendMode,
+    #[serde(default)]
+    pub crop: Option<Rect>,
+    #[serde(default)]
+    pub flip_h: bool,
+    #[serde(default)]
+    pub flip_v: bool,
     /// Optional fade-in / fade-out wrapping the image overlay. Mirrors
     /// `VideoClipParams::fade_in_us` semantics.
     #[serde(default)]
@@ -267,6 +273,9 @@ mod graphic_role_tests {
             transform: Transform::default(),
             opacity: Animated::Static(1.0),
             blend_mode: BlendMode::default(),
+            crop: None,
+            flip_h: false,
+            flip_v: false,
             fade_in_us: 0,
             fade_out_us: 0,
             graphic_role,

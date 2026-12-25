@@ -442,7 +442,7 @@ function validateLayerParams(p: Project, layer: Layer): void {
     if (error instanceof TimeMappingError) throw new CommandFailure({ error: 'InvalidArgument', field: 'timing', detail: error.code });
     throw error;
   }
-  if (pa.kind === 'VideoClip' && pa.crop != null) {
+  if ((pa.kind === 'VideoClip' || pa.kind === 'ImageOverlay') && pa.crop != null) {
     const problem = cropProblem(pa.crop)
     if (problem) throw new CommandFailure({ error: 'InvalidArgument', field: 'crop', detail: problem })
   }

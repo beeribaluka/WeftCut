@@ -450,6 +450,9 @@ export interface VideoClipView extends TimingFields {
 }
 
 export interface ImageOverlayView extends TimingFields {
+  crop?: CropRect | null;
+  flip_h?: boolean;
+  flip_v?: boolean;
   media_id: string;
   media_label: string;
   position?: PositionAnimation;
@@ -745,6 +748,9 @@ export interface VideoClipPatch {
 }
 
 export interface ImageOverlayPatch {
+  crop?: CropRect | null;
+  flip_h?: boolean;
+  flip_v?: boolean;
   x?: number;
   y?: number;
   scale_x?: number;
@@ -1501,6 +1507,11 @@ export async function updateLayerParams(
   patch: LayerParamsPatch,
 ): Promise<void> {
   return invoke<void>("update_layer_params", { layerId, patch });
+}
+
+/// Fit, fill, center, rotate 90° or reset layers against their composition.
+export async function frameLayers(layerIds: string[], action: "fit" | "fill" | "center" | "rotate_90" | "reset"): Promise<void> {
+  return invoke<void>("frame_layers", { layerIds, action });
 }
 
 /// Append a catalog effect (`kind`) to a layer's chain; returns the new effect id.

@@ -33,7 +33,7 @@ import { graphicRoleProblem } from '../../../shared/graphicRole'
 export type LayerParamsPatch =
   | { kind: 'Text'; content?: string; font_family?: string; font_size_px?: number; font_weight?: number; italic?: boolean; shadow?: Shadow | null; color?: Rgba; x?: number; y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; align?: TextAlign; valign?: VAlign; box_w?: number | null; box_h?: number | null; line_height?: number; letter_spacing?: number; outline_width?: number; outline_color?: Rgba; graphic_role?: string | null; intro?: TextAnimPreset | null; outro?: TextAnimPreset | null }
   | { kind: 'VideoClip'; media_id?: Uuid; crop?: CropRect | null; src_in_us?: number; src_out_us?: number; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; flip_h?: boolean; flip_v?: boolean; fade_in_us?: number; fade_out_us?: number }
-  | { kind: 'ImageOverlay'; media_id?: Uuid; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; fade_in_us?: number; fade_out_us?: number; graphic_role?: string | null }
+  | { kind: 'ImageOverlay'; media_id?: Uuid; crop?: CropRect | null; flip_h?: boolean; flip_v?: boolean; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; fade_in_us?: number; fade_out_us?: number; graphic_role?: string | null }
   | { kind: 'Motif'; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; src_in_us?: number; motif_id?: string; props?: Record<string, unknown>; graphic_role?: string | null }
   | { kind: 'Color'; color?: Rgba; width?: number; height?: number }
   | { kind: 'Audio'; media_id?: Uuid; src_in_us?: number; src_out_us?: number; gain_db?: number; pan?: number; fade_in_us?: number; fade_out_us?: number; mute?: boolean; role?: AudioRole }
@@ -325,6 +325,13 @@ export function applyParamsPatch(layer: Layer, patch: LayerParamsPatch): void {
     case 'ImageOverlay': {
       const i = p as ImageOverlayParams
       const a = authoredTransform(patch)
+      if (patch.crop !== undefined) {
+        const problem = cropProblem(patch.crop)
+        if (problem) throw new CommandFailure({ error: 'InvalidArgument', field: 'crop', detail: problem })
+        i.crop = canonicalCrop(patch.crop)
+      }
+      if (patch.flip_h !== undefined) i.flip_h = patch.flip_h
+      if (patch.flip_v !== undefined) i.flip_v = patch.flip_v
       if (patch.media_id !== undefined) i.media = patch.media_id
       if (a.x !== undefined) setPositionTrack(i.transform.position, 'x', stat(a.x))
       if (a.y !== undefined) setPositionTrack(i.transform.position, 'y', stat(a.y))

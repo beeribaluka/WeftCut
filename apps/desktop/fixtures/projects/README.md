@@ -90,3 +90,7 @@ stamps wall-clock time, and `metadata.description`.
 The coverage above is the point — a step that forgets a field is only caught if
 the fixture *has* that field. When adding a fixture for a later version, aim at
 the same breadth.
+
+`v9.json` is the personal fork's generation: images gain `crop`, `flip_h` and
+`flip_v` (`migrate.imageView.test.ts`). v8 has no image layer, so only the
+version differs.

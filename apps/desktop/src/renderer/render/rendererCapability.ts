@@ -111,7 +111,7 @@ export function drawNeeds(
   const visit = (p: PlacedLayer) => {
     const { layer } = p;
     if (effects && layer.effects.some((e) => e.enabled && Object.hasOwn(VISUAL_EFFECT_PARAMS, e.kind))) note("effects", layer.id);
-    if (layer.params.kind === "VideoClip" && layer.params.crop) note("crop", layer.id);
+    if ((layer.params.kind === "VideoClip" || layer.params.kind === "ImageOverlay") && layer.params.crop) note("crop", layer.id);
     const comp = summary.compositions[p.compositionId];
     for (const tr of comp?.transitions ?? []) {
       if (tr.to_layer !== layer.id || tr.duration_us <= 0) continue;

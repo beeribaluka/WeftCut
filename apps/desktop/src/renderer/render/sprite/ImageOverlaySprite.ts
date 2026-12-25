@@ -128,7 +128,7 @@ export class ImageOverlaySprite implements StageableSprite {
     const { kx, ky } = this.anim ? naturalScale(this.anim) : { kx: 1, ky: 1 };
     const effScaleX = view.scale_x * kx;
     const effScaleY = view.scale_y * ky;
-    this.sprite.scale.set(effScaleX, effScaleY);
+    this.sprite.scale.set(effScaleX * (view.flip_h ? -1 : 1), effScaleY * (view.flip_v ? -1 : 1));
     // Position is the anchor in composition pixels (anchorPivot.ts).
     const pivot = anchorPivot({
       x: view.x,

@@ -429,6 +429,7 @@ export const MCP_RESULT_READERS: Record<string, ResultReader> = {
     }
   },
   set_layer_flags: (c) => ({ layers: layerRecords(c.after, strs(c.args.layer_ids)) }),
+  frame_layers: (c) => ({ layers: layerRecords(c.after, strs(c.args.layer_ids)) }),
   paste_layers: (c) => {
     const clones = (obj(c.value).clones ?? []) as Array<{ source: string; clone: string }>
     const records = layerRecords(c.after, clones.map((x) => x.clone))

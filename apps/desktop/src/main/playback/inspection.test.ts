@@ -270,7 +270,7 @@ it('projects reachable Groups and invalidates a nested image replacement without
   image.path_abs = '/picture.png'
   image.metadata.duration_us = null
   inner.tracks[0].layers[0].params = { kind: 'ImageOverlay', media: media.id, transform: video.transform,
-    opacity: video.opacity, blend_mode: 'Normal', fade_in_us: 0, fade_out_us: 0, graphic_role: null }
+    opacity: video.opacity, blend_mode: 'Normal', crop: null, flip_h: false, flip_v: false, fade_in_us: 0, fade_out_us: 0, graphic_role: null }
   const signal = new AbortController().signal
   const packet = await videoSnapshot(project, probe, signal)
   expect(Object.keys(packet!.project.compositions).sort()).toEqual([root.id, inner.id].sort())

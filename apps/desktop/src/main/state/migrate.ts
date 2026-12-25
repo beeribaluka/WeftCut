@@ -519,6 +519,25 @@ export const STEPS: readonly MigrationStep[] = [{
     // bump is there so an older build refuses a v8 file by its version rather
     // than by rules it cannot know.
   },
+}, {
+  from: 8,
+  apply(wire) {
+    // Images gain the crop and mirrors video clips already have.
+    const compositions = wire.compositions as Record<string, { tracks?: unknown }> | undefined
+    if (!compositions || typeof compositions !== 'object') return
+    for (const composition of Object.values(compositions)) {
+      if (!Array.isArray(composition?.tracks)) continue
+      for (const track of composition.tracks) {
+        if (!Array.isArray(track?.layers)) continue
+        for (const layer of track.layers) {
+          if (layer?.params?.kind !== 'ImageOverlay') continue
+          layer.params.crop = null
+          layer.params.flip_h = false
+          layer.params.flip_v = false
+        }
+      }
+    }
+  },
 }]
 
 export interface UpgradeOutcome {

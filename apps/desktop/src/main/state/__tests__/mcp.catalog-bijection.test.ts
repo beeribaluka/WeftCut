@@ -223,6 +223,7 @@ const ACCEPTED_ARGS: Record<string, Record<string, unknown>> = {
   set_track_flags: { enabled: true },
   paste_layers: { t_start_us: 0 },
   set_layer_flags: { enabled: true },
+  frame_layers: { action: 'fit' },
   update_layer_params: { patch: { kind: 'Color', width: 640 } },
   move_layers: { t_start_us: 0 },
   shift_layers: { delta_us: 1_000_000 },

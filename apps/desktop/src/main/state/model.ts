@@ -15,7 +15,7 @@ import type { ProjectPath } from '../../shared/projectPath'
  *
  *  This is the only home for the number: Rust deserializes projects but has no
  *  opinion about the version (`native/src/state/project.rs`). */
-export const SCHEMA_VERSION = 8
+export const SCHEMA_VERSION = 9
 
 export type Uuid = string
 export type TimeUs = number
@@ -73,6 +73,8 @@ export interface VideoClipParams extends TimingFields {
 export interface ImageOverlayParams extends TimingFields {
   kind: 'ImageOverlay'; media: Uuid; transform: Transform; opacity: Animated<number>
   blend_mode: BlendMode; fade_in_us: number; fade_out_us: number
+  /** Same meaning as on VideoClip: a retained source rect, and mirrors. */
+  crop: Rect | null; flip_h: boolean; flip_v: boolean
   /** What the layer is for (`shared/graphicRole.ts`); null = untagged. */
   graphic_role: string | null
 }

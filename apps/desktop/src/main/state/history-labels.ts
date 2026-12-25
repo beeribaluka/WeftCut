@@ -64,6 +64,7 @@ export const HISTORY_SUMMARY = {
   layerScaleLink: { key: 'history.layer.scale_link', text: 'Linked scale' },
   layerScaleUnlink: { key: 'history.layer.scale_unlink', text: 'Unlinked scale' },
   layerSeparateAudio: { key: 'history.layer.separate_audio', text: 'Separated audio' },
+  layerFrame: { key: 'history.layer.frame', text: 'Reframed clip' },
   layerAddAvPair: { key: 'history.layer.add_av_pair', text: 'Added A/V pair' },
 
   trackAdd: { key: 'history.track.add', text: 'Added track' },

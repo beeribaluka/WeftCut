@@ -79,7 +79,7 @@ export function layerFrameAt(
     scaleX: resolveAnimated(p.scale_x, tLocalUs, 1),
     scaleY: resolveAnimated(p.scale_y, tLocalUs, 1),
     rotationDeg: resolveAnimated(p.rotation_deg, tLocalUs, 0),
-    ...(layer.params.kind === 'VideoClip' ? {
+    ...(layer.params.kind === 'VideoClip' || layer.params.kind === 'ImageOverlay' ? {
       visibleRect: layer.params.crop,
       flipX: layer.params.flip_h,
       flipY: layer.params.flip_v,

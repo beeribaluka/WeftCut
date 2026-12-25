@@ -12,6 +12,7 @@ import { FontSelect } from "../components/FontSelect";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
+  frameLayers,
   groupsRename,
   groupsUngroup,
   updateLayer,
@@ -724,7 +725,7 @@ function TransformFields({
 }) {
   const { t } = useTranslation();
   const commit = commitLayerParams(layer.id, onMutated);
-  const video = layer.params.kind === "VideoClip" ? layer.params : null;
+  const media = layer.params.kind === "VideoClip" || layer.params.kind === "ImageOverlay" ? layer.params : null;
   return (
     <PropSection layerKind={layer.kind} sectionId="transform" title={t("property_panel.transform")}>
       <InspectorRow label={t("property_panel.anchor")}>
@@ -737,10 +738,17 @@ function TransformFields({
       <ScaleFields layer={layer} scaleLinked={scaleLinked} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
       <InspectorAnimField layer={layer} desc={ROTATION} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
       <InspectorAnimField layer={layer} desc={OPACITY} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
-      {video ? <InspectorRow label={t("property_panel.flip")} reserveStopwatch>
+      {media ? <InspectorRow label={t("property_panel.flip")} reserveStopwatch>
         <div className="prop-flags">
-          <Button size="xs" variant="ghost" className="prop-flag" aria-label={t("property_panel.flip_h")} aria-pressed={video.flip_h} onClick={() => void commit({ kind: "VideoClip", flip_h: !video.flip_h })}>{t("property_panel.horizontal")}</Button>
-          <Button size="xs" variant="ghost" className="prop-flag" aria-label={t("property_panel.flip_v")} aria-pressed={video.flip_v} onClick={() => void commit({ kind: "VideoClip", flip_v: !video.flip_v })}>{t("property_panel.vertical")}</Button>
+          <Button size="xs" variant="ghost" className="prop-flag" aria-label={t("property_panel.flip_h")} aria-pressed={media.flip_h ?? false} onClick={() => void commit({ kind: media.kind, flip_h: !media.flip_h })}>{t("property_panel.horizontal")}</Button>
+          <Button size="xs" variant="ghost" className="prop-flag" aria-label={t("property_panel.flip_v")} aria-pressed={media.flip_v ?? false} onClick={() => void commit({ kind: media.kind, flip_v: !media.flip_v })}>{t("property_panel.vertical")}</Button>
+        </div>
+      </InspectorRow> : null}
+      {media || layer.params.kind === "CompositionRef" ? <InspectorRow label={t("property_panel.framing")} reserveStopwatch>
+        <div className="prop-flags">
+          {(["fit", "fill", "center", "rotate_90", "reset"] as const).map((action) => (
+            <Button key={action} size="xs" variant="ghost" className="prop-flag" onClick={() => void frameLayers([layer.id], action).then(onMutated)}>{t(`property_panel.framing_${action}`)}</Button>
+          ))}
         </div>
       </InspectorRow> : null}
     </PropSection>
