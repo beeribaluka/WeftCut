@@ -1,3 +1,4 @@
+import { ltrText } from "../lib/ltrText";
 import { initialExportSettings } from '../../shared/export-presets';
 import { ExportPresetControl } from '../settings/ExportPresets';
 import { resolveExportOptions } from '../../shared/exportValidation';
@@ -810,11 +811,11 @@ export function ExportSettingsDialog({ comp, durationUs, hasTenBitSource, onCanc
                     options={[
                       {
                         value: "",
-                        label: `${t("export_dialog.follow_comp")} (${comp.width}×${comp.height})`,
+                        label: `${t("export_dialog.follow_comp")} (${ltrText(`${comp.width}×${comp.height}`)})`,
                       },
                       ...FRAME_SIZES.map((f) => ({
                         value: `${f.width}x${f.height}`,
-                        label: `${f.width}×${f.height}`,
+                        label: ltrText(`${f.width}×${f.height}`),
                       })),
                       ...[...new Set([...downscaleHeightOptions(comp.height), ...(settings.resolutionWidth != null || settings.resolutionHeight == null ? [] : [settings.resolutionHeight])])].sort((a, b) => b - a).map((h) => ({
                         value: String(h),
@@ -883,7 +884,7 @@ export function ExportSettingsDialog({ comp, durationUs, hasTenBitSource, onCanc
                       },
                       ...[...new Set([...STANDARD_FPS, ...(settings.fps == null ? [] : [settings.fps])])].sort((a, b) => b - a).map((f) => ({
                         value: String(f),
-                        label: `${f} fps`,
+                        label: ltrText(`${f} fps`),
                       })),
                       { value: "custom", label: t("export_dialog.fps_custom") },
                     ]}

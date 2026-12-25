@@ -1,3 +1,4 @@
+import { ltrText } from "../lib/ltrText";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -55,7 +56,7 @@ export function MediaFields({
   });
   const resolution =
     media.width !== null && media.height !== null
-      ? `${media.width}×${media.height}`
+      ? ltrText(`${media.width}×${media.height}`)
       : ABSENT;
   const colorTags = [
     media.color_matrix,

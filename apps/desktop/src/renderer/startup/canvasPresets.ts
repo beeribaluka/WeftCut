@@ -1,3 +1,4 @@
+import { ltrText } from "../lib/ltrText";
 import type { TFunction } from "i18next";
 
 import type { FpsOption } from "../../shared/newProject";
@@ -51,12 +52,12 @@ export function formatFps(num: number, den: number): string {
 /// The one rate label. `t` is a parameter rather than an import so this module
 /// stays pure (and so a test can read the same label in either locale).
 export function fpsLabel(f: FpsOption, t: TFunction): string {
-  const rate = `${formatFps(f.num, f.den)} fps`;
+  const rate = ltrText(`${formatFps(f.num, f.den)} fps`);
   return f.noteKey ? `${rate} (${t(`canvas.fps_note.${f.noteKey}`)})` : rate;
 }
 
 /// The one size label. Dimensions, not a nickname: "1920 x 1080" is what the
 /// custom fields below it read out, so the two never disagree.
 export function resolutionLabel(p: { width: number; height: number }): string {
-  return `${p.width} × ${p.height}`;
+  return ltrText(`${p.width} × ${p.height}`);
 }
