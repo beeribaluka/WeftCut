@@ -40,6 +40,19 @@ export const VISUAL_EFFECT_PARAMS: Readonly<Record<string, Readonly<Record<strin
   temperature: { amount: { default: 0, range: [-100, 100], step: 1 } },
   tint: { amount: { default: 0, range: [-100, 100], step: 1 } },
   sharpen: { amount: { default: 0, range: [0, 100], step: 1 } },
+  mask_rectangle: { ...maskBox(), radius: { default: 0, range: [0, 1], step: 0.01 }, ...maskEdge() },
+  mask_ellipse: { ...maskBox(), ...maskEdge() },
+  mask_linear: { x: maskCentre(), y: maskCentre(), rotation: maskRotation(), ...maskEdge() },
+}
+
+function maskCentre(): EffectParamRange { return { default: 0.5, range: [-1, 2], step: 0.01 } }
+function maskRotation(): EffectParamRange { return { default: 0, range: [-360, 360], step: 1 } }
+function maskBox(): Record<string, EffectParamRange> {
+  const side: EffectParamRange = { default: 0.6, range: [0, 3], step: 0.01 }
+  return { x: maskCentre(), y: maskCentre(), width: { ...side }, height: { ...side }, rotation: maskRotation() }
+}
+function maskEdge(): Record<string, EffectParamRange> {
+  return { feather: { default: 0, range: [0, 1], step: 0.01 }, invert: { default: 0, range: [0, 1], step: 1 } }
 }
 
 /** Every kind `add_effect` accepts: the visual catalog, then the `audio.*`

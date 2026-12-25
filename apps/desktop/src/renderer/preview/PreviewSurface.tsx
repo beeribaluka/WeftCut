@@ -1,4 +1,5 @@
 import { CropOverlayHost } from './CropOverlay';
+import { MaskOverlayHost } from './MaskOverlay';
 import { PreviewContextMenu } from './PreviewContextMenu';
 import { canEditCrop } from '../commands/cropCommands';
 import { canScaleLayer } from '../commands/scaleCommands';
@@ -146,6 +147,7 @@ export const PreviewSurface = forwardRef<PreviewSurfaceHandle, Props>(
         {visible && <SafeAreaGuidesHost />}
         {visible && !editingLocked && <TransformGizmoHost />}
         {visible && !editingLocked && <CropOverlayHost />}
+        {visible && !editingLocked && <MaskOverlayHost />}
         {visible && <PreviewHandTool />}
         {visible && !editingLocked && contextMenu && <PreviewContextMenu {...contextMenu} onClose={() => setContextMenu(null)} />}
       </div>

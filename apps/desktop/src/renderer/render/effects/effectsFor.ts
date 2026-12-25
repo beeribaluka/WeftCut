@@ -7,6 +7,7 @@ import type { Filter } from "pixi.js";
 import type { LayerSummary } from "../../ipc";
 import type { EffectChain } from "./EffectChain";
 import type { EffectInputRequest } from './EffectInputCapture';
+import { isMaskKind } from '../../../shared/effects/mask';
 
 /** Resolve a layer's effect chain to the ordered Pixi filters for this frame.
  *
@@ -20,7 +21,10 @@ export function effectsFor(
   tInLayerUs: number,
   opts?: { previewEffectsEnabled?: boolean; effectInput?: EffectInputRequest },
 ): Filter[] {
-  if (opts?.previewEffectsEnabled === false) return [];
-  return chain.sync(layer.effects ?? [], tInLayerUs,
+  // A mask is framing, like a crop: it stays on when effects are bypassed.
+  const effects = opts?.previewEffectsEnabled === false
+    ? (layer.effects ?? []).filter((e) => isMaskKind(e.kind))
+    : layer.effects ?? [];
+  return chain.sync(effects, tInLayerUs,
     opts?.effectInput?.layerId === layer.id ? opts.effectInput : undefined);
 }

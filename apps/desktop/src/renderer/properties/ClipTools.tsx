@@ -3,7 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { AppTimecodeField } from "../components/AppTimecodeField";
 import { save as saveDialog } from "@/bridge/dialog";
-import { extractAudio, freezeFrame, saveClipAudio, setLayersEnabled, type LayerSummary } from "../ipc";
+import { addEffect, extractAudio, freezeFrame, removeEffect, saveClipAudio, setLayersEnabled, type LayerSummary } from "../ipc";
+import { isMaskKind, maskKind, MASK_SHAPES } from "../../shared/effects/mask";
+import { beginMaskEdit, endMaskEdit, useMaskEditingStore } from "../state/maskEditingStore";
 import { useOpenComposition } from "../state/projectStore";
 import { setLayerSelection } from "../state/selectionStore";
 import { snapFrameRound } from "../frames";
@@ -30,6 +32,9 @@ export function ClipTools({ layer, fpsNum, fpsDen, currentTimeUs, onMutated }: {
   const mediaId = layer.params.kind === "VideoClip" ? layer.params.media_id : null;
   const audio = comp?.tracks.flatMap((tr) => tr.layers)
     .find((l) => members.includes(l.id) && l.params.kind === "Audio" && l.params.media_id === mediaId) ?? null;
+  const masks = (layer.effects ?? []).filter((e) => isMaskKind(e.kind));
+  const editingMask = useMaskEditingStore((s) => s.effectId);
+  const video = layer.params.kind === "VideoClip";
   const act = async (work: () => Promise<unknown>) => {
     setBusy(true);
     try {
@@ -45,6 +50,24 @@ export function ClipTools({ layer, fpsNum, fpsDen, currentTimeUs, onMutated }: {
   });
   return (
     <PropSection layerKind={layer.kind} sectionId="tools" title={t("clip_tools.title")}>
+      <InspectorRow label={t("clip_tools.add_mask")} reserveStopwatch>
+        <div className="prop-flags">
+          {MASK_SHAPES.map((shape) => (
+            <Button key={shape} size="xs" variant="ghost" className="prop-flag" disabled={busy} onClick={() => void act(async () => {
+              beginMaskEdit(layer.id, await addEffect(layer.id, maskKind(shape)));
+            })}>{t(`clip_tools.mask_${shape}`)}</Button>
+          ))}
+        </div>
+      </InspectorRow>
+      {masks.map((mask) => (
+        <InspectorRow key={mask.id} label={t(`effects.${mask.kind}.name`)} reserveStopwatch>
+          <div className="prop-flags">
+            <Button size="xs" variant="ghost" className="prop-flag" aria-pressed={editingMask === mask.id} onClick={() => editingMask === mask.id ? endMaskEdit() : beginMaskEdit(layer.id, mask.id)}>{t("clip_tools.mask_adjust")}</Button>
+            <Button size="xs" variant="ghost" className="prop-flag" disabled={busy} onClick={() => void act(() => removeEffect(layer.id, mask.id))}>{t("clip_tools.mask_remove")}</Button>
+          </div>
+        </InspectorRow>
+      ))}
+      {video ? <>
       <InspectorRow label={t("clip_tools.audio")} reserveStopwatch>
         <div className="prop-flags">
           <Button size="xs" variant="ghost" className="prop-flag" disabled={busy} title={t("clip_tools.extract_hint")} onClick={() => void act(() => extractAudio(layer.id))}>{t("clip_tools.extract")}</Button>
@@ -74,6 +97,7 @@ export function ClipTools({ layer, fpsNum, fpsDen, currentTimeUs, onMutated }: {
           <Button size="xs" variant="ghost" className="prop-flag" disabled={!inside || busy} title={t("clip_tools.freeze_overlay_hint")} onClick={() => void run("overlay")}>{t("clip_tools.freeze_overlay")}</Button>
         </div>
       </InspectorRow>
+      </> : null}
     </PropSection>
   );
 }

@@ -405,7 +405,7 @@ function LayerPanel({
       {layer.params.kind !== "Audio" && layer.params.kind !== "Color" ? (
         <TransformFields layer={layer} scaleLinked={layer.params.scale_linked} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
       ) : null}
-      {layer.params.kind === "VideoClip" ? (
+      {layer.params.kind === "VideoClip" || layer.params.kind === "ImageOverlay" ? (
         <ClipTools key={layer.id} layer={layer} fpsNum={fpsNum} fpsDen={fpsDen} currentTimeUs={currentTimeUs} onMutated={onMutated} />
       ) : null}
       <PasteAttributes layer={layer} name={env.label.trim() || fallbackName} onMutated={onMutated} />

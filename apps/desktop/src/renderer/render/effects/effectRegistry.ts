@@ -14,6 +14,8 @@ import { ChromaKeyFilter, type ChromaParamName } from "./filters/ChromaKeyFilter
 import { SharpenFilter } from "./filters/SharpenFilter";
 import { HighlightsFilter } from "./filters/HighlightsFilter";
 import { GammaFilter } from "./filters/GammaFilter";
+import { MaskFilter, type MaskParamName } from "./filters/MaskFilter";
+import { maskKind, type MaskShape } from "../../../shared/effects/mask";
 import {
   writeBrightness,
   writeContrast,
@@ -28,7 +30,7 @@ import {
 /// `audio` names the one group this registry does not populate: audio effects
 /// are offline bakes catalogued in `src/shared/audioEffects` (ADR 0063), and
 /// the picker groups both catalogs through this single order.
-export type EffectCategory = "blur" | "keying" | "color" | "stylize" | "audio";
+export type EffectCategory = "blur" | "keying" | "color" | "stylize" | "mask" | "audio";
 
 /// Group order in the add picker. May name categories the catalog doesn't
 /// populate yet — empty groups are dropped at render.
@@ -37,6 +39,7 @@ export const EFFECT_CATEGORY_ORDER: EffectCategory[] = [
   "keying",
   "color",
   "stylize",
+  "mask",
   "audio",
 ];
 
@@ -130,7 +133,28 @@ function colorMatrixEffect(
   };
 }
 
+function maskEffect(shape: MaskShape): EffectDescriptor {
+  const kind = maskKind(shape);
+  return {
+    kind,
+    nameI18nKey: `effects.${kind}.name`,
+    category: "mask",
+    create: () => new MaskFilter(shape),
+    params: Object.fromEntries(
+      Object.entries(VISUAL_EFFECT_PARAMS[kind]!).map(([name, spec]) => [name, {
+        ...spec,
+        apply: (f: Filter, v: number) => (f as MaskFilter).applyParam(name as MaskParamName, v),
+      }]),
+    ),
+    fidelity: "f16-verified",
+    colorspace: "display-gamma",
+  };
+}
+
 const REGISTRY: Record<string, EffectDescriptor> = {
+  mask_rectangle: maskEffect("rectangle"),
+  mask_ellipse: maskEffect("ellipse"),
+  mask_linear: maskEffect("linear"),
   blur: {
     kind: "blur",
     nameI18nKey: "effects.blur.name",

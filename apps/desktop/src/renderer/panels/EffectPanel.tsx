@@ -5,6 +5,7 @@
 // are offline bakes (`src/shared/audioEffects`, ADR 0063) and a visual layer's
 // are realtime Pixi filters. Two lifecycles, one card surface.
 
+import { isMaskKind } from "../../shared/effects/mask";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -65,7 +66,9 @@ export function EffectPanel({
       <LayerReadOnly value={layerIsReadOnly(tracks, layer.id)}>
       <EffectsSection
         layer={layer}
-        catalog={layer.params.kind === "Audio" ? audioCatalogForUi : listEffects()}
+        catalog={layer.params.kind === "Audio" ? audioCatalogForUi
+          : layer.params.kind === "VideoClip" || layer.params.kind === "ImageOverlay" ? listEffects()
+          : listEffects().filter((d) => !isMaskKind(d.kind))}
         tInLayerUs={tInLayerUs}
         playheadInSpan={playheadInSpan}
         onMutated={onMutated}

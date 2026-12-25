@@ -57,6 +57,7 @@ import { exportHandleKey } from "./decoder/ExportDecoderPool";
 import { ColorSprite } from "./sprite/ColorSprite";
 import { CompositionRefSprite } from "./sprite/CompositionRefSprite";
 import { ImageOverlaySprite } from "./sprite/ImageOverlaySprite";
+import { MaskFilter } from "./effects/filters/MaskFilter";
 import { MotifSprite } from "./sprite/MotifSprite";
 import type { MotifPlaybackSnapshot } from "./motifs/MotifPlaybackCursor";
 import { TextSprite } from "./sprite/TextSprite";
@@ -846,6 +847,9 @@ export class CompositionNode {
     if (effects) {
       const tEffects = stageNow();
       sprite.displayObject.filters = effectsFor(effects, layer, tInLayerUs, effectOpts);
+      for (const filter of (sprite.displayObject.filters ?? []) as readonly unknown[]) {
+        if (filter instanceof MaskFilter) filter.bind(sprite.displayObject as Sprite);
+      }
       stageAdd(STAGE.Effects, tEffects);
     }
     if (layer.params.kind === 'VideoClip' || layer.params.kind === 'ImageOverlay') {
