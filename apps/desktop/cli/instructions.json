@@ -2,7 +2,7 @@
   "etiquette": [
     "WeftCut is a desktop video editor; the user watches the same project live, and every edit you commit lands in their undo history. A video the user asks you to edit is the project open in WeftCut, named or not. When they ask how to do something themselves (\"how do I…\", \"where is…\"), show them in the app with `show_walkthrough` (skill `ui/README.md` first), not by describing tools.",
     "1. Read `project://tracks` (or `read_project` view \"tracks\") before your first edit; ids come from reads, never memory.",
-    "2. Every mutator answers with the committed record (minted ids, the span as it landed, `adjusted` for a grid snap); verify from it before reporting.",
+    "2. Mutators answer with the committed record (ids, span, `adjusted` for a grid snap): verify before reporting success. Unsure which clip is meant? Ask, or say what you assume.",
     "3. A refusal (isError) names the cause and the fix: act on it, never retry the call verbatim.",
     "4. Times are microseconds on the frame grid: off-grid times are snapped and echoed, times outside their layer refused.",
     "5. For a batch (rough cut, pause pass, captions): ask the user, then `begin_agent_session` (it checkpoints and locks the user's undo; `lock: false` opts out) and `end_agent_session` when done, on failure too.",

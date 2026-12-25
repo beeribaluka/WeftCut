@@ -1547,6 +1547,18 @@ export async function reverseClip(layerId: string, reversed: boolean, audio: "re
   await invoke<string>("reverse_clip", { layer_id: layerId, reversed, audio });
 }
 
+export interface CutToBeatResult {
+  clips: { layer_id: string; t_start_us: number; t_end_us: number; on_beat: boolean }[];
+  rhythm: string;
+  bpm?: number;
+}
+
+/// Lay the video and image clips one after another, each ending on a beat of
+/// the music layer.
+export async function cutToBeat(musicLayerId: string, everyBeats: number, sensitivity: number): Promise<CutToBeatResult> {
+  return JSON.parse(await invoke<string>("cut_to_beat", { music_layer_id: musicLayerId, every_beats: everyBeats, sensitivity })) as CutToBeatResult;
+}
+
 export async function cancelReverse(layerId: string): Promise<void> {
   await invoke<string>("cancel_reverse", { layer_id: layerId });
 }

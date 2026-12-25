@@ -1141,6 +1141,7 @@ void app.whenReady().then(async () => {
     probeMedia: (p: string, importId?: string) => backend!.probeMedia(p, workspaceEvents.requireCurrent(), importId),
     hashMediaSource: (p: string, importId?: string) => backend!.hashMediaSource(p, workspaceEvents.requireCurrent(), importId),
     parseSubtitles: (body: string, format: string | null) => backend!.parseSubtitles(body, format),
+    analyzeSource: (name: 'analyze_rhythm' | 'analyze_audio', argsJson: string) => backend!.mcpCallTool(name, argsJson),
     // The selected voiceover provider and its key, injected here, the one
     // place every synthesis passes (the dialog's and the agent's).
     synthesizeSpeechCompute: (argsJson: string) => backend!.synthesizeSpeechCompute(

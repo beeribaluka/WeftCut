@@ -21,7 +21,8 @@ import { grabStill, type StillRequest } from './stillFrame'
 import { outputProblem, writeClipAudio, type AudioSaveFormat } from './clipAudio'
 import { renderReversed, reverseWindow, type ReverseRequest } from './reverseRender'
 import { playedWindow, reverseRecord, reverseTargets, type ReverseAudio } from './mutations/reverse'
-import { sourceIn, sourceOut } from '../../renderer/layerTiming'
+import { layerRateNumber, sourceIn, sourceOut } from '../../renderer/layerTiming'
+import { beatCuts, onsetThresholdDb } from '../../shared/beatCuts'
 import type { MediaImporter } from './mediaImport'
 import { locateLayer } from './mutations/helpers'
 import type { Cue } from './mutations/captions'
@@ -44,6 +45,9 @@ export interface ComputeNapi {
   hashMediaSource(path: string, importId?: string): Promise<string>
   /** Parse a subtitle body → {cues, simplified, label} JSON. (apply_subtitles) */
   parseSubtitles(body: string, format: string | null): Promise<string>
+  /** A source-analysis tool (`analyze_rhythm`, `analyze_audio`) → its reply
+   *  envelope as JSON. (cut_to_beat) */
+  analyzeSource?(name: 'analyze_rhythm' | 'analyze_audio', argsJson: string): Promise<string>
   /** synthesize_speech: TTS + cache + probe → {media_item, …} JSON. */
   synthesizeSpeechCompute(argsJson: string): Promise<string>
   /** The WHOLE-source floor scan for a serialized MediaItem: `ShotReport` JSON
@@ -130,6 +134,57 @@ export type HybridDeps = MediaImportDeps & {
   /** Read a subtitle document. */
   readFile: (p: string) => string
   snapshotComposition: () => { width: number; height: number; duration_us: number }
+}
+
+/** The longest stretch `analyze_audio` reads in one call. */
+const ONSET_WINDOW_US = 60_000_000
+
+/** Cut the named clips (by default every video and image clip, when they are on
+ *  one track) on the beat of a music layer: analyse its stretch, then lay the
+ *  clips down in one edit. */
+async function cutToBeat(args: Record<string, unknown>, deps: HybridDeps): Promise<string> {
+  const p = mcpDef('cut_to_beat').parseDedicated!(args) as { music_layer_id: string; layer_ids: string[] | null; every_beats: number; sensitivity: number }
+  const snapshot = deps.actor.snapshot()
+  const found = locateLayer(snapshot, p.music_layer_id)
+  if (!found || found.layer.params.kind !== 'Audio') refuseArg('music_layer_id', 'cut_to_beat takes an audio layer as the music')
+  const music = found.layer.params
+  const source = snapshot.media_pool[music.media]
+  if (!source?.path_abs) refuseArg('music_layer_id', 'the music’s media file is not available')
+  let ids = p.layer_ids
+  if (!ids) {
+    const tracks = found.comp.tracks.filter((t) => t.layers.some((l) => l.params.kind === 'VideoClip' || l.params.kind === 'ImageOverlay'))
+    if (tracks.length === 0) refuseArg('layer_ids', 'there is no video or image clip to cut')
+    if (tracks.length > 1) refuseArg('layer_ids', `video and image clips are on ${tracks.length} tracks — name the ones to cut, in playing order`)
+    ids = tracks[0]!.layers.filter((l) => l.params.kind === 'VideoClip' || l.params.kind === 'ImageOverlay').map((l) => l.id)
+  }
+  const starts = ids.map((id) => locateLayer(snapshot, id)?.layer.t_start_us ?? refuseArg('layer_ids', `no layer ${id}`))
+  const analyze = deps.compute.analyzeSource
+  if (!analyze) refuseArg('music_layer_id', 'music analysis is not available in this session')
+  const run = async <T>(name: 'analyze_rhythm' | 'analyze_audio', extra: Record<string, unknown>): Promise<T> => {
+    const reply = JSON.parse(await analyze(name, JSON.stringify({ media_id: source.id, media: source, ...extra }))) as
+      { ok: boolean; result?: { content: Array<{ text: string }> }; error?: { message: string } }
+    if (!reply.ok) refuseArg('music_layer_id', reply.error?.message ?? `${name} failed`)
+    return JSON.parse(reply.result!.content[0]!.text) as T
+  }
+  const srcIn = Math.max(0, Math.round(approximateTime(sourceIn(music))))
+  const srcOut = Math.round(approximateTime(sourceOut(found.layer)))
+  const rhythm = await run<{ rhythm: string; src_beats_us: number[]; tempo?: { bpm: number } }>('analyze_rhythm', { src_start_us: srcIn, src_end_us: srcOut })
+  const steady = rhythm.rhythm === 'steady' || rhythm.rhythm === 'drifting'
+  const onsets: number[] = []
+  if (!steady || p.sensitivity < 100) {
+    for (let at = srcIn; at < srcOut; at += ONSET_WINDOW_US) {
+      const part = await run<{ onsets: Array<{ src_us: number }> }>('analyze_audio', { src_start_us: at, src_end_us: Math.min(srcOut, at + ONSET_WINDOW_US), onset_threshold_db: onsetThresholdDb(p.sensitivity) })
+      onsets.push(...part.onsets.map((o) => o.src_us))
+    }
+  }
+  const rate = layerRateNumber(music)
+  const cuts = beatCuts({ beats_us: rhythm.src_beats_us, steady, onsets_us: onsets.sort((a, b) => a - b) }, p.every_beats, p.sensitivity)
+    .filter((us) => us > srcIn && us <= srcOut)
+    .map((us) => Math.round(found.layer.t_start_us + (us - srcIn) / rate))
+  if (cuts.length === 0) refuseArg('sensitivity', 'no cut point was found in the music; raise the sensitivity or lower every_beats')
+  const result = deps.actor.dispatch('apply_cut_to_beat', { layers: ids, start_us: Math.min(...starts), cuts_us: cuts })
+  if (!result.ok) throw new Error(JSON.stringify(result.error))
+  return JSON.stringify({ ...(result.value as object), rhythm: rhythm.rhythm, ...(rhythm.tempo ? { bpm: rhythm.tempo.bpm } : {}), t_cuts_us: cuts })
 }
 
 /** The name of a file made from `source`: its own name, so it is recognised in
@@ -858,6 +913,8 @@ export async function runHybrid(tool: string, args: Record<string, unknown>, dep
       await writeClipAudio({ input: source.path_abs, output, startUs, durationUs, format })
       return JSON.stringify({ path: output, duration_us: durationUs })
     }
+    case 'cut_to_beat':
+      return cutToBeat(args, deps)
     case 'save_captions_srt': {
       const snapshot = deps.actor.snapshot()
       const composition = snapshot.compositions[String(args.composition_id ?? '')] ?? snapshot.compositions[snapshot.root_id]!

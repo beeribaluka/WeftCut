@@ -67,7 +67,7 @@ export type Route =
 export const HYBRID_CHANNELS: ReadonlySet<string> = new Set([
   'import_media', 'drop_shot_markers', 'apply_shot_cuts', 'mark_pauses',
   'remove_pauses', 'apply_subtitles', 'synthesize_speech', 'freeze_frame', 'save_clip_audio',
-  'reverse_clip', 'cancel_reverse', 'save_captions_srt',
+  'reverse_clip', 'cancel_reverse', 'save_captions_srt', 'cut_to_beat',
 ])
 
 /** Read-only channels whose Rust entry point is a direct napi method (or the

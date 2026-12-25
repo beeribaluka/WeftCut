@@ -73,6 +73,8 @@ import { MCP_RESULT_READERS, adjusted, committedTrackResult, keyframeByIdResult,
 import { readLayerTrack, parseEffectParamKey } from './mutations/params'
 import { effectsCatalogView } from '../../shared/effects/catalogView'
 import { applySetPosition, applyTranslatePath, applyTranslatePosition } from './mutations/position'
+import { applyCutToBeat } from './mutations/cutToBeat'
+import { sourceDurationUs } from './mutations/helpers'
 import { applyTextCorrection, applyTranscripts, sourceSignature, type CorrectionMode } from './mutations/textCorrection'
 import { CORRECTION_SCRIPT_MAX, type TextCorrectionExpectation } from '../../shared/textCorrectionRequest'
 import type { TranscriptPayload } from '../../shared/captionTiming'
@@ -1315,6 +1317,12 @@ export function createActor(opts: ActorOptions): ActorHandle {
           const layer = a.layer as Uuid
           const value = commit(HISTORY_SUMMARY.layerReverse, (r: { audio_layer_ids: Uuid[] }) => layerRefs([layer, ...r.audio_layer_ids]), { kind: 'Coarse' }, (d) =>
             applyReverseClip(d, layer, a.media as Uuid, parseNum(a.b_us, 'b_us'), a.audio as ReverseAudio))
+          return { ok: true, value }
+        }
+        case 'apply_cut_to_beat': {
+          const ids = a.layers as Uuid[]
+          const value = commit(HISTORY_SUMMARY.layerCutToBeat, layerRefs(ids), { kind: 'Coarse' }, (d) =>
+            applyCutToBeat(d, ids, parseNum(a.start_us, 'start_us'), a.cuts_us as number[], (l) => sourceDurationUs(d, l.params)))
           return { ok: true, value }
         }
         case 'unreverse_clip': {

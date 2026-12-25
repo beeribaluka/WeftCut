@@ -68,6 +68,7 @@ export const HISTORY_SUMMARY = {
   layerFreeze: { key: 'history.layer.freeze', text: 'Froze a frame' },
   layerPasteAttributes: { key: 'history.layer.paste_attributes', text: 'Pasted attributes' },
   layerReverse: { key: 'history.layer.reverse', text: 'Reversed clip' },
+  layerCutToBeat: { key: 'history.layer.cut_to_beat', text: 'Cut to the beat' },
   layerUnreverse: { key: 'history.layer.unreverse', text: 'Played clip forward' },
   layerExtractAudio: { key: 'history.layer.extract_audio', text: 'Extracted audio' },
   layerAddAvPair: { key: 'history.layer.add_av_pair', text: 'Added A/V pair' },

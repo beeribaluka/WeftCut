@@ -2312,6 +2312,25 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
   // both take the project id the production channels pass for staleness — an
   // agent has no reason to hold one, so the arm supplies it from the state it
   // is already reading.
+  { name: 'cut_to_beat', exec: 'dedicated', annotations: ANN_WRITE,
+    description: "Lay video and image clips one after another, each ending on a beat of the music layer, as one recorded edit. `layer_ids` is the playing order (omit: every such clip, only if they share one track). Clips are moved and trimmed, never lengthened past their source. Returns `{ clips: [{ layer_id, t_start_us, t_end_us, on_beat }], rhythm, bpm, t_cuts_us }`; tell the user about pieces with on_beat false.",
+    inputSchema: { type: 'object', properties: {
+      music_layer_id: { type: 'string', description: 'The audio layer whose beat leads.' },
+      layer_ids: LAYER_IDS_SCHEMA('Clips to cut, in playing order.'),
+      every_beats: { type: 'integer', minimum: 1, maximum: 16, description: 'Cut every Nth beat; default 2.' },
+      sensitivity: { type: 'integer', minimum: 0, maximum: 100, description: '100 (default): every such beat; lower: only beats with a hit.' },
+    }, required: ['music_layer_id'] },
+    parseDedicated: (a) => {
+      refuseUnknownArgs(a, ['music_layer_id', 'layer_ids', 'every_beats', 'sensitivity'], 'cut_to_beat', {})
+      const every = a.every_beats === undefined || a.every_beats === null ? 2 : parseIntNum(a.every_beats, 'every_beats')
+      if (every < 1 || every > 16) throw new McpArgError(`every_beats must be in 1..16, got ${every}`, 'every_beats')
+      const sensitivity = a.sensitivity === undefined || a.sensitivity === null ? 100 : parseIntNum(a.sensitivity, 'sensitivity')
+      if (sensitivity < 0 || sensitivity > 100) throw new McpArgError(`sensitivity must be in 0..100, got ${sensitivity}`, 'sensitivity')
+      return {
+        music_layer_id: parseUuid(a.music_layer_id, 'music_layer_id'), every_beats: every, sensitivity,
+        layer_ids: a.layer_ids === undefined || a.layer_ids === null ? null : asArray(a.layer_ids, 'layer_ids').map((s) => parseUuid(s, 'layer_ids')),
+      }
+    } },
   { name: 'apply_transcripts', exec: 'dedicated', annotations: ANN_WRITE,
     description: "Lay transcripts on the caption tracks of `composition_id` (root by default), keeping per-word timing. Pass `transcribe_clip`'s `transcripts` as is, or your own cues with `word_timing: 'none'`, unsplit: cues are built to the style's caption limits (lines broken, long segments split). A transcript whose `source` clip changed since it was transcribed (trimmed, cut, moved) is refused: transcribe it again. Cues pack into the existing caption tracks, opening a lane only when all collide, and snap to frames. Returns `{ caption_track_id, cue_layer_ids }`, cues in time order. At most 1000 transcripts. One recorded edit.",
     inputSchema: { type: 'object', properties: {

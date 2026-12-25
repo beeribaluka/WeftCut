@@ -33,7 +33,7 @@ const ALL_CHANNELS: readonly string[] = [
   'add_marker', 'update_marker', 'remove_marker', 'attach_marker', 'detach_marker',
   'project_undo', 'project_redo', 'project_restore_checkpoint', 'update_project_settings',
   'project_jump_to', 'project_create_checkpoint', 'project_delete_checkpoint',
-  'restyle_captions', 'save_captions_srt', 'add_motif',
+  'restyle_captions', 'save_captions_srt', 'cut_to_beat', 'add_motif',
   // router special-cases (summary / history read / settings / persistence seam / agent-session)
   'project_summary', 'project_publication', 'project_history_view', 'get_project_settings', 'project_open', 'project_save_as',
   'project_new_workspace', 'project_save', 'project_close', 'project_save_status', 'agent_session_end', 'agent_session_begin',

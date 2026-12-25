@@ -307,6 +307,7 @@ const CASES: Record<string, Case> = {
  *  the reason. Keep each one honest: where the behaviour is pinned instead. */
 const EXCEPTIONS: Record<string, string> = {
   'add_transition.audio': 'differs only for linked audio at the cut; mutations/transitions.test.ts covers linked and none',
+  cut_to_beat: 'needs the native music analysis; hybrids.cutToBeat.test.ts checks each argument\'s effect',
   set_caption_highlight: 'works on a Caption track, which this fixture has none of; mcp.captions-tools.test.ts writes each field and reads it back',
   restyle_to_taste: 'needs the app host\'s project style (project://taste); mcp.taste-defaults.test.ts covers its scopes',
   synthesize_speech: 'needs a TTS engine; every field is checked by the Rust parser and covered in native tts tests',

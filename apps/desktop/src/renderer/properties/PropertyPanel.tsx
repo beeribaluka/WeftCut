@@ -80,6 +80,7 @@ import { Field } from "./Field";
 import { TextAnimationFields } from "./TextAnimationFields";
 import { FadeFields } from "./FadeFields";
 import { ClipTools } from "./ClipTools";
+import { CutToBeatFields } from "./CutToBeatFields";
 import { PasteAttributes } from "./PasteAttributes";
 import { MotifParamsFrame } from "./MotifParamsFrame";
 import { MotifPropField } from "./MotifPropFields";
@@ -628,6 +629,7 @@ function KindFields({
       return (
         <>
           <AudioFields layer={layer} v={layer.params} commit={commit} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
+          <CutToBeatFields key={`beat-${layer.id}`} layer={layer} onMutated={onMutated} />
           <PropSection layerKind={layer.kind} sectionId="effects" title={t("property_panel.effects")}>
             <FadeFields key={layer.id} v={layer.params} commit={commit} fpsNum={fpsNum} fpsDen={fpsDen} />
           </PropSection>
