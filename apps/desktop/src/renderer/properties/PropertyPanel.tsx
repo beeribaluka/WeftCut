@@ -79,6 +79,7 @@ import { TransitionFields } from "./TransitionFields";
 import { Field } from "./Field";
 import { FadeFields } from "./FadeFields";
 import { ClipTools } from "./ClipTools";
+import { PasteAttributes } from "./PasteAttributes";
 import { MotifParamsFrame } from "./MotifParamsFrame";
 import { MotifPropField } from "./MotifPropFields";
 import { PausesSection } from "./PausesSection";
@@ -407,6 +408,7 @@ function LayerPanel({
       {layer.params.kind === "VideoClip" ? (
         <ClipTools key={layer.id} layer={layer} fpsNum={fpsNum} fpsDen={fpsDen} currentTimeUs={currentTimeUs} onMutated={onMutated} />
       ) : null}
+      <PasteAttributes layer={layer} name={env.label.trim() || fallbackName} onMutated={onMutated} />
       <PropSection layerKind={layer.kind} sectionId="timing" title={t("property_panel.timing")}>
         <Field label={t("property_panel.t_start")} hint={t("property_panel.t_start_hint")}>
           <AppTimecodeField

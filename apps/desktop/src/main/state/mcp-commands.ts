@@ -7,6 +7,7 @@ import { readExactTime } from '../../renderer/timeMapping'
 import { cropProblem } from '../../shared/crop'
 import { FRAME_ACTIONS } from './mutations/frame'
 import { AUDIO_SAVE_FORMATS } from './clipAudio'
+import { PASTE_ATTRIBUTES } from './mutations/pasteAttributes'
 import { FREEZE_DEFAULT_US, FREEZE_MAX_US, FREEZE_MODES } from './mutations/freeze'
 import { BUILTIN_GRAPHIC_ROLES, GRAPHIC_ROLE_PATTERN, graphicRoleProblem } from '../../shared/graphicRole'
 // apps/desktop/src/main/state/mcp-commands.ts
@@ -1823,6 +1824,19 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
       refuseUnknownArgs(a, ['layer_ids', 'action'], 'frame_layers', {})
       if (!(FRAME_ACTIONS as readonly unknown[]).includes(a.action)) throw new McpArgError(`action must be one of ${FRAME_ACTIONS.join(', ')}`, 'action')
       return { op: 'frame_layers', args: { layers: asNonEmptyArray(a.layer_ids, 'layer_ids', 'name at least one layer').map((s) => parseUuid(s, 'layer_ids')), action: a.action } }
+    } },
+  { name: 'paste_attributes', exec: 'table', annotations: ANN_WRITE,
+    description: "Copy chosen attributes of one layer onto others, one undo step. `transform` includes mirrors and keyframes; `color` replaces brightness to tint effects, `effects` all the others; `volume` and `speed` follow linked audio. Returns `{ layer_ids, skipped }`.",
+    inputSchema: { type: 'object', properties: {
+      source_layer_id: { type: 'string', description: 'Layer to copy from.' },
+      layer_ids: LAYER_IDS_SCHEMA('Layers to change.'),
+      attributes: { type: 'array', minItems: 1, items: { type: 'string', enum: [...PASTE_ATTRIBUTES] }, description: 'What to copy.' },
+    }, required: ['source_layer_id', 'layer_ids', 'attributes'] },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['source_layer_id', 'layer_ids', 'attributes'], 'paste_attributes', {})
+      const attributes = asNonEmptyArray(a.attributes, 'attributes', 'name what to copy')
+      if (attributes.some((x) => !(PASTE_ATTRIBUTES as readonly unknown[]).includes(x))) throw new McpArgError(`attributes must be among ${PASTE_ATTRIBUTES.join(', ')}`, 'attributes')
+      return { op: 'paste_attributes', args: { source: parseUuid(a.source_layer_id, 'source_layer_id'), layers: asNonEmptyArray(a.layer_ids, 'layer_ids', 'name at least one layer').map((s) => parseUuid(s, 'layer_ids')), attributes } }
     } },
   { name: 'rename_layer', exec: 'table', annotations: ANN_SET,
     description: "Rename a layer: `label`, or null to clear it. One recorded edit. Times are `move_layers` (start) and `trim_layer` (one edge); `enabled` / `locked` are `set_layer_flags`; kind-specific params are `update_layer_params`.",

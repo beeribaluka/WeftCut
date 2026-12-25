@@ -964,6 +964,7 @@ channels are offset, not flattened.
 pushes later layers, `overlay` uses a new track), in one edit.
 `detach_audio` makes a video clip's sound a clip of its own; `save_clip_audio`
 writes the source audio under a clip as WAV or MP3.
+`paste_attributes` copies chosen attributes of one layer onto others.
 Other layer edits: `update_layer_params` (one closed `oneOf` variant per kind; a static
 write replaces that field's animation, `x`/`y` included; it answers each
 patched field as committed under `params`; `scale_linked` links the scale pair

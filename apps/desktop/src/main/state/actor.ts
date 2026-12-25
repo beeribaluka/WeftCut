@@ -20,6 +20,7 @@ import { automationGrid, frameGrid, snapFrameCeil, snapFrameRound, snapOnGrid } 
 import { applyRestyleToTaste, type RestyleGroup } from './mutations/restyleTaste'
 import { applyFrameLayers, type FrameAction } from './mutations/frame'
 import { applyExtractAudio } from './mutations/extractAudio'
+import { applyPasteAttributes, type PasteAttribute } from './mutations/pasteAttributes'
 import { applyFreezeFrame, type FreezeMode } from './mutations/freeze'
 import { styleText } from '../taste/apply'
 import { motifTokenProps } from '../taste/motifProps'
@@ -1307,6 +1308,12 @@ export function createActor(opts: ActorOptions): ActorHandle {
         case 'extract_audio': {
           const layer = a.layer as Uuid
           const value = commit(HISTORY_SUMMARY.layerExtractAudio, (r: { layer_id: Uuid }) => layerRefs([layer, r.layer_id]), { kind: 'Coarse' }, (d) => applyExtractAudio(d, idGen, layer))
+          return { ok: true, value }
+        }
+        case 'paste_attributes': {
+          const layers = [...new Set((a.layers as Uuid[]) ?? [])]
+          const value = commit(HISTORY_SUMMARY.layerPasteAttributes, (r: { layer_ids: Uuid[] }) => layerRefs(r.layer_ids), { kind: 'Coarse' }, (d) =>
+            applyPasteAttributes(d, idGen, a.source as Uuid, layers, a.attributes as PasteAttribute[]))
           return { ok: true, value }
         }
         case 'frame_layers': {

@@ -1514,6 +1514,13 @@ export async function freezeFrame(layerId: string, atTUs: number, durationUs: nu
   await invoke<string>("freeze_frame", { layer_id: layerId, t_us: atTUs, duration_us: durationUs, mode });
 }
 
+export type PasteAttribute = "transform" | "crop" | "opacity" | "effects" | "color" | "speed" | "volume";
+
+/// Copy the chosen attributes of one layer onto others.
+export async function pasteAttributes(sourceId: string, layerIds: string[], attributes: PasteAttribute[]): Promise<void> {
+  await invoke<unknown>("paste_attributes", { sourceId, layerIds, attributes });
+}
+
 /// A video clip's sound as its own clip on a new track.
 export async function extractAudio(layerId: string): Promise<void> {
   await invoke<unknown>("extract_audio", { layerId });
