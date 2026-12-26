@@ -19,7 +19,7 @@ const marks = (text: string) => (text.match(/\{\{[^}]*\}\}|\$t\([^)]*\)|<\/?\w+>
 it("every he-IL string keeps the placeholders of its source", () => {
   const source = strings(en, "", new Map());
   const offenders = [...strings(he, "", new Map())]
-    .filter(([key]) => source.has(key) && marks(source.get(key)!).join() !== marks(strings(he, "", new Map()).get(key)!).join())
+    .filter(([key, text]) => source.has(key) && marks(source.get(key)!).join() !== marks(text).join())
     .map(([key]) => key);
   expect(offenders).toEqual([]);
 });
