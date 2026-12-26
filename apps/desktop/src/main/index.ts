@@ -132,6 +132,7 @@ import { createModelFeature } from './model-feature.js'
 import { ModelManager } from './model-manager.js'
 import { MODEL_EVENTS, isCloudBackend, speechModelLanguages, type ModelUseRequest, type ModelFamily } from '../shared/inference-models.js'
 import { stalledEncoderLimitMs } from './exportE2EStall.js'
+import { parseChatSend } from './chat/request.js'
 
 const require_ = createRequire(import.meta.url)
 const { Backend, jobsConfigureQuickProxies, guardProcess, releaseProcess } = require_('@weftcut/core') as typeof import('@weftcut/core')
@@ -551,8 +552,8 @@ async function warnIfElevatedWindows(win: BrowserWindow): Promise<void> {
     title: zh ? '正在以管理员身份运行' : 'Running as administrator',
     message: zh ? '拖放导入已被禁用' : 'Drag-and-drop import is disabled',
     detail: zh
-      ? 'Windows 会阻止把文件从资源管理器拖放到以管理员身份运行的应用。要启用拖放,请以普通方式(不要"以管理员身份运行")重新启动 WeftCut。你仍可使用"导入媒体…"按钮导入。'
-      : 'Windows blocks dragging files from File Explorer into an app that runs as administrator. To enable drag-and-drop, relaunch WeftCut normally (not "Run as administrator"). You can still import with the "Import media…" button.',
+      ? 'Windows 会阻止把文件从资源管理器拖放到以管理员身份运行的应用。要启用拖放,请以普通方式(不要"以管理员身份运行")重新启动 Blink Editor。你仍可使用"导入媒体…"按钮导入。'
+      : 'Windows blocks dragging files from File Explorer into an app that runs as administrator. To enable drag-and-drop, relaunch Blink Editor normally (not "Run as administrator"). You can still import with the "Import media…" button.',
   })
 }
 
@@ -762,7 +763,7 @@ void app.whenReady().then(async () => {
         defaultId: 0,
         cancelId: 1,
         title: zh ? '数据文件夹不可用' : 'Data folder unavailable',
-        message: zh ? 'WeftCut 无法访问已配置的数据文件夹' : "WeftCut can't reach its data folder",
+        message: zh ? 'Blink Editor 无法访问已配置的数据文件夹' : "Blink Editor can't reach its data folder",
         detail: zh
           ? `路径:\n${unavailableRoot}\n\n该磁盘可能未挂载、被删除或权限被撤销。请重新选择一个位置,或退出。`
           : `Path:\n${unavailableRoot}\n\nThe drive may be unmounted, deleted, or its permission revoked. Choose a new location, or quit.`,
@@ -1594,6 +1595,18 @@ void app.whenReady().then(async () => {
     },
   })
   mcpHostRef = mcpHost
+  // The chat panel: the user's own Claude Code, editing through this host.
+  const { ChatSession } = await import('./chat/chatSession.js')
+  const chat = new ChatSession({
+    dir: path.join(app.getPath('userData'), 'chat'),
+    mcp: () => mcpHost.getInfo(),
+    emit: (event) => emitToRenderer('chat:event', event),
+  })
+  app.once('will-quit', () => chat.stop())
+  ipcMain.handle('chat:status', () => chat.status())
+  ipcMain.handle('chat:send', (_e, request: unknown) => chat.send(parseChatSend(request)))
+  ipcMain.handle('chat:stop', () => chat.stop())
+  ipcMain.handle('chat:reset', () => chat.reset())
   tsHost?.agent.attachMcpHost({ connected: (id) => mcpHost.connected(id), tacksChanged: () => mcpHost.tacksChanged() })
 
   // Refresh <userData>/cli/: the `weftcut` binary a client config names, and

@@ -44,8 +44,8 @@ test('the unpacked app is where electron-builder leaves it on each OS', () => {
     fuseFile: 'C:\\repo\\release\\win-unpacked\\WeftCut.exe',
   })
   const mac = packagedApp('darwin', '/repo/release')
-  assert.equal(mac.executable, '/repo/release/mac-arm64/WeftCut.app/Contents/MacOS/WeftCut')
-  assert.equal(mac.fuseFile, '/repo/release/mac-arm64/WeftCut.app/Contents/Frameworks/Electron Framework.framework/Electron Framework')
+  assert.equal(mac.executable, '/repo/release/mac-arm64/Blink Editor.app/Contents/MacOS/WeftCut')
+  assert.equal(mac.fuseFile, '/repo/release/mac-arm64/Blink Editor.app/Contents/Frameworks/Electron Framework.framework/Electron Framework')
   assert.throws(() => packagedApp('freebsd', '/repo/release'), /Unsupported platform/)
 })
 

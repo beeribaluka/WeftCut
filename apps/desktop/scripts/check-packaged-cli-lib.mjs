@@ -3,13 +3,13 @@
 // app, how Electron stores its fuses, and how a client config written for the
 // JS shim of 0.7.x starts the app (ADR 0165).
 import path from 'node:path'
-import { cliBinaryFile } from './cli-identity.mjs'
+import { cliBinaryFile, identity } from './cli-identity.mjs'
 
 /** The unpacked app electron-builder leaves under `releaseDir` for `platform`. */
 export function packagedApp(platform, releaseDir) {
   const paths = platform === 'win32' ? path.win32 : path.posix
   if (platform === 'darwin') {
-    const bundle = paths.join(releaseDir, 'mac-arm64', 'WeftCut.app')
+    const bundle = paths.join(releaseDir, 'mac-arm64', `${identity.displayName}.app`)
     return {
       executable: paths.join(bundle, 'Contents', 'MacOS', 'WeftCut'),
       // The fuses of a bundle live in the framework every one of its processes loads.

@@ -15,7 +15,7 @@ import { HelpMenu } from "../app/HelpMenu";
 import { useAppSettingsStore } from "../settings/appSettingsStore";
 import { LaunchReleaseNotes } from "./ReleaseNotesDialog";
 
-const DIALOG = { name: "What's New in WeftCut 0.9.0" };
+const DIALOG = { name: "What's New in Blink Editor 0.9.0" };
 const backdrop = () => document.querySelector('[data-slot="dialog-overlay"]')!;
 
 beforeEach(() => {

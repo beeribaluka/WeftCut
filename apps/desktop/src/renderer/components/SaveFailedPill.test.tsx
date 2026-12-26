@@ -48,7 +48,7 @@ describe("SaveFailedPill", () => {
     const lines = [...details()!.querySelectorAll("p")].map((p) => p.textContent);
     expect(lines).toEqual([
       "The disk is full.",
-      "Recent edits are not on disk yet. WeftCut keeps trying to save them.",
+      "Recent edits are not on disk yet. Blink Editor keeps trying to save them.",
       "Not saved since the project was opened",
       "Project folder: /home/u/Projects/Demo",
     ]);

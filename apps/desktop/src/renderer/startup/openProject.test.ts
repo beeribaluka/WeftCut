@@ -126,7 +126,7 @@ describe("a pack", () => {
   it("says why it cannot be opened and asks nothing more", async () => {
     bridge.open.mockResolvedValueOnce("/home/u/in/notes.wcpk");
     bridge.invokeRaw.mockRejectedValue(ipcError(new PackFailure({ refusal: "NotAPack", detail: "not a zip" })));
-    await expect(openProject(t, opened)).resolves.toBe("That file isn't a WeftCut pack: not a zip");
+    await expect(openProject(t, opened)).resolves.toBe("That file isn't a Blink Editor pack: not a zip");
     expect(bridge.open).toHaveBeenCalledTimes(1);
   });
 

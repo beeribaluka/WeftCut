@@ -155,10 +155,10 @@ describe("ProjectOpenOverlay", () => {
     expect(container.querySelector(".project-open-overlay")).toBeNull();
   });
 
-  it("masks the sheen strictly to the icon's painted W path", () => {
+  it("masks the sheen strictly to the icon's rounded square", () => {
     const iconDoc = new DOMParser().parseFromString(iconSvg, "image/svg+xml");
-    const iconW = iconDoc.querySelector('path[fill="#6696E6"]')?.getAttribute("d");
-    expect(iconW).toBeTruthy();
+    const square = iconDoc.querySelector("rect");
+    expect(square).not.toBeNull();
 
     const { container } = render(<ProjectOpenOverlay />);
     act(() => {
@@ -177,7 +177,8 @@ describe("ProjectOpenOverlay", () => {
       clip?.style.getPropertyValue("-webkit-mask-image") ||
       clip?.getAttribute("style") ||
       "";
-    expect(decodeURIComponent(maskValue)).toContain(`d="${iconW}"`);
+    for (const name of ["x", "y", "width", "height", "rx"])
+      expect(decodeURIComponent(maskValue)).toContain(`${name}="${square!.getAttribute(name)}"`);
   });
 });
 

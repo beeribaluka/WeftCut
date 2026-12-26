@@ -4,6 +4,88 @@ import type { Resources } from "./en-US";
 // on a missing or extra key). A placed item is a "קליפ", a track a "ערוץ".
 // Prompts sent to an agent stay in English. Comments below are the source's.
 const heIL: Resources = {
+  chat: {
+    empty: "כתבו מה לשנות, וראו את זה קורה בציר הזמן.",
+    placeholder: "מה לערוך?",
+    send: "שליחה",
+    stop: "עצירה",
+    new: "צ'אט חדש",
+    copy: "העתקה",
+    working: "עובד על זה",
+    stopped: "נעצר. מה שכבר שונה נשאר, ואפשר לבטל אותו.",
+    undo: "ביטול השינויים האלה",
+    redo: "החזרת השינויים",
+    undo_stale: "ערכתם מאז, אז השתמשו בביטול שבסרגל.",
+    model: {
+      label: "מודל Claude",
+      sonnet: "Sonnet · מהיר",
+      opus: "Opus · החזק ביותר",
+      haiku: "Haiku · הקל ביותר",
+    },
+    suggestion: {
+      pauses: "תוריד את השתיקות מהסרטון",
+      captions: "תוסיף כתוביות אוטומטיות",
+      style: "תעשה כתוביות שהמילה הנאמרת צהובה",
+      title: "תוסיף כותרת בהתחלה",
+    },
+    setup: {
+      missing: "הצ'אט צריך את Claude Code במחשב הזה. התקנה חד-פעמית:",
+      signed_out: "Claude Code מותקן. נשאר להתחבר פעם אחת:",
+      api_billing: "Claude Code מחובר לחשבון API בתשלום לפי שימוש. הצ'אט משתמש רק במנוי שלכם:",
+      error: "Claude Code לא ענה:",
+      open_powershell: "פתחו PowerShell (תפריט התחל, לכתוב PowerShell).",
+      open_terminal: "פתחו מסוף.",
+      install: "התקנה:",
+      login: "התחברות עם חשבון Claude:",
+      then_retry: "חזרו לכאן ולחצו \"בדיקה חוזרת\".",
+      retry: "בדיקה חוזרת",
+    },
+    fault: {
+      missing: "Claude Code לא נמצא במחשב.",
+      signed_out: "Claude Code לא מחובר לחשבון.",
+      api_billing: "Claude Code מחובר לחשבון בתשלום לפי שימוש, לכן לא נשלח כלום.",
+      usage_limit: "הגעתם למגבלת השימוש של Claude. נסו שוב אחרי שהיא מתאפסת.",
+      overloaded: "Claude עמוס כרגע. נסו שוב בעוד דקה.",
+      outdated: "Claude Code ישן. הריצו \"claude update\" ונסו שוב.",
+      editor_unreachable: "הצ'אט לא הצליח להתחבר לעורך. סגרו את התוכנה ופתחו שוב.",
+      failed: "משהו השתבש.",
+    },
+    step: {
+      read: "מסתכל על הפרויקט",
+      pauses: "מסיר שתיקות",
+      captions: "עובד על הכתוביות",
+      captionLook: "מעצב כתוביות",
+      add: "מוסיף לציר הזמן",
+      delete: "מוחק",
+      cut: "חותך",
+      move: "מזיז קטעים",
+      effect: "אפקטים",
+      transition: "מעברים",
+      animate: "מוסיף תנועה",
+      audio: "עובד על השמע",
+      import: "מייבא מדיה",
+      export: "מייצא",
+      check: "בודק את התמונה",
+      show: "מראה לך איפה",
+      edit: "עורך",
+    },
+  },
+  caption_looks: {
+    hebrew_on: "תמלול: ivrit.ai, מודל העברית",
+    current_model: "מודל התמלול: {{name}}",
+    finish_setup: "השלמת ההתקנה",
+    use_hebrew: "שימוש במודל העברית",
+    download_hebrew: "הורדת מודל העברית (1.5GB)",
+    transcribe: "כתוביות אוטומטיות",
+    pick_clip: "קודם בחרו בציר הזמן קטע עם דיבור.",
+    tab_styles: "סגנונות",
+    tab_fonts: "פונטים",
+    tab_motion: "תנועה",
+    for_next: "מה שתבחרו כאן יוחל על הכתוביות הבאות.",
+    fonts_hebrew: "עברית",
+    fonts_latin: "אנגלית",
+    no_motion: "ללא",
+  },
   edit_toolbar: {
     select: "בחירה",
     undo: "ביטול",
@@ -19,8 +101,8 @@ const heIL: Resources = {
     freeze: "הקפאה",
     reverse: "היפוך",
     speed: "מהירות",
-    ai: "עריכה ב־AI",
-    ai_hint: "חיבור Claude או סוכן אחר שיערוך בשבילך",
+    ai: "צ'אט AI",
+    ai_hint: "לכתוב ל-Claude מה לערוך",
     beat: "לפי הקצב",
     transcribe: "תמלול",
     extract_audio: "חילוץ שמע",
@@ -139,7 +221,7 @@ const heIL: Resources = {
     "decode_heading": "פענוח תצוגה במנוע הרגיל",
     "encode_heading": "קידוד ייצוא ב-FFmpeg",
     "decode_scope": "בדיקת התצוגה מכסה H.264, HEVC ו-VP9 ב-8 ביט. ב-Linux הפריימים מועתקים דרך זיכרון המערכת. פענוח בייצוא משתמש כרגע בתוכנה.",
-    "memory_scope": "זיכרון ההתקן כולל את כל התוכנות. הוא נמדד בנפרד מהשימוש של WeftCut.",
+    "memory_scope": "זיכרון ההתקן כולל את כל התוכנות. הוא נמדד בנפרד מהשימוש של Blink Editor.",
     "sampled_at": "נבדק לאחרונה: {{time}}",
     "stale": "מוצגת קריאת החומרה האחרונה; מידע עדכני אינו זמין.",
     "probe_details": "פרטים טכניים",
@@ -365,9 +447,9 @@ const heIL: Resources = {
     conversion_note:"נשמר רק הטווח שנבחר; מחוצה לו התוצאה נשארת קבועה. עקומות לעריכה משתמשות במעט מפתחות ושומרות צירים קבועים סטטיים. אפייה לפריימים שומרת מפתחות במרווחים קבועים ומוסיפה כשצריך. השגיאה נמדדת בפריימים, ברבעי פריים ובגבולות מפתחות, ואינה מובטחת ברציפות. קפיצות מיקום מיידיות נדחות.",
   },
   app: {
-    title: "WeftCut",
+    title: "Blink Editor",
     core_error: "שגיאת ליבה: {{error}}",
-    window_title: "WeftCut — {{name}}",
+    window_title: "Blink Editor — {{name}}",
   },
   splash: {
     starting: "מתחיל בדיקות מערכת…",
@@ -477,14 +559,14 @@ const heIL: Resources = {
     recent_open_failed: "לא ניתן לפתוח את הפרויקט: {{detail}}",
     recents_load_failed: "לא ניתן לטעון את רשימת הפרויקטים האחרונים: {{detail}}",
     not_project_folder:
-      "זה לא פרויקט WeftCut: בתיקייה אין project.wcpr. בחרו אחר, או צרו פרויקט חדש.",
+      "זה לא פרויקט Blink Editor: בתיקייה אין project.wcpr. בחרו אחר, או צרו פרויקט חדש.",
     project_folder_missing:
       "תיקיית הפרויקט כבר לא קיימת — ייתכן שהועברה, שונה שמה או נמחקה. היא הוסרה מרשימת האחרונים.",
     // States the mismatch and stops. "Update WeftCut" is a guess that happens to
     // be wrong for the file this fires on most often — a project left behind by
     // a different build of this same repo.
     project_schema_too_new:
-      "הפרויקט נכתב בגרסה אחרת של WeftCut (פורמט v{{found}}); הגרסה הזו קוראת v{{supported}}.",
+      "הפרויקט נכתב בגרסה אחרת של Blink Editor (פורמט v{{found}}); הגרסה הזו קוראת v{{supported}}.",
     project_schema_unreadable:
       "קובץ הפרויקט לא מציין גרסת פורמט מוכרת, ולכן אי אפשר לפתוח אותו.",
     project_file_unreadable:
@@ -542,7 +624,7 @@ const heIL: Resources = {
       "כבר יש שם תיקייה בשם הזה. בחרו שם אחר או מיקום אחר.",
     invalid_preset: "גודל הקנבס או קצב הפריימים לא תקין — בחרו אחר.",
     in_install_folder:
-      "המיקום נמצא בתוך תיקיית ההתקנה של WeftCut ‏({{folder}}), שנמחקת בכל עדכון והסרה. בחרו מיקום מחוץ לה.",
+      "המיקום נמצא בתוך תיקיית ההתקנה של Blink Editor ‏({{folder}}), שנמחקת בכל עדכון והסרה. בחרו מיקום מחוץ לה.",
     create_failed: "לא ניתן ליצור את הפרויקט: {{detail}}",
     collects_hint: "מדיה, מוטיבים וגופנים שבשימוש מועתקים לתיקייה הזו, כך שהפרויקט נפתח בכל מקום שתעבירו אותו.",
   },
@@ -585,7 +667,7 @@ const heIL: Resources = {
     current: "הגרסה עדכנית.",
     downloading: "מוריד {{version}}… {{percent}}%",
     error: "לא ניתן לבדוק או להוריד את העדכון. נסו שוב, או הורידו מדף הגרסאות.",
-    error_location: "WeftCut לא יכולה להתעדכן במיקום הנוכחי. העבירו לתיקיית Applications ופתחו משם, או הורידו {{version}} מדף הגרסאות.",
+    error_location: "Blink Editor לא יכולה להתעדכן במיקום הנוכחי. העבירו לתיקיית Applications ופתחו משם, או הורידו {{version}} מדף הגרסאות.",
     releases: "צפייה בגרסאות",
     skip: "דילוג על הגרסה הזו",
     indicator_available: "{{version}} זמינה",
@@ -594,10 +676,10 @@ const heIL: Resources = {
   },
   diagnostics: {
     title: "דיווח על תקלה",
-    unclean_exit_title: "WeftCut לא נסגרה כרגיל בפעם הקודמת",
-    unclean_exit_body: "WeftCut זיהתה שההפעלה הקודמת לא נסגרה כרגיל. אם לא סגרתם בעצמכם, דווחו על כך.",
-    process_failure_title: "תהליך של WeftCut קרס בפעם הקודמת",
-    process_failure_body: "WeftCut זיהתה שתהליך קרס או נכשל בהפעלה הקודמת. דיווח עוזר לתקן.",
+    unclean_exit_title: "Blink Editor לא נסגרה כרגיל בפעם הקודמת",
+    unclean_exit_body: "Blink Editor זיהתה שההפעלה הקודמת לא נסגרה כרגיל. אם לא סגרתם בעצמכם, דווחו על כך.",
+    process_failure_title: "תהליך של Blink Editor קרס בפעם הקודמת",
+    process_failure_body: "Blink Editor זיהתה שתהליך קרס או נכשל בהפעלה הקודמת. דיווח עוזר לתקן.",
     description: "ייצאו קובץ ZIP לאבחון, בדקו את תוכנו וצרפו לדיווח ב-GitHub. פתיחת GitHub מכינה טיוטה; אתם מחליטים מתי לשלוח.",
     privacy: "כולל גרסאות תוכנה ומערכת, מידע על מעבד / זיכרון / GPU, דגימות משאבים אחרונות ויומנים מצונזרים. לא כולל קובצי פרויקט או מדיה. טקסט שגיאה עדיין עשוי לכלול מידע פרטי. דיווחים ב-GitHub הם ציבוריים; שום דבר לא עולה אוטומטית.",
     export: "ייצוא חבילת אבחון…",
@@ -613,8 +695,8 @@ const heIL: Resources = {
     check_updates: "בדיקת עדכונים…",
     report_issue: "דיווח על תקלה…",
     whats_new: "מה חדש…",
-    release_notes_title: "מה חדש ב-WeftCut {{version}}",
-    release_notes_history: "מה חדש ב-WeftCut",
+    release_notes_title: "מה חדש ב-Blink Editor {{version}}",
+    release_notes_history: "מה חדש ב-Blink Editor",
     release_notes_latest: "האחרונה",
     release_notes_advice: "כדאי לדעת",
     release_notes_versions_included: "{{count}} גרסאות כלולות",
@@ -622,12 +704,12 @@ const heIL: Resources = {
     release_notes_close: "הבנתי",
     release_notes_full: "הערות הגרסה המלאות",
     release_notes_language: "ההערות האלה באנגלית.",
-    about: "אודות WeftCut",
+    about: "אודות Blink Editor",
     version: "גרסה {{version}}",
     author_name: "UncleChair",
     author_role: "בימוי וקוד:",
     author_github: "GitHub",
-    license_mit: "רישיון: WeftCut ברישיון <mit>MIT</mit>.",
+    license_mit: "Blink Editor בנוי על WeftCut, ברישיון <mit>MIT</mit>.",
     third_party:
       "לרכיבי צד שלישי רישיונות משלהם: <notices>THIRD-PARTY-NOTICES.md</notices>.",
     copy_version: "העתקת פרטי הגרסה",
@@ -832,6 +914,7 @@ const heIL: Resources = {
       anchor_entry: "{{path}} · {{time}}",
     },
     panels: {
+      chat: "צ'אט עם Claude",
       text: "טקסט",
       media: "מדיה",
       transitions: "מעברים",
@@ -1295,7 +1378,7 @@ const heIL: Resources = {
     missing: "חסר",
     missing_hint: "קובץ המקור לא נמצא: {{path}}",
     changed: "השתנה",
-    changed_hint: "{{path}} שונה מחוץ ל-WeftCut וכבר לא מכיל את המדיה הזו. ייבאו שוב את הקובץ המקורי כדי לשחזר.",
+    changed_hint: "{{path}} שונה מחוץ ל-Blink Editor וכבר לא מכיל את המדיה הזו. ייבאו שוב את הקובץ המקורי כדי לשחזר.",
     proxy_pending: "מכין…",
     proxy_pending_hint: "מכין תצוגה מקדימה…",
     optimizing: "מייעל ברקע",
@@ -1711,6 +1794,7 @@ const heIL: Resources = {
     "apply_transcripts": "הוספת כתוביות מתמלול",
     "correct_caption_text": "תיקון טקסט כתוביות",
     "restyle_captions": "עיצוב מחדש של כתוביות",
+    "set_caption_look": "קביעת סגנון כתוביות",
     "restyle_to_taste": "עיצוב לפי סגנון הפרויקט",
     "list_export_presets": "רשימת תבניות ייצוא",
     "create_export_preset": "יצירת תבנית ייצוא",
@@ -2249,7 +2333,7 @@ const heIL: Resources = {
     reveal_mac: "הצגה ב-Finder",
     reveal_linux: "הצגה בתיקייה",
     reveal_hint: "פתיחת התיקייה שמכילה את הקובץ.",
-    render_play_title: "WeftCut — רינדור וניגון",
+    render_play_title: "Blink Editor — רינדור וניגון",
     notify_done_title: "הייצוא הסתיים",
     notify_done_body: "נשמר אל {{path}}",
     notify_failed_title: "הייצוא נכשל",
@@ -2435,7 +2519,7 @@ const heIL: Resources = {
     keyring_unavailable: {
       title: "אי אפשר לשמור מפתחות API",
       action: "פתיחת הגדרות מפתחות",
-      body: "אין מאגר מפתחות במערכת, ולכן אי אפשר לשמור או לקרוא מפתחות API. אפשרו ל-WeftCut גישה אליו, או ב-Linux התקינו אחד, והפעילו מחדש.",
+      body: "אין מאגר מפתחות במערכת, ולכן אי אפשר לשמור או לקרוא מפתחות API. אפשרו ל-Blink Editor גישה אליו, או ב-Linux התקינו אחד, והפעילו מחדש.",
     },
     native_decode_unavailable: {
       title: "מנוע הפענוח המקומי לא זמין",
@@ -2445,12 +2529,12 @@ const heIL: Resources = {
     agent_skill_unavailable: {
       title: "ה-Skill של הסוכן חסר",
       action: "פתיחת הגדרות סוכן",
-      body: "ה-Skill שמלמד סוכן מחובר להפעיל את WeftCut לא הותקן. התקינו מחדש את התוכנה.",
+      body: "ה-Skill שמלמד סוכן מחובר להפעיל את Blink Editor לא הותקן. התקינו מחדש את התוכנה.",
     },
     agent_skill_stale: {
       title: "ה-Skill של הסוכן לא מעודכן",
       action: "פתיחת הגדרות סוכן",
-      body: "WeftCut לא הצליחה לרענן את ה-Skill, ולכן ההעתק המוצע הוא מגרסה קודמת. סוכן שמשתמש בו עלול לקרוא לכלים שכבר לא קיימים.",
+      body: "Blink Editor לא הצליחה לרענן את ה-Skill, ולכן ההעתק המוצע הוא מגרסה קודמת. סוכן שמשתמש בו עלול לקרוא לכלים שכבר לא קיימים.",
     },
     motif_drafts_left: {
       title: "{{count}} טיוטות מוטיב לא מוצגות",
@@ -2472,7 +2556,7 @@ const heIL: Resources = {
   },
   connect: {
     blurb:
-      "חברו סוכן חיצוני לשרת ה-MCP המקומי של WeftCut כדי שיקרא ויערוך את הפרויקט ישירות.",
+      "חברו סוכן חיצוני לשרת ה-MCP המקומי של Blink Editor כדי שיקרא ויערוך את הפרויקט ישירות.",
     starting: "שרת MCP מתחיל…",
     copy: "העתקת הגדרה",
     copied: "הועתק!",
@@ -2480,9 +2564,9 @@ const heIL: Resources = {
     prompt_copied: "ההנחיה הועתקה!",
     prompt_heading: "תנו לסוכן להגדיר את עצמו",
     prompt_blurb:
-      "לסוכנים שתומכים ב-MCP: הדביקו את ההנחיה בצ׳אט, והסוכן יגדיר את החיבור ויעתיק את ה-Skill. הדביקו שוב אחרי כל שדרוג של WeftCut.",
+      "לסוכנים שתומכים ב-MCP: הדביקו את ההנחיה בצ׳אט, והסוכן יגדיר את החיבור ויעתיק את ה-Skill. הדביקו שוב אחרי כל שדרוג של Blink Editor.",
     manual_heading: "הוכיחו שאתם אנושיים",
-    skill_path_heading: "העתק ה-Skill של WeftCut",
+    skill_path_heading: "העתק ה-Skill של Blink Editor",
     skill_copy_note:
       "סוכנים קוראים העתק משלהם של התיקייה הזו, שלא מתעדכן לבד: החליפו אותו אחרי כל שדרוג.",
     skill_path_unavailable:
@@ -2497,7 +2581,7 @@ const heIL: Resources = {
       bundle_missing:
         "לא נשלח Skill עם ההתקנה הזו. התקינו מחדש.",
       incomplete:
-        "ה-Skill שנשלח עם WeftCut לא שלם. התקינו מחדש.",
+        "ה-Skill שנשלח עם Blink Editor לא שלם. התקינו מחדש.",
       copy_failed:
         "לא ניתן לכתוב את ה-Skill לתיקיית המשתמש. בדקו מקום והרשאות והפעילו מחדש.",
     },
@@ -2508,7 +2592,7 @@ const heIL: Resources = {
     // platform can — see main/openPath.ts).
     open_location: "פתיחת מיקום הקובץ",
     agent_prompt: [
-      "Configure the WeftCut MCP server for me. Make the configuration change directly; do not just describe the steps.",
+      "Configure the Blink Editor MCP server for me. Make the configuration change directly; do not just describe the steps.",
       "",
       "Connection details:",
       "- Server name: weftcut",
@@ -2525,7 +2609,7 @@ const heIL: Resources = {
       "- Report which file you changed and whether the configuration is valid.",
     ].join("\n"),
     agent_prompt_stdio: [
-      "Configure the WeftCut MCP server for me. Make the configuration change directly; do not just describe the steps.",
+      "Configure the Blink Editor MCP server for me. Make the configuration change directly; do not just describe the steps.",
       "",
       "Connection details:",
       "- Server name: weftcut",
@@ -2545,11 +2629,11 @@ const heIL: Resources = {
     // applies. It stands on its own so the message still reads when there is no
     // staged Skill folder to hand over and this half is left out.
     agent_prompt_skill: [
-      "Then install the WeftCut Skill — the usage guidance that ships with the app.",
+      "Then install the Blink Editor Skill — the usage guidance that ships with the app.",
       "",
       '- Copy the folder "{{folder}}" into your own skills directory, keeping the folder name weftcut. For Claude Code that is ~/.claude/skills/weftcut.',
-      "- Delete any copy already there first; it belongs to another version of WeftCut.",
-      "- Read the Skill once it is in place, and follow it whenever you work on a WeftCut project.",
+      "- Delete any copy already there first; it belongs to another version of Blink Editor.",
+      "- Read the Skill once it is in place, and follow it whenever you work on a Blink Editor project.",
       "- Report where you installed it.",
     ].join("\n"),
     reveal: "הצגת אסימון",
@@ -2580,7 +2664,7 @@ const heIL: Resources = {
     hint_facts:
       "פרטי חיבור — ראו בתיעוד הלקוח איך למלא כל ערך.",
     claude_extension_hint:
-      "פתחו את הקובץ ב-Claude Desktop והתקינו. WeftCut כותבת אותו למחשב הזה.",
+      "פתחו את הקובץ ב-Claude Desktop והתקינו. Blink Editor כותבת אותו למחשב הזה.",
     claude_extension_file: "תוסף Claude Desktop",
     open_in_claude: "פתיחה ב-Claude Desktop",
     claude_extension_pasted:
@@ -2588,7 +2672,7 @@ const heIL: Resources = {
     http_extension:
       "{{host}} מתחבר דרך התוסף שלמעלה, שמריץ את הקובץ.",
     dsh_plugin_hint:
-      "הוסיפו את התיקייה ב-DeepSeek Harness 0.2.2-rc.5 ומעלה: Plugins → Add plugin. WeftCut שומרת אותה מעודכנת. אחרי שהתוסף מופיע, הסירו רשומות weftcut ישנות מ-cordis.patch.yml.",
+      "הוסיפו את התיקייה ב-DeepSeek Harness 0.2.2-rc.5 ומעלה: Plugins → Add plugin. Blink Editor שומרת אותה מעודכנת. אחרי שהתוסף מופיע, הסירו רשומות weftcut ישנות מ-cordis.patch.yml.",
     http_plugin:
       "{{host}} מתחבר דרך התוסף שלמעלה, שמריץ את הקובץ.",
   },
@@ -2620,7 +2704,7 @@ const heIL: Resources = {
       '4k-wide': "4K · מרווחת",
     },
     default_text_font: "גופן טקסט ברירת מחדל",
-    default_text_font_hint: "גופן ברירת המחדל לטקסט. התקינו גופנים במערכת ההפעלה והפעילו מחדש את WeftCut כדי לעדכן.",
+    default_text_font_hint: "גופן ברירת המחדל לטקסט. התקינו גופנים במערכת ההפעלה והפעילו מחדש את Blink Editor כדי לעדכן.",
     heading: "הגדרות",
     cat_general: "כללי",
     cat_project: "פרויקט",
@@ -2785,7 +2869,7 @@ const heIL: Resources = {
       "המנוע הקל לא תומך בפורמט, והמנוע הרגיל לא מותקן.",
     data_location_heading: "מיקום הנתונים",
     data_location_blurb:
-      "כאן WeftCut שומרת קבצים גדולים: מוטיבים, מטמונים ונכסים שהורדו.",
+      "כאן Blink Editor שומרת קבצים גדולים: מוטיבים, מטמונים ונכסים שהורדו.",
     data_location_current_label: "התיקייה הנוכחית",
     data_location_fallback:
       "חלופה — התיקייה שבחרתם לא זמינה, ולכן משתמשים בברירת המחדל.",
@@ -2799,13 +2883,13 @@ const heIL: Resources = {
     data_location_success_copy:
       "הנתונים הועתקו אל {{path}}. הפעילו מחדש כדי להשתמש במיקום החדש.",
     data_location_success_adopt:
-      "WeftCut תשתמש בתיקיית הנתונים הקיימת ב-{{path}}. הפעילו מחדש.",
+      "Blink Editor תשתמש בתיקיית הנתונים הקיימת ב-{{path}}. הפעילו מחדש.",
     data_location_restart: "הפעלה מחדש להחלה",
     data_location_error:
       "לא ניתן לשנות את תיקיית הנתונים: {{message}} הנתונים לא השתנו.",
     data_location_cleanup_title: "למחוק את ההעתק הישן?",
     data_location_cleanup_body:
-      "WeftCut פועלת מהמיקום החדש. ההעתק ב-{{path}} כבר לא בשימוש — מחקו לפינוי מקום, או שמרו כגיבוי.",
+      "Blink Editor פועלת מהמיקום החדש. ההעתק ב-{{path}} כבר לא בשימוש — מחקו לפינוי מקום, או שמרו כגיבוי.",
     data_location_cleanup_keep: "שמירה",
     data_location_cleanup_delete: "מחיקת ההעתק הישן",
     data_location_cleanup_deleting: "מוחק…",
@@ -3124,6 +3208,13 @@ const heIL: Resources = {
     text_anim_ScaleIn: "גדילה פנימה",
     text_anim_BlurIn: "מטושטש לחד",
     text_anim_WordReveal: "מילה אחר מילה",
+    text_anim_SlideLeft: "החלקה שמאלה",
+    text_anim_SlideRight: "החלקה ימינה",
+    text_anim_ZoomOut: "התרחקות",
+    text_anim_Bounce: "קפיצה",
+    text_anim_SpinIn: "כניסה בסיבוב",
+    text_anim_ScaleOut: "התכווצות",
+    text_anim_BlurOut: "טשטוש ביציאה",
     text_anim_FadeOut: "פייד החוצה",
     text_ease_default: "ברירת מחדל",
     text_ease_Linear: "קצב אחיד",
@@ -3482,8 +3573,8 @@ const heIL: Resources = {
   // Open project (startup/openProject.ts): one picker for a project file or a
   // pack, on the start screen and in the File menu.
   open_project: {
-    title: "פתיחת פרויקט WeftCut",
-    filter: "פרויקט או אריזה של WeftCut",
+    title: "פתיחת פרויקט Blink Editor",
+    filter: "פרויקט או אריזה של Blink Editor",
     legacy_filter: "פרויקט WeftCut 0.8 ‏({{file}})",
     failed_title: "לא ניתן לפתוח את הפרויקט",
     // A file opened from the desktop while the editor is busy.
@@ -3499,14 +3590,14 @@ const heIL: Resources = {
     cancel: "ביטול",
     pack: "אריזה…",
     save_title: "אריזת פרויקט",
-    filter: "אריזת WeftCut",
+    filter: "אריזת Blink Editor",
     bytes: "{{done}} מתוך {{total}}",
     done_title: "הפרויקט נארז",
     failed_title: "האריזה נכשלה",
     parent_title: "בחרו היכן לשים את \"{{folder}}\"",
     busy: "אריזה או פריסה כבר רצה.",
     no_project: "אין פרויקט פתוח.",
-    not_a_pack: "הקובץ אינו אריזת WeftCut: {{detail}}",
+    not_a_pack: "הקובץ אינו אריזת Blink Editor: {{detail}}",
     folder_not_empty: "בתיקייה כבר יש \"{{folder}}\" לא ריקה. בחרו תיקייה אחרת.",
     no_space: "אין מספיק מקום: הפרויקט צריך {{needed}}, בכונן {{available}}.",
     pack_failed: "לא ניתן לארוז את הפרויקט: {{detail}}",
@@ -3555,7 +3646,7 @@ const heIL: Resources = {
     changed: "המוטיבים השתנו. זה מה שבתיקייה עכשיו.",
     ask_agent: "לבקש מסוכן לבדוק קודם",
     ask_agent_copied: "הועתק. הדביקו לסוכן; הוא רק קורא את הקבצים ולא מריץ.",
-    agent_prompt: "Before I trust the WeftCut project “{{project}}”, check its Motifs for me. Read the resource project://session: motifs.untrusted lists them ({{ids}}). Read each one with the read_motif tool. Only read: do not run, preview, export or edit anything, and do not add, place or change any Motif. Then tell me what each Motif does, anything in its code that looks risky (network access, obfuscated or minified code, WebAssembly, Workers), and whether you recommend trusting the project.",
+    agent_prompt: "Before I trust the Blink Editor project “{{project}}”, check its Motifs for me. Read the resource project://session: motifs.untrusted lists them ({{ids}}). Read each one with the read_motif tool. Only read: do not run, preview, export or edit anything, and do not add, place or change any Motif. Then tell me what each Motif does, anything in its code that looks risky (network access, obfuscated or minified code, WebAssembly, Workers), and whether you recommend trusting the project.",
     panel_untrusted_one: "{{count}} ללא אמון",
     panel_untrusted_other: "{{count}} ללא אמון",
     panel_action: "לתת אמון בפרויקט הזה…",
@@ -3646,7 +3737,7 @@ const heIL: Resources = {
     announce: "השמירה נכשלה: {{reason}}",
     last_saved: "נשמר לאחרונה ב-{{time}}",
     never_saved: "לא נשמר מאז פתיחת הפרויקט",
-    card_body: "עריכות אחרונות עוד לא בדיסק. WeftCut ממשיכה לנסות לשמור.",
+    card_body: "עריכות אחרונות עוד לא בדיסק. Blink Editor ממשיכה לנסות לשמור.",
     folder: "תיקיית הפרויקט: {{dir}}",
     retry: "ניסיון נוסף עכשיו",
     retrying: "שומר…",
@@ -3656,7 +3747,7 @@ const heIL: Resources = {
     open_folder_failed: "לא ניתן לפתוח את התיקייה: {{detail}}",
     reason: {
       disk_full: "הדיסק מלא.",
-      no_permission: "ל-WeftCut אין הרשה לכתוב לתיקיית הפרויקט.",
+      no_permission: "ל-Blink Editor אין הרשה לכתוב לתיקיית הפרויקט.",
       in_use: "תוכנה אחרת משתמשת בקובץ הפרויקט.",
       folder_missing: "תיקיית הפרויקט חסרה.",
       read_only: "תיקיית הפרויקט בכונן לקריאה בלבד.",
@@ -3700,7 +3791,7 @@ const heIL: Resources = {
     save_recovered: "הפרויקט נשמר שוב",
     // A trusted project's Motifs whose files changed while the app was closed
     // (main/state/ts-actor-host.ts). `ids` arrives joined by main.
-    motifs_changed_while_closed: "מוטיבים השתנו בזמן ש-WeftCut הייתה סגורה: {{ids}}. הפרויקט מהימן, ולכן הם רצים.",
+    motifs_changed_while_closed: "מוטיבים השתנו בזמן ש-Blink Editor הייתה סגורה: {{ids}}. הפרויקט מהימן, ולכן הם רצים.",
     level_filter: "סינון לפי חומרה",
     level_all: "הכול",
     level_info: "מידע ומעלה",
@@ -4156,14 +4247,14 @@ const heIL: Resources = {
     countdown_off: "כבוי",
     countdown_seconds: "{{seconds}} שנ׳",
     countdown_hint: "סופר לאחור לפני ההקלטה. Esc או ביטול בזמן הספירה לא מקליטים כלום.",
-    minimize: "מזעור WeftCut כשמתחילה הקלטת מסך",
+    minimize: "מזעור Blink Editor כשמתחילה הקלטת מסך",
     minimize_hint: "עצירה בקיצור מחזירה את החלון.",
     float_control: "כפתור עצירה צף בזמן ההקלטה",
     float_control_hint: "נשאר מעל תוכנות אחרות ומחוץ להקלטה.",
     stop_shortcut_note: "קיצור העצירה להקלטה הבאה: {{keys}}. שינוי במקלדת.",
-    stop_unavailable: "השתמשו בכפתור העצירה ב-WeftCut. לא אושר קיצור מערכת.",
+    stop_unavailable: "השתמשו בכפתור העצירה ב-Blink Editor. לא אושר קיצור מערכת.",
     failure_permission:
-      "הקלטת מסך חסומה. אשרו ל-WeftCut בהגדרות הפרטיות והפעילו מחדש.",
+      "הקלטת מסך חסומה. אשרו ל-Blink Editor בהגדרות הפרטיות והפעילו מחדש.",
     failure_capture: "לא ניתן לקרוא את המסכים והחלונות.",
   },
   voiceover: {

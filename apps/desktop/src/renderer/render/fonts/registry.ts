@@ -15,11 +15,21 @@ import notoCjkUrl from "../../../../assets/fonts/NotoSansSC-VF.ttf?url";
 import liberationUrl from "../../../../assets/fonts/LiberationSans-Regular.woff2?url";
 
 import type { FaceRef } from "../../../shared/fonts/types";
-import { syncFaces } from "./loadFontsIntoFaceSet";
+import { BUNDLED_FONT_CATALOG } from "../../../shared/bundledFontCatalog";
+import { bundledFaceKey, syncFaces } from "./loadFontsIntoFaceSet";
+
+/// The open-license families picked for titles and captions, one file per
+/// script and weight (shared/bundledFontCatalog.ts).
+const FILE_URLS = import.meta.glob<string>("../../../../assets/fonts/bundled/*/*.woff2", { eager: true, query: "?url", import: "default" });
 
 const FONT_URLS: Record<string, string> = {
   "Liberation Sans": liberationUrl,
   "Noto Sans SC": notoCjkUrl,
+  ...Object.fromEntries(
+    BUNDLED_FONT_CATALOG.flatMap(({ family, faces }) =>
+      faces.map((face) => [bundledFaceKey(family, face.weight, face.unicodeRange), FILE_URLS[`../../../../assets/fonts/bundled/${face.file}`]!]),
+    ),
+  ),
 };
 
 /// Memoized fetch cache. Bundled fonts are immutable build assets, so each

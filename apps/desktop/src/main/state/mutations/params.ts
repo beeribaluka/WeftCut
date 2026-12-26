@@ -32,7 +32,7 @@ import { graphicRoleProblem } from '../../../shared/graphicRole'
  *  `null` is a value distinct from absent — see the `case 'Text'` merge — and
  *  `graphic_role` (Text, ImageOverlay, Motif) is another: null clears the tag. */
 export type LayerParamsPatch =
-  | { kind: 'Text'; content?: string; font_family?: string; font_size_px?: number; font_weight?: number; italic?: boolean; shadow?: Shadow | null; color?: Rgba; x?: number; y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; align?: TextAlign; valign?: VAlign; box_w?: number | null; box_h?: number | null; line_height?: number; letter_spacing?: number; outline_width?: number; outline_color?: Rgba; graphic_role?: string | null; intro?: TextAnimPreset | null; outro?: TextAnimPreset | null; intro_us?: number | null; outro_us?: number | null; intro_easing?: TextEasing | null; outro_easing?: TextEasing | null; highlight_color?: Rgba | null; highlight_bg?: Rgba | null; background?: Rgba | null; words_per_line?: number | null }
+  | { kind: 'Text'; content?: string; font_family?: string; font_size_px?: number; font_weight?: number; italic?: boolean; shadow?: Shadow | null; color?: Rgba; x?: number; y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; align?: TextAlign; valign?: VAlign; box_w?: number | null; box_h?: number | null; line_height?: number; letter_spacing?: number; outline_width?: number; outline_color?: Rgba; graphic_role?: string | null; intro?: TextAnimPreset | null; outro?: TextAnimPreset | null; intro_us?: number | null; outro_us?: number | null; intro_easing?: TextEasing | null; outro_easing?: TextEasing | null; highlight_color?: Rgba | null; highlight_bg?: Rgba | null; background?: Rgba | null; words_per_line?: number | null; highlight_scale?: number | null }
   | { kind: 'VideoClip'; media_id?: Uuid; crop?: CropRect | null; src_in_us?: number; src_out_us?: number; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; flip_h?: boolean; flip_v?: boolean; fade_in_us?: number; fade_out_us?: number }
   | { kind: 'ImageOverlay'; media_id?: Uuid; crop?: CropRect | null; flip_h?: boolean; flip_v?: boolean; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; fade_in_us?: number; fade_out_us?: number; graphic_role?: string | null }
   | { kind: 'Motif'; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; src_in_us?: number; motif_id?: string; props?: Record<string, unknown>; graphic_role?: string | null }
@@ -844,7 +844,7 @@ export const WORDS_PER_LINE_MAX = 20
 
 /** The word highlighting, background and words-per-line fields of a patch;
  *  null turns one off. */
-export function applyCaptionLook(t: TextParams, patch: { highlight_color?: Rgba | null; highlight_bg?: Rgba | null; background?: Rgba | null; words_per_line?: number | null }): void {
+export function applyCaptionLook(t: TextParams, patch: { highlight_color?: Rgba | null; highlight_bg?: Rgba | null; background?: Rgba | null; words_per_line?: number | null; highlight_scale?: number | null }): void {
   for (const key of ['highlight_color', 'highlight_bg', 'background'] as const) {
     const v = patch[key]
     if (v === null) delete t[key]
@@ -852,4 +852,7 @@ export function applyCaptionLook(t: TextParams, patch: { highlight_color?: Rgba 
   }
   if (patch.words_per_line === null) delete t.words_per_line
   else if (patch.words_per_line !== undefined) t.words_per_line = patch.words_per_line
+  // 1 is the word's own size, so it is stored as off.
+  if (patch.highlight_scale === null || patch.highlight_scale === 1) delete t.highlight_scale
+  else if (patch.highlight_scale !== undefined) t.highlight_scale = Math.min(2, Math.max(1, patch.highlight_scale))
 }

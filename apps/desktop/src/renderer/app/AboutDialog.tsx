@@ -57,8 +57,8 @@ export function AboutDialog({ versions, onClose }: AboutDialogProps) {
 
   const copyVersionInfo = () => {
     const info = versions
-      ? `WeftCut ${versions.app} | Electron ${versions.electron} | Chrome ${versions.chrome} | ${versions.platform} ${versions.arch}`
-      : "WeftCut";
+      ? `Blink Editor ${versions.app} | Electron ${versions.electron} | Chrome ${versions.chrome} | ${versions.platform} ${versions.arch}`
+      : "Blink Editor";
     void navigator.clipboard
       .writeText(info)
       .then(() => setCopied(true))

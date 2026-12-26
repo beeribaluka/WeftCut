@@ -1,0 +1,179 @@
+// The chat conversation. It lives outside the panel so that hiding or moving
+// the panel loses nothing.
+
+import { create } from 'zustand'
+import type { ChatAvailability, ChatEvent, ChatFault, ChatModel } from '../../shared/chat'
+import { CHAT_MODELS } from '../../shared/chat'
+import { listen } from '../bridge/events'
+import { projectHistoryView, projectJumpTo, type HistoryStackView } from '../ipc'
+
+export interface ChatStep { id: string; name: string; ok: boolean | null }
+
+/** What the undo button under a reply would move between. */
+export interface ChatChange {
+  before: string
+  after: string
+  state: 'applied' | 'undone'
+  /** The project moved on since, so jumping would drop later work. */
+  stale: boolean
+}
+
+export interface ChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  steps: ChatStep[]
+  running: boolean
+  stopped: boolean
+  fault?: ChatFault
+  change?: ChatChange
+}
+
+interface ChatState {
+  projectId: string | null
+  messages: ChatMessage[]
+  running: string | null
+  model: ChatModel
+  availability: ChatAvailability | null
+  setModel(model: ChatModel): void
+  checkStatus(): Promise<void>
+  openProject(projectId: string | null): void
+  send(text: string): Promise<void>
+  stop(): void
+  newChat(): void
+  undo(messageId: string): Promise<void>
+  redo(messageId: string): Promise<void>
+}
+
+const MODEL_KEY = 'weftcut.chat.model'
+
+function storedModel(): ChatModel {
+  const value = globalThis.localStorage?.getItem(MODEL_KEY)
+  return CHAT_MODELS.includes(value as ChatModel) ? (value as ChatModel) : 'sonnet'
+}
+
+const currentOp = (view: HistoryStackView): string | null => view.ops[view.cursor - view.window_start]?.op_id ?? null
+
+async function readCurrentOp(): Promise<string | null> {
+  try {
+    return currentOp(await projectHistoryView())
+  } catch {
+    return null
+  }
+}
+
+/** Where each running turn started in the undo history. */
+const startedAt = new Map<string, string | null>()
+let listening: Promise<unknown> | null = null
+
+export const useChatStore = create<ChatState>((set, get) => {
+  const patch = (id: string, change: (message: ChatMessage) => ChatMessage) =>
+    set((state) => ({ messages: state.messages.map((m) => (m.id === id ? change(m) : m)) }))
+
+  const finish = async (turn: string, stopped: boolean, fault: ChatFault | undefined) => {
+    set((state) => (state.running === turn ? { running: null } : {}))
+    patch(turn, (m) => ({
+      ...m,
+      running: false,
+      stopped,
+      steps: m.steps.map((step) => (step.ok === null ? { ...step, ok: false } : step)),
+      ...(fault ? { fault } : {}),
+    }))
+    if (fault && (fault.kind === 'missing' || fault.kind === 'signed_out' || fault.kind === 'api_billing')) {
+      set({ availability: { state: fault.kind } })
+    }
+    const before = startedAt.get(turn)
+    startedAt.delete(turn)
+    const after = await readCurrentOp()
+    if (before && after && before !== after) {
+      patch(turn, (m) => ({ ...m, change: { before, after, state: 'applied', stale: false } }))
+    }
+  }
+
+  const receive = (event: ChatEvent) => {
+    if (event.type === 'done') return void finish(event.turn, event.stopped, event.fault)
+    patch(event.turn, (m) => {
+      if (event.type === 'text') return { ...m, text: m.text + event.delta }
+      if (event.type === 'break') return { ...m, text: m.text && !m.text.endsWith('\n\n') ? `${m.text}\n\n` : m.text }
+      if (event.type === 'tool') return { ...m, steps: [...m.steps, { id: event.id, name: event.name, ok: null }] }
+      return { ...m, steps: m.steps.map((step) => (step.id === event.id ? { ...step, ok: event.ok } : step)) }
+    })
+  }
+
+  /** Moves history from one end of a reply's change to the other. */
+  const jump = async (messageId: string, from: 'before' | 'after', to: 'before' | 'after', state: ChatChange['state']) => {
+    const change = get().messages.find((m) => m.id === messageId)?.change
+    if (!change || get().running) return
+    const view = await projectHistoryView()
+    const target = view.ops.findIndex((op) => op.op_id === change[to])
+    if (currentOp(view) !== change[from] || target < 0) {
+      patch(messageId, (m) => ({ ...m, change: { ...change, stale: true } }))
+      return
+    }
+    await projectJumpTo(view.window_start + target)
+    patch(messageId, (m) => ({ ...m, change: { ...change, state, stale: false } }))
+  }
+
+  return {
+    projectId: null,
+    messages: [],
+    running: null,
+    model: storedModel(),
+    availability: null,
+
+    setModel(model) {
+      globalThis.localStorage?.setItem(MODEL_KEY, model)
+      set({ model })
+    },
+
+    async checkStatus() {
+      try {
+        set({ availability: await window.api.chat.status() })
+      } catch (error) {
+        set({ availability: { state: 'error', detail: String(error) } })
+      }
+    },
+
+    openProject(projectId) {
+      if (projectId === get().projectId) return
+      if (get().running) void window.api.chat.stop()
+      set({ projectId, messages: [], running: null })
+    },
+
+    async send(text) {
+      const { running, projectId, model } = get()
+      const body = text.trim()
+      if (running || !projectId || !body) return
+      listening ??= listen<ChatEvent>('chat:event', (event) => receive(event.payload))
+      await listening
+      const turn = crypto.randomUUID()
+      const blank = { steps: [], running: false, stopped: false }
+      set((state) => ({
+        running: turn,
+        messages: [
+          ...state.messages,
+          { ...blank, id: `${turn}:user`, role: 'user', text: body },
+          { ...blank, id: turn, role: 'assistant', text: '', running: true },
+        ],
+      }))
+      startedAt.set(turn, await readCurrentOp())
+      try {
+        await window.api.chat.send({ turn, text: body, model, projectId })
+      } catch (error) {
+        await finish(turn, false, { kind: 'failed', detail: String(error) })
+      }
+    },
+
+    stop() {
+      void window.api.chat.stop()
+    },
+
+    newChat() {
+      void window.api.chat.reset()
+      set({ messages: [], running: null })
+    },
+
+    undo: (messageId) => jump(messageId, 'after', 'before', 'undone'),
+    redo: (messageId) => jump(messageId, 'before', 'after', 'applied'),
+  }
+})

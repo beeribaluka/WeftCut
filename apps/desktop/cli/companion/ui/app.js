@@ -26,11 +26,6 @@ const ICONS = {
   pip: 'M2 3.5h12v9H2zM8.5 8h4v3h-4z',
 }
 
-/** The W of the app icon, and the line the startup screen's pulse runs along
- *  inside it (renderer/startup/StartupScreen.tsx, LogoPulsePaths.tsx). */
-const W_CLIP = 'M200.117 167.417L151.477 239.378C149.409 242.438 144.851 242.276 143.004 239.078L95.331 156.5C92.6515 151.859 87.6995 149 82.3404 149H10.0005C4.47764 149 0.000488281 153.477 0.000488281 159V183C0.000488281 188.523 4.47764 193 10.0005 193H57.3059C62.6835 193 67.6496 195.879 70.3222 200.545L124.679 295.455C127.352 300.121 132.318 303 137.696 303H154.024C159.011 303 163.672 300.522 166.461 296.387L220.001 217L273.541 296.387C276.329 300.522 280.99 303 285.977 303H302.306C307.683 303 312.649 300.121 315.322 295.455L369.679 200.545C372.352 195.879 377.318 193 382.696 193H430C435.523 193 440 188.523 440 183V159C440 153.477 435.523 149 430 149L357.661 149C352.302 149 347.35 151.859 344.671 156.5L296.997 239.078C295.151 242.276 290.593 242.438 288.525 239.378L239.885 167.417C230.368 153.337 209.634 153.337 200.117 167.417Z'
-const W_PULSE = 'M8 171H76L148 271L220 192L292 271L364 171H432'
-
 /** A ruler tick this close to the right edge keeps its mark and drops its
  *  label, which would run past the lane. */
 const TICK_LABEL_MAX = 0.88
@@ -89,22 +84,14 @@ export function mountCompanion(root, transport, env = {}) {
     return b
   }
 
-  /** The app icon with the pulse laid over its W; CSS decides when it runs. */
-  function mark(className, clipId) {
+  /** The app icon. */
+  function mark(className) {
     const wrap = el('span', `cw-mark ${className}`)
     wrap.setAttribute('aria-hidden', 'true')
     const img = el('img', 'cw-mark-img')
     img.src = '/companion/ui/icon.svg'
     img.alt = ''
-    const pulse = svg('svg', { viewBox: '0 0 440 440', class: 'cw-mark-pulse', fill: 'none' })
-    const clip = svg('clipPath', { id: clipId })
-    clip.append(svg('path', { d: W_CLIP }))
-    const defs = svg('defs')
-    defs.append(clip)
-    const g = svg('g', { 'clip-path': `url(#${clipId})` })
-    for (const cls of ['cw-pulse-glow', 'cw-pulse-core']) g.append(svg('path', { d: W_PULSE, pathLength: '100', class: cls }))
-    pulse.append(defs, g)
-    wrap.append(img, pulse)
+    wrap.append(img)
     return wrap
   }
 
@@ -115,7 +102,7 @@ export function mountCompanion(root, transport, env = {}) {
   const linkDot = el('span', 'cw-link-dot')
   const focus = iconButton('open', 'cw-focus')
   const header = el('header', 'cw-header')
-  header.append(mark('cw-header-mark', 'cw-header-w'), titles, linkDot, focus)
+  header.append(mark('cw-header-mark'), titles, linkDot, focus)
 
   const emptyTitle = el('h1', 'cw-empty-title')
   const emptyBody = el('p', 'cw-empty-body')
@@ -123,7 +110,7 @@ export function mountCompanion(root, transport, env = {}) {
   const emptyFocus = textButton('cw-empty-focus')
   const empty = el('section', 'cw-empty')
   empty.setAttribute('role', 'status')
-  empty.append(mark('cw-empty-mark', 'cw-empty-w'), emptyTitle, emptyBody, emptyWait, emptyFocus)
+  empty.append(mark('cw-empty-mark'), emptyTitle, emptyBody, emptyWait, emptyFocus)
 
   const pictureMount = el('div', 'cw-picture')
   const posterTitle = el('p', 'cw-poster-title')

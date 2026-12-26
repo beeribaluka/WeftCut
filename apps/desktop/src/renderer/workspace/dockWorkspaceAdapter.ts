@@ -341,6 +341,10 @@ export class DockWorkspaceAdapter implements DockWorkspaceController {
       position: { referencePanel: "preview", direction: "right" },
       initialWidth: detailsWidth,
     });
+    this.addPanel("chat", {
+      position: { referencePanel: "attribute", direction: "within" },
+      inactive: true,
+    });
     const timeline = this.addPanel("timeline", {
       position: { direction: "below" },
       initialHeight: height - editorHeight,

@@ -19,6 +19,7 @@ import { setColorOverride } from "../render/colorOverrides";
 import { AppColorField, hexToRgba, rgbaToHex } from "../components/AppColorField";
 import { AppNumberField } from "../components/AppNumberField";
 import { CaptionsStyleExtra } from "./CaptionsStyleExtra";
+import { CaptionLooks } from "./CaptionLooks";
 import { TextCorrectionDialog } from "../speech/TextCorrectionDialog";
 import { Button } from "../components/ui/button";
 import { AppIcon } from "../components/AppIcon";
@@ -212,6 +213,7 @@ export function CaptionPanel({ onMutated, selectedLayerId, onActivateCue }: Capt
   return (
     <section className="captions-panel" aria-label={t("captions.title")}>
       {projectId && correctionProject === projectId && <TextCorrectionDialog key={projectId} onClose={() => setCorrectionProject(null)} onMutated={onMutated} />}
+      <CaptionLooks hasCaptions={cues.length > 0} onMutated={onMutated} />
       {cues.length > 0 && (
         // Every control here restyles the whole corpus, never the selected cue.
         <div className="captions-toolbar" role="group" aria-label={t("captions.style_scope")} title={t("captions.style_scope")}>

@@ -1,4 +1,4 @@
-import type { Composition, Project, Rgba, TextAlign, TextParams, Track, Uuid } from '../model'
+import type { Composition, Project, Rgba, Shadow, TextAlign, TextAnimPreset, TextParams, Track, Uuid } from '../model'
 import { locateLayerIn, requireLayer, requireSameComposition, scopeComposition } from './helpers'
 import { applyDeleteLayer } from './delete'
 import { applyCaptionLook, WORDS_PER_LINE_MAX } from './params'
@@ -8,6 +8,8 @@ import { frameGrid, snapOnGrid } from '../snap'
 import { quantizeExtentPx, quantizeParam } from '../quantize'
 import { applyAddLayer, defaultTransform } from './add'
 import { DEFAULT_CAPTION_FONT_FAMILY } from '../../../shared/fonts'
+import { TEXT_INTROS, TEXT_OUTROS } from '../../../shared/textAnimation'
+import { CAPTION_STYLE_IDS, captionStyle, captionStyleLook } from '../../../shared/captionStyles'
 
 /** subtitles/mod.rs CueStyle — per-cue style hints (all optional; absent ⇒
  *  the default caption look applies). `align` is the ASS 9-grid (1..9). */
@@ -126,6 +128,9 @@ function alignFor(an: number): TextAlign {
  *  Text tool writes and a shadowless cue carries — one representation of "none",
  *  so the renderer's `o ? stroke : nothing` gate and the Panel's seed read agree. */
 export interface CaptionStylePatch {
+  /** A ready style (shared/captionStyles.ts), applied to each caption at its
+   *  own size; the other fields of the patch override it. */
+  style?: string | null
   font_family?: string | null
   font_size_px?: number | null
   color?: Rgba | null
@@ -136,8 +141,18 @@ export interface CaptionStylePatch {
   highlight_bg?: Rgba | null
   background?: Rgba | null
   words_per_line?: number | null
+  /** How much the spoken word grows, 1 to 2; null turns it off. */
+  highlight_scale?: number | null
   /** Vertical position, composition px. Captions on a path keep their place. */
   y?: number | null
+  font_weight?: number | null
+  /** Colours the outline there is after `outline_width` is applied. */
+  outline_color?: Rgba | null
+  /** null removes the shadow, absent leaves it. */
+  shadow?: Shadow | null
+  /** Entrance and exit presets; null removes one. */
+  intro?: TextAnimPreset | null
+  outro?: TextAnimPreset | null
 }
 
 /** add_caption_track — lay the cues onto Caption tracks (one Text layer per
@@ -210,7 +225,9 @@ function restyleTrackTextLayers(track: Track, patch: CaptionStylePatch): void {
 
 /** One caption's restyle. A positive outline_width keeps the existing outline
  *  color (or BLACK if none); zero removes the outline (see `CaptionStylePatch`). */
-function restyleTextLayer(tp: TextParams, patch: CaptionStylePatch): void {
+function restyleTextLayer(tp: TextParams, request: CaptionStylePatch): void {
+  const ready = request.style ? captionStyle(request.style) : undefined
+  const patch: CaptionStylePatch = ready ? { ...captionStyleLook(ready, request.font_size_px ?? tp.font.size_px), ...request } : request
   applyCaptionLook(tp, patch)
   if (patch.y !== undefined && patch.y !== null && tp.transform.position.mode === 'XY') tp.transform.position.y = { mode: 'Static', value: quantizeParam('y', patch.y) }
   if (patch.font_family !== undefined && patch.font_family !== null) tp.font.family = patch.font_family
@@ -224,6 +241,11 @@ function restyleTextLayer(tp: TextParams, patch: CaptionStylePatch): void {
       tp.outline = { color: existingColor, width: patch.outline_width }
     }
   }
+  if (patch.outline_color && tp.outline) tp.outline = { color: patch.outline_color, width: tp.outline.width }
+  if (patch.font_weight !== undefined && patch.font_weight !== null) tp.font.weight = patch.font_weight
+  if (patch.shadow !== undefined) tp.shadow = patch.shadow === null ? null : { ...patch.shadow }
+  if (patch.intro !== undefined) tp.intro = patch.intro
+  if (patch.outro !== undefined) tp.outro = patch.outro
 }
 
 /** restyle_captions — the Project-wide caption corpus restyle: patch EVERY
@@ -236,6 +258,12 @@ export function applyRestyleCaptions(p: Project, patch: CaptionStylePatch, layer
   const perLine = patch.words_per_line
   if (perLine !== undefined && perLine !== null && !(Number.isInteger(perLine) && perLine >= 1 && perLine <= WORDS_PER_LINE_MAX))
     throw new CommandFailure({ error: 'InvalidArgument', field: 'words_per_line', detail: `words_per_line must be a whole number in 1..${WORDS_PER_LINE_MAX}, or null` })
+  if (patch.style && !captionStyle(patch.style))
+    throw new CommandFailure({ error: 'InvalidArgument', field: 'style', detail: `style must be one of ${CAPTION_STYLE_IDS.join(', ')}` })
+  if (patch.intro && !(TEXT_INTROS as readonly string[]).includes(patch.intro))
+    throw new CommandFailure({ error: 'InvalidArgument', field: 'intro', detail: `intro must be one of ${TEXT_INTROS.join(', ')} or null` })
+  if (patch.outro && !(TEXT_OUTROS as readonly string[]).includes(patch.outro))
+    throw new CommandFailure({ error: 'InvalidArgument', field: 'outro', detail: `outro must be one of ${TEXT_OUTROS.join(', ')} or null` })
   if (layerIds === null) {
     let n = 0
     for (const track of captionTracks(p)) { restyleTrackTextLayers(track, patch); n += track.layers.filter((l) => l.params.kind === 'Text').length }

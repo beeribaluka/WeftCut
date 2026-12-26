@@ -16,7 +16,7 @@ export function refuseInstallFolder(window: BrowserWindow | null): boolean {
     buttons: zh ? ['重新选择', '取消'] : ['Choose another folder', 'Cancel'],
     defaultId: 0,
     cancelId: 1,
-    message: zh ? '不能把文件放在 WeftCut 的安装目录里' : "WeftCut's install folder can't hold your files",
+    message: zh ? '不能把文件放在 Blink Editor 的安装目录里' : "Blink Editor's install folder can't hold your files",
     detail: zh
       ? `每次更新和卸载都会删除其中的所有内容：\n${appInstallFolder}\n\n请选择安装目录以外的位置。`
       : `Every update and uninstall deletes everything in it:\n${appInstallFolder}\n\nChoose a folder outside it.`,

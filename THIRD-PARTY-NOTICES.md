@@ -81,6 +81,13 @@ The classic color theme draws the interface in Frank Ruhl Libre, copyright 2015
 The Frank Ruhl Libre Project Authors, under the SIL Open Font License 1.1. The
 files and the license text are in `apps/desktop/assets/fonts/frank-ruhl-libre/`.
 
+## Title and caption fonts
+
+The families under `apps/desktop/assets/fonts/bundled/` come from the
+`@fontsource` packages (6.0.0), unmodified. Each folder carries its own license
+file: SIL Open Font License 1.1, except Luckiest Guy and Permanent Marker,
+which are under the Apache License 2.0.
+
 ## npm and Rust dependencies
 
 Bundled JavaScript/TypeScript dependencies (npm) and statically linked Rust

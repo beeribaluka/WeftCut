@@ -46,7 +46,7 @@ export interface TextView {
    *  start and end (`shared/textAnimation.ts`). */
   intro: TextAnimPreset | null; outro: TextAnimPreset | null
   intro_us?: number; outro_us?: number; intro_easing?: TextEasing; outro_easing?: TextEasing
-  highlight_color?: Rgba; highlight_bg?: Rgba; background?: Rgba; words_per_line?: number
+  highlight_color?: Rgba; highlight_bg?: Rgba; background?: Rgba; words_per_line?: number; highlight_scale?: number
   /** When each written word is spoken, layer-local; only while highlighting. */
   word_times?: Array<{ word: number; start_us: number; end_us: number }>
 }
@@ -280,18 +280,19 @@ function motifMediaKeys(props: Record<string, unknown>, pool: Record<Uuid, Media
 }
 
 /** The highlighting and layout fields a Text layer has set. */
-function captionLook(params: TextParams): Partial<Pick<TextParams, 'highlight_color' | 'highlight_bg' | 'background' | 'words_per_line'>> {
+function captionLook(params: TextParams): Partial<Pick<TextParams, 'highlight_color' | 'highlight_bg' | 'background' | 'words_per_line' | 'highlight_scale'>> {
   const out: Partial<TextParams> = {}
   if (params.highlight_color) out.highlight_color = params.highlight_color
   if (params.highlight_bg) out.highlight_bg = params.highlight_bg
   if (params.background) out.background = params.background
   if (params.words_per_line) out.words_per_line = params.words_per_line
+  if (params.highlight_scale) out.highlight_scale = params.highlight_scale
   return out
 }
 
 /** A highlighting caption also carries when each of its words is spoken. */
 function withWordTimes(view: LayerParamsView, l: Layer): LayerParamsView {
-  if (view.kind !== 'Text' || !(view.highlight_color || view.highlight_bg)) return view
+  if (view.kind !== 'Text' || !(view.highlight_color || view.highlight_bg || view.highlight_scale)) return view
   const timing = readCaptionTiming(l.metadata[CAPTION_TIMING_KEY])
   const times = timing && captionWordTimes(timing, view.content)
   return times ? { ...view, word_times: times } : view

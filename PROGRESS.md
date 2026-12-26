@@ -93,6 +93,13 @@ off-list size.
 - Checked on Linux: `e2e/personal/` 9 of 9 pass, `npm run typecheck` pass, unit tests pass except the known container FFmpeg failure. Not tried on the laptop.
 - Missing compared with the mockup: stickers and filters tabs, AI generation, preview on hover, share button, media sub-menu. Dragging a clip between two adjacent clips does not reorder them.
 
+## Chat and caption looks (branch `chat-and-captions`)
+- "Claude chat" tab beside the details panel; the toolbar AI button opens it. Each message is a `claude -p` run of the user's own installed Claude Code, signed in with their subscription; API key variables are removed. The model gets the editor's MCP tools and the CLI's tool search only. Project switching and work sessions are blocked. Undo/redo per answer.
+- Captions panel: ready styles, fonts on separate Hebrew and English buttons, entrances, a transcribe button and a one-press download of the Hebrew model. 37 title families are bundled for Text layers (not for Motifs). New MCP tool `set_caption_look`. Workspace layout version 3 resets a saved layout once.
+- Checked on Linux: unit tests pass except the known container FFmpeg failure, `tsc`, lint, `e2e/personal/chat.spec.ts` (real CLI 2.1.358, scripted model) and `caption-looks.spec.ts` (preview and export frames compared by eye). Not checked: a signed-in Claude answering, Windows, the user's laptop.
+- The personal workflow also downloads the pinned Hebrew model and checks its SHA-256.
+- Shown name is now Blink Editor (installer, shortcuts, window, in-app, icon). Executable, `appId`, profile folder (`WeftCut`), file types, CLI and MCP server names are unchanged, so an install over the old one keeps settings and agent connections. The launch screens show the still icon; the old animated mark and its generator were removed. LICENSE and upstream copyright unchanged; About says it is built on WeftCut.
+
 ## Updates
 - `UPSTREAM_UPDATES_ENABLED = false` (`src/main/updates.ts`): the personal build never offers upstream releases (the constant lives in `src/shared/updates.ts`; its Settings switch is hidden).
 

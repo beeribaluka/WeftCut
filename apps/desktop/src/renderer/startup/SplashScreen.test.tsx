@@ -2,7 +2,6 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
-import iconSvg from "../public/icons/icon.svg?raw";
 import { SplashScreen } from "./SplashScreen";
 import type { StartupProgress } from "./initializeRenderer";
 import { SPLASH_EXIT_DURATION_MS, SPLASH_INTRO_DURATION_MS } from "../../shared/tuning";
@@ -29,72 +28,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/// A path's drawn geometry as one point per vertex and control point, absolute.
-/// `H`/`V` expand to the full point they reach, so `H457.661` and
-/// `L457.661 149` read the same: the icon and the mark serialize one W with
-/// different command letters as well as different rounding.
-function pathPoints(d: string): Array<[number, number]> {
-  const tokens = d.match(/[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?/g) ?? [];
-  const points: Array<[number, number]> = [];
-  let x = 0;
-  let y = 0;
-  let command = "";
-  let i = 0;
-  const num = () => Number(tokens[i++]);
-  while (i < tokens.length) {
-    if (/^[A-Za-z]$/.test(tokens[i]!)) command = tokens[i++]!;
-    if (!/^[MLHVCZ]$/.test(command)) {
-      throw new Error(`path command ${command} is not handled`);
-    }
-    if (command === "Z") continue;
-    if (command === "H") x = num();
-    else if (command === "V") y = num();
-    else if (command === "C") {
-      points.push([num(), num()], [num(), num()]);
-      x = num();
-      y = num();
-    } else {
-      x = num();
-      y = num();
-    }
-    points.push([x, y]);
-  }
-  return points;
-}
-
 describe("SplashScreen launch mark", () => {
-  it("clips the pulse to the icon's painted W, shifted into the mark frame", () => {
-    const iconDocument = new DOMParser().parseFromString(iconSvg, "image/svg+xml");
-    const iconW = iconDocument.querySelector('path[fill="#6696E6"]')?.getAttribute("d");
-    expect(iconW).toBeTruthy();
-
+  it("shows the app's own icon", () => {
     const { container } = render(
       <SplashScreen {...READY_STATUS_PROPS} ready onComplete={() => {}} />,
     );
-
-    // The mark frame is 640 wide around the 440-wide icon, so the W sits at +100.
-    const markW = container.querySelector("#splash-w-shape")?.getAttribute("d");
-    expect(markW).toBeTruthy();
-    const expected = pathPoints(iconW!).map(([x, y]) => [x + 100, y]);
-    const actual = pathPoints(markW!);
-    expect(actual).toHaveLength(expected.length);
-    actual.forEach(([x, y], k) => {
-      expect(x, `point ${k} x`).toBeCloseTo(expected[k]![0]!, 2);
-      expect(y, `point ${k} y`).toBeCloseTo(expected[k]![1]!, 2);
-    });
-
-    expect(
-      container.querySelector('#splash-pulse-w-clip use[href="#splash-w-shape"]'),
-    ).not.toBeNull();
-
-    const pulseTrace = container.querySelector(".splash-logo-pulse-trace");
-    expect(pulseTrace?.getAttribute("clip-path")).toBe(
-      "url(#splash-pulse-w-clip)",
-    );
-    const pulse = pulseTrace?.querySelector('g[transform="translate(100 0)"]');
-    expect(
-      pulse?.querySelectorAll(".logo-pulse-glow, .logo-pulse-core"),
-    ).toHaveLength(2);
+    expect(container.querySelector(".splash-mark img")?.getAttribute("src")).toBe("./icons/icon.svg");
   });
 
   it("shows the checks that are currently keeping startup open", () => {

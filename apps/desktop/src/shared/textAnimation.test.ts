@@ -5,8 +5,8 @@ const S = 1_000_000
 
 describe('textAnimationAt', () => {
   it('is the identity with no presets, and holds full strength between entrance and exit', () => {
-    expect(textAnimationAt(null, null, 0, 4 * S, 72, 5)).toEqual({ opacity: 1, dy: 0, scale: 1, blur: 0, visibleChars: null, visibleWords: null })
-    expect(textAnimationAt('FadeIn', 'FadeOut', 2 * S, 4 * S, 72, 5)).toEqual({ opacity: 1, dy: 0, scale: 1, blur: 0, visibleChars: null, visibleWords: null })
+    expect(textAnimationAt(null, null, 0, 4 * S, 72, 5)).toEqual({ opacity: 1, dy: 0, dx: 0, rotation: 0, scale: 1, blur: 0, visibleChars: null, visibleWords: null })
+    expect(textAnimationAt('FadeIn', 'FadeOut', 2 * S, 4 * S, 72, 5)).toEqual({ opacity: 1, dy: 0, dx: 0, rotation: 0, scale: 1, blur: 0, visibleChars: null, visibleWords: null })
   })
 
   it('fades in from nothing at the head and out to nothing at the tail', () => {

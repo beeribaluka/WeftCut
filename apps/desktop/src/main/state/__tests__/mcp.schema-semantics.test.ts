@@ -212,8 +212,11 @@ describe('null arms are advertised only where null means something omission does
     'update_layer_params.patch.intro_us', 'update_layer_params.patch.outro_us',
     'update_layer_params.patch.intro_easing', 'update_layer_params.patch.outro_easing',
     // null turns a caption's highlighting or layout off.
+    'update_layer_params.patch.highlight_scale',
     ...['highlight_color', 'highlight_bg', 'background', 'words_per_line'].flatMap((k) => [`update_layer_params.patch.${k}`, `set_caption_highlight.${k}`]),
     'update_effect.patch.params.*',
+    // null gives captions no entrance animation.
+    'set_caption_look.intro',
     // null selects the untagged Text and Motif layers.
     'restyle_to_taste.graphic_role',
   ])

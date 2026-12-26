@@ -60,7 +60,7 @@ describe("the pack dialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pack…" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(bridge.save).toHaveBeenCalledWith(expect.objectContaining({
-      defaultPath: "Example.wcpk", filters: [{ name: "WeftCut pack", extensions: ["wcpk"] }],
+      defaultPath: "Example.wcpk", filters: [{ name: "Blink Editor pack", extensions: ["wcpk"] }],
     }));
     expect(bridge.invokeRaw).toHaveBeenCalledWith("project_pack", { archive: "/home/u/out/Example.wcpk" });
   });

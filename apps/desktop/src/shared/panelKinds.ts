@@ -6,6 +6,7 @@ export const PANEL_KINDS = [
   "timeline",
   "quick-actions",
   "attribute",
+  "chat",
   "caption",
   "marker",
   "role-mixer",

@@ -19,7 +19,7 @@ import {
 /** Schema version of a WeftCut layout snapshot. Bump on any incompatible change
  *  to the snapshot shape; a snapshot with a different version is discarded on
  *  read (falls through to the next fallback level) rather than misapplied. */
-export const WEFTCUT_LAYOUT_VERSION = 2;
+export const WEFTCUT_LAYOUT_VERSION = 3;
 
 /** Recovery metadata for reopening a Panel: the Dock Group it last lived in
  *  (as sibling ids) and its tab index there. Mirrors the adapter's in-memory
@@ -290,7 +290,8 @@ export function createEditingLayout(
   const placements: PanelPlacements = {
     ...Object.fromEntries(library.map((id, index) => [id, { siblings: library, index }])),
     preview: { siblings: ["preview"], index: 0 },
-    attribute: { siblings: ["attribute"], index: 0 },
+    attribute: { siblings: ["attribute", "chat"], index: 0 },
+    chat: { siblings: ["attribute", "chat"], index: 1 },
     timeline: { siblings: ["timeline"], index: 0 },
   };
   const { editorHeight, libraryWidth, previewWidth, detailsWidth } = editingSizes(width, height);
@@ -320,7 +321,7 @@ export function createEditingLayout(
               data: [
                 leaf("editing-media", library, libraryWidth),
                 leaf("editing-preview", ["preview"], previewWidth),
-                leaf("editing-context", ["attribute"], detailsWidth),
+                leaf("editing-context", ["attribute", "chat"], detailsWidth),
               ],
             },
             leaf("editing-timeline", ["timeline"], height - editorHeight),

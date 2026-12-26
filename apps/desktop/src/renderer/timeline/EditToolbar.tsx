@@ -159,7 +159,7 @@ export function EditToolbar({ fpsNum, fpsDen, locked, onMutated, openPanel }: {
           disabled={locked || !primary || !retimable} onClick={primary ? reveal(primary, "timing") : () => {}} />
       </Group>
       <Group>
-        <ToolButton {...command("openAgentPanel")} icon={Sparkles} label={L("ai")} title={L("ai_hint")} />
+        <ToolButton id="chat" icon={Sparkles} label={L("ai")} title={L("ai_hint")} onClick={() => openPanel("chat")} />
         <ToolButton id="beat" icon={Activity} label={L("beat")} title={needs(kind === "Audio", L("beat"), "needs_music")}
           disabled={locked || kind !== "Audio"} onClick={primary ? reveal(primary, "cut_to_beat") : () => {}} />
         <ToolButton {...command("autoCaptionSelected")} icon={Captions} label={L("transcribe")}

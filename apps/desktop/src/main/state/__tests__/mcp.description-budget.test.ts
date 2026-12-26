@@ -75,8 +75,9 @@ const PROPERTY_DESCRIPTION_CAP = 260
 // `detach_audio` and `save_clip_audio`, and by 1,000 B for `paste_attributes`, and by 1,000 B for `reverse_clip`. Raised by 1,500 B for the text preset
 // timing fields, the caption highlight fields and `set_caption_highlight`, and
 // by 1,200 B for the exact export size (`resolution_width`, `framing`), which
-// no other argument can express.
-const CATALOG_BYTE_BUDGET = 169_200
+// no other argument can express. Raised by 2,500 B for `set_caption_look` (the
+// ready caption styles) and the new entrance and exit presets.
+const CATALOG_BYTE_BUDGET = 171_700
 
 function compact(v: unknown): string { return JSON.stringify(v) }
 

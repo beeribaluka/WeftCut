@@ -94,7 +94,7 @@ describe("HelpMenu", () => {
     render(<HelpMenu />);
 
     fireEvent.click(screen.getByRole("button", { name: /Help/ }));
-    fireEvent.click(await screen.findByText("About WeftCut"));
+    fireEvent.click(await screen.findByText("About Blink Editor"));
 
     expect(versions).toHaveBeenCalledOnce();
     expect(await screen.findByText("Version 1.2.3")).toBeTruthy();
@@ -105,7 +105,7 @@ describe("HelpMenu", () => {
     render(<HelpMenu />);
 
     fireEvent.click(screen.getByRole("button", { name: /Help/ }));
-    fireEvent.click(await screen.findByText("About WeftCut"));
+    fireEvent.click(await screen.findByText("About Blink Editor"));
 
     expect(await screen.findByText("UncleChair")).toBeTruthy();
     expect(screen.getByText("Directed & Coded by")).toBeTruthy();
@@ -134,7 +134,7 @@ describe("HelpMenu", () => {
     const item = await screen.findByText("What's New…");
     await vi.waitFor(() => expect(item.closest("[aria-disabled='true'],[data-disabled]")).toBeNull());
     fireEvent.click(item);
-    expect(await screen.findByRole("dialog", { name: "What's New in WeftCut 0.9.0" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "What's New in Blink Editor 0.9.0" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Full Release Notes" }));
     expect(open).toHaveBeenCalledWith(`${RELEASES_URL}/tag/v0.9.0`);
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));
@@ -149,7 +149,7 @@ describe("HelpMenu", () => {
     const item = await screen.findByText("What's New…");
     await vi.waitFor(() => expect(item.closest("[aria-disabled='true'],[data-disabled]")).toBeNull());
     fireEvent.click(item);
-    const dialog = await screen.findByRole("dialog", { name: "What's New in WeftCut" });
+    const dialog = await screen.findByRole("dialog", { name: "What's New in Blink Editor" });
     const sections = [...dialog.querySelectorAll("details")];
     expect(sections.map(s => s.querySelector("summary strong")?.textContent)).toEqual(["0.9.2", "0.9.1", "0.9.0"]);
     expect(sections.filter(s => s.open)).toEqual([sections[0]]);
@@ -167,7 +167,7 @@ describe("HelpMenu", () => {
     stubApi();
     const notes = releaseHistory("0.9.2");
     render(<ReleaseNotesDialog notes={notes} fromVersion="0.8.1" onClose={() => {}} />);
-    const dialog = screen.getByRole("dialog", { name: "What's New in WeftCut" });
+    const dialog = screen.getByRole("dialog", { name: "What's New in Blink Editor" });
     expect(dialog.textContent).toContain("0.8.1 → 0.9.2");
     expect(dialog.textContent).toContain("3 releases included");
     const sections = [...dialog.querySelectorAll("details")];
@@ -180,7 +180,7 @@ describe("HelpMenu", () => {
     stubApi();
     const notes = releaseHistory("0.9.2").slice(0, 1);
     render(<ReleaseNotesDialog notes={notes} fromVersion="0.9.1" onClose={() => {}} />);
-    const dialog = screen.getByRole("dialog", { name: "What's New in WeftCut 0.9.2" });
+    const dialog = screen.getByRole("dialog", { name: "What's New in Blink Editor 0.9.2" });
     expect(dialog.querySelector("header .release-range-pill")?.textContent).toBe("0.9.1 → 0.9.2");
     expect(dialog.querySelector(".release-upgrade-strip")).toBeNull();
   });

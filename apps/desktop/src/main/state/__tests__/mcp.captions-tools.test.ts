@@ -195,6 +195,28 @@ describe('set_caption_highlight', () => {
   })
 })
 
+describe('set_caption_look', () => {
+  it('applies a whole style to every caption as one undo step', () => {
+    const { a, ids } = captioned()
+    const len = a.historyStatus().len
+    expect(call(a, 'set_caption_look', { style: 'spoken-box', font: 'Rubik', intro: 'Bounce', font_size_px: 90 }).ok).toBe(true)
+    expect(a.historyStatus().len).toBe(len + 1)
+    for (const id of ids) {
+      const p = layer(a, id)!.params as TextParams
+      expect(p).toMatchObject({ font: { family: 'Rubik', size_px: 90 }, intro: 'Bounce' })
+      expect(p.highlight_bg).not.toBeUndefined()
+    }
+    expect(call(a, 'set_caption_look', { intro: null }).ok).toBe(true)
+    expect((layer(a, ids[0]!)!.params as TextParams).intro ?? null).toBeNull()
+  })
+
+  it('refuses an empty call and an unknown style', () => {
+    const { a } = captioned()
+    for (const args of [{}, { style: 'nope' }, { intro: 'Nope' }, { colour: 'red' }])
+      expect(call(a, 'set_caption_look', args).ok, JSON.stringify(args)).toBe(false)
+  })
+})
+
 describe('caption word timing through edits', () => {
   const S = 1_000_000
   function timed() {

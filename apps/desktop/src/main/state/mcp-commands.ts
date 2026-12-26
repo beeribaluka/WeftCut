@@ -3,6 +3,7 @@ import { RESTYLE_GROUPS } from './mutations/restyleTaste'
 import { CORRECTION_SCRIPT_MAX } from '../../shared/textCorrectionRequest'
 import { pauseAmpFromDb } from '../../shared/pauseLevel'
 import { TEXT_INTROS, TEXT_OUTROS, TEXT_EASINGS, TEXT_ANIM_MAX_US } from '../../shared/textAnimation'
+import { CAPTION_STYLE_IDS } from '../../shared/captionStyles'
 import { validateTimeFraction } from '../../renderer/layerTiming'
 import { readExactTime } from '../../renderer/timeMapping'
 import { cropProblem } from '../../shared/crop'
@@ -499,7 +500,7 @@ type PatchKeysOf<K extends LayerParamsPatch['kind']> = Exclude<keyof Extract<Lay
  *  its length is `trim_layer`'s, its rate `retime_layers`'. */
 const keysOf = <K extends LayerParamsPatch['kind']>(_kind: K, table: Record<PatchKeysOf<K>, true>): readonly string[] => Object.keys(table).filter((k) => k !== 'src_out_us')
 export const LAYER_PARAMS_KEYS: Readonly<Record<string, readonly string[]>> = {
-  Text: keysOf('Text', { content: true, font_family: true, font_size_px: true, font_weight: true, italic: true, color: true, x: true, y: true, opacity: true, rotation_deg: true, anchor_x: true, anchor_y: true, align: true, valign: true, box_w: true, box_h: true, line_height: true, letter_spacing: true, outline_width: true, outline_color: true, shadow: true, graphic_role: true, intro: true, outro: true, intro_us: true, outro_us: true, intro_easing: true, outro_easing: true, highlight_color: true, highlight_bg: true, background: true, words_per_line: true }),
+  Text: keysOf('Text', { content: true, font_family: true, font_size_px: true, font_weight: true, italic: true, color: true, x: true, y: true, opacity: true, rotation_deg: true, anchor_x: true, anchor_y: true, align: true, valign: true, box_w: true, box_h: true, line_height: true, letter_spacing: true, outline_width: true, outline_color: true, shadow: true, graphic_role: true, intro: true, outro: true, intro_us: true, outro_us: true, intro_easing: true, outro_easing: true, highlight_color: true, highlight_bg: true, background: true, words_per_line: true, highlight_scale: true }),
   VideoClip: keysOf('VideoClip', { media_id: true, crop: true, src_in_us: true, src_out_us: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, flip_h: true, flip_v: true, fade_in_us: true, fade_out_us: true }),
   ImageOverlay: keysOf('ImageOverlay', { media_id: true, crop: true, flip_h: true, flip_v: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, fade_in_us: true, fade_out_us: true, graphic_role: true }),
   Motif: keysOf('Motif', { x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, src_in_us: true, motif_id: true, props: true, graphic_role: true }),
@@ -532,7 +533,7 @@ function parseOneOf(v: unknown, options: readonly string[], field: string): stri
 function parseLayerParamValue(k: string, v: unknown): unknown {
   const field = `patch.${k}`
   if (v === null) {
-    if (k === 'box_w' || k === 'box_h' || k === 'shadow' || k === 'crop' || k === 'graphic_role' || k === 'intro' || k === 'outro' || k === 'intro_us' || k === 'outro_us' || k === 'intro_easing' || k === 'outro_easing' || k === 'highlight_color' || k === 'highlight_bg' || k === 'background' || k === 'words_per_line') return null
+    if (k === 'box_w' || k === 'box_h' || k === 'shadow' || k === 'crop' || k === 'graphic_role' || k === 'intro' || k === 'outro' || k === 'intro_us' || k === 'outro_us' || k === 'intro_easing' || k === 'outro_easing' || k === 'highlight_color' || k === 'highlight_bg' || k === 'background' || k === 'words_per_line' || k === 'highlight_scale') return null
     throw new McpArgError(`${field} is null, which is not a value for ${k} — omit the field to leave it alone`, field)
   }
   switch (k) {
@@ -1662,6 +1663,7 @@ const LAYER_PARAM_FIELD_SCHEMAS: Readonly<Record<string, Record<string, unknown>
   outro: { type: ['string', 'null'], enum: [...TEXT_OUTROS, null], description: 'Exit played into the layer end; null: none.' },
   highlight_color: LOOK_COLOR_SCHEMA, highlight_bg: LOOK_COLOR_SCHEMA, background: LOOK_COLOR_SCHEMA,
   words_per_line: { type: ['integer', 'null'], minimum: 1, maximum: 20, description: 'null off.' },
+  highlight_scale: { type: ['number', 'null'], minimum: 1, maximum: 2, description: 'Spoken word size; null off.' },
   intro_us: { type: ['integer', 'null'], minimum: 1, maximum: TEXT_ANIM_MAX_US, description: 'µs' },
   outro_us: { type: ['integer', 'null'], minimum: 1, maximum: TEXT_ANIM_MAX_US, description: 'µs' },
   intro_easing: { type: ['string', 'null'], enum: [...TEXT_EASINGS, null], description: 'null: default' },
@@ -2273,6 +2275,25 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
       if (a.words_per_line !== undefined) patch.words_per_line = a.words_per_line === null ? null : parseIntNum(a.words_per_line, 'words_per_line')
       if (a.y !== undefined) patch.y = parseNum(a.y, 'y')
       if (Object.keys(patch).length === 0) throw new McpArgError('set_caption_highlight needs at least one of highlight_color, highlight_bg, background, words_per_line or y')
+      return { op: 'restyle_captions', args: { patch, layer_ids: a.layer_ids === undefined || a.layer_ids === null ? null : asArray(a.layer_ids, 'layer_ids').map((s) => parseUuid(s, 'layer_ids')) } }
+    } },
+  { name: 'set_caption_look', exec: 'table', annotations: ANN_SET,
+    description: 'Restyle all captions in one edit (undoable). Name at least one of `style`, `font`, `intro`, `font_size_px`; the last three override what the style sets.',
+    inputSchema: { type: 'object', properties: {
+      style: { type: 'string', enum: [...CAPTION_STYLE_IDS], description: 'A whole look: font, colors, word highlight, entrance.' },
+      font: { type: 'string', description: 'Font family. Shipped Hebrew: Heebo, Rubik, Assistant, Secular One, Suez One, Varela Round, Karantina, Amatic SC. English: Montserrat, Bebas Neue, Anton.' },
+      intro: { type: ['string', 'null'], enum: [...TEXT_INTROS, null], description: 'Entrance animation; null for none.' },
+      font_size_px: { type: 'number', description: 'Caption text size, px.' },
+      layer_ids: LAYER_IDS_SCHEMA('Captions to change; omit for all.'),
+    } },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['style', 'font', 'intro', 'font_size_px', 'layer_ids'], 'set_caption_look', {})
+      const patch: Record<string, unknown> = {}
+      if (a.style !== undefined) patch.style = parseOneOf(a.style, CAPTION_STYLE_IDS, 'style')
+      if (a.font !== undefined) patch.font_family = parseStr(a.font, 'font')
+      if (a.intro !== undefined) patch.intro = a.intro === null ? null : parseOneOf(a.intro, TEXT_INTROS, 'intro')
+      if (a.font_size_px !== undefined) patch.font_size_px = parseNum(a.font_size_px, 'font_size_px')
+      if (Object.keys(patch).length === 0) throw new McpArgError('set_caption_look needs at least one of style, font, intro or font_size_px')
       return { op: 'restyle_captions', args: { patch, layer_ids: a.layer_ids === undefined || a.layer_ids === null ? null : asArray(a.layer_ids, 'layer_ids').map((s) => parseUuid(s, 'layer_ids')) } }
     } },
   // ── table-exec: audio roles ──────────────────────────────────────────────

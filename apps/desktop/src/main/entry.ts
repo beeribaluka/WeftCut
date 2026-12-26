@@ -1,11 +1,19 @@
 // Refuse a 0.7.x agent config or select the isolated benchmark before loading
 // editor state, jobs or single-instance logic.
 import { app, protocol } from 'electron'
+import path from 'node:path'
+import identity from '../../cli/identity.json'
 import { MOTIF_SCHEME_ENTRY } from './motif/protocol'
 import { startDiagnostics } from './diagnostics'
 import { legacyConfigRefusal } from './mcp/legacyConfig'
 import { openHandoff, openTargetFromArgv } from './fileAssociation/openTarget'
 import { receiveOpenRequests } from './fileAssociation/openRequests'
+
+// The app is shown as Blink Editor and keeps the profile folder it had as
+// WeftCut: settings, recent projects, downloaded models and agent connections
+// stay where they were. Before the lock below, which is keyed on that folder.
+if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), identity.productName))
+app.setName(identity.displayName)
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'weftcut-media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },

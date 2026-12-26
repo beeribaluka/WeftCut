@@ -5,7 +5,7 @@
 // Matching itself is shared/fonts/resolve.ts; see docs/render.md "Fonts" and
 // ADR 0176.
 
-import { BUNDLED_FONT_FAMILIES, DEFAULT_CAPTION_FONT_FAMILY } from "../../../shared/fonts";
+import { BUNDLED_FONT_FAMILIES, DEFAULT_CAPTION_FONT_FAMILY, isTitleFontFamily, TITLE_FONT_FAMILIES } from "../../../shared/fonts";
 import { missingLeaves } from "../../../shared/fonts/missing";
 import {
   faceAlias, isBundledFamily, isGenericFamily, parseFamilyList, requestItalic, requestWeight, resolveFace, styleName,
@@ -57,8 +57,11 @@ function familyKnown(index: FontIndex, family: string): boolean {
 
 function bundledName(family: string): string {
   const key = family.toLowerCase();
-  return BUNDLED_FONT_FAMILIES.find(f => f.toLowerCase() === key) ?? family;
+  return [...BUNDLED_FONT_FAMILIES, ...TITLE_FONT_FAMILIES].find(f => f.toLowerCase() === key) ?? family;
 }
+
+/// Whether a Text layer draws this family from the app.
+const drawsFromApp = (family: string): boolean => isBundledFamily(family) || isTitleFontFamily(family);
 
 /// The leaves of a Text layer's family list that can draw: up to the first
 /// generic one, which the bundled chain stands in for (a generic family would
@@ -75,7 +78,7 @@ function drawableLeaves(text: TextFontRequest): string[] {
 function resolvedFaces(text: TextFontRequest, index: FontIndex): FaceIndexEntry[] {
   const out: FaceIndexEntry[] = [];
   for (const leaf of drawableLeaves(text)) {
-    if (isBundledFamily(leaf)) continue;
+    if (drawsFromApp(leaf)) continue;
     const face = resolveLeaf(index, leaf, requestWeight(text.weight), requestItalic(text.italic));
     if (face) out.push(face);
   }
@@ -93,7 +96,7 @@ export function renderFamilyStack(text: TextFontRequest, index: FontIndex): stri
     if (!stack.includes(name)) stack.push(name);
   };
   for (const leaf of drawableLeaves(text)) {
-    if (isBundledFamily(leaf)) add(bundledName(leaf));
+    if (drawsFromApp(leaf)) add(bundledName(leaf));
     else {
       const face = resolveLeaf(index, leaf, requestWeight(text.weight), requestItalic(text.italic));
       if (face) add(faceAlias(face.sha256));
@@ -141,10 +144,10 @@ export interface MissingFont {
 /// family missing before then may only be unindexed.
 export function missingTextFonts(text: TextFontRequest, index: FontIndex): MissingFont[] {
   if (!index.complete) return [];
-  const { missing, fallback } = missingLeaves(parseFamilyList(text.font_family), (leaf) => familyKnown(index, leaf));
+  const { missing, fallback } = missingLeaves(parseFamilyList(text.font_family), (leaf) => isTitleFontFamily(leaf) || familyKnown(index, leaf));
   // A generic leaf draws as the bundled chain (`drawableLeaves`).
   const drawn = fallback === null || isGenericFamily(fallback) ? DEFAULT_CAPTION_FONT_FAMILY
-    : isBundledFamily(fallback) ? bundledName(fallback) : fallback;
+    : drawsFromApp(fallback) ? bundledName(fallback) : fallback;
   return missing.map(family => ({ family, style: styleName(text.weight, text.italic), fallback: drawn }));
 }
 

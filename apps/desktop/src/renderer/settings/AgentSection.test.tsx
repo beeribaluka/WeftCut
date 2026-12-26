@@ -120,7 +120,7 @@ describe("AgentSection", () => {
 
     expect(clipboard.writeText).toHaveBeenCalledWith(
       expect.stringMatching(
-        /Configure the WeftCut MCP server for me[\s\S]*URL: http:\/\/127\.0\.0\.1:4711\/mcp[\s\S]*Bearer secret-token[\s\S]*preserve all other settings/,
+        /Configure the Blink Editor MCP server for me[\s\S]*URL: http:\/\/127\.0\.0\.1:4711\/mcp[\s\S]*Bearer secret-token[\s\S]*preserve all other settings/,
       ),
     );
   });
@@ -134,7 +134,7 @@ describe("AgentSection", () => {
       await screen.findByRole("button", { name: "Copy setup prompt" }),
     );
     const prompt = clipboard.writeText.mock.calls[0]?.[0] as string;
-    expect(prompt).toContain("Configure the WeftCut MCP server");
+    expect(prompt).toContain("Configure the Blink Editor MCP server");
     expect(prompt).not.toContain("Skill");
   });
 
@@ -147,7 +147,7 @@ describe("AgentSection", () => {
 
     expect(clipboard.writeText).toHaveBeenCalledWith(
       expect.stringMatching(
-        /请为我配置 WeftCut MCP 服务[\s\S]*Bearer secret-token[\s\S]*保留所有其他设置和 MCP 服务/,
+        /请为我配置 Blink Editor MCP 服务[\s\S]*Bearer secret-token[\s\S]*保留所有其他设置和 MCP 服务/,
       ),
     );
   });
@@ -266,7 +266,7 @@ describe("AgentSection", () => {
     );
     expect(ipc.reinstallSkills).toHaveBeenCalledTimes(1);
     expect(
-      await screen.findByRole("textbox", { name: "WeftCut's Skill copy" }),
+      await screen.findByRole("textbox", { name: "Blink Editor's Skill copy" }),
     ).toBeTruthy();
     expect(screen.queryByText(/npm run build:skills/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
@@ -481,7 +481,7 @@ describe("AgentSection with the weftcut binary installed", () => {
     // The prompt above hands the folder to an agent; a user installing it by
     // hand needs the same path on screen, and a way into the file manager.
     const field = (await screen.findByRole("textbox", {
-      name: "WeftCut's Skill copy",
+      name: "Blink Editor's Skill copy",
     })) as HTMLInputElement;
     expect(field.value).toBe(path);
     expect(field.readOnly).toBe(true);
@@ -494,7 +494,7 @@ describe("AgentSection with the weftcut binary installed", () => {
     expect(shell.reveal).toHaveBeenCalledWith(path);
     // The app's copy is the only one the panel sees; it says the agent's own
     // copy has to be replaced after an upgrade instead of calling it installed.
-    expect(screen.getByText(/replace it after each WeftCut upgrade/)).toBeTruthy();
+    expect(screen.getByText(/replace it after each Blink Editor upgrade/)).toBeTruthy();
     expect(screen.queryByText(/installed/i)).toBeNull();
   });
 

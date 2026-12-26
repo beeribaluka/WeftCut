@@ -55,7 +55,7 @@ vi.mock("../state/compositionAnchorStore", () => ({
   restoreCompositionTabs: tabs.restore,
 }));
 
-const WEFTCUT_LAYOUT_VERSION = 2;
+const WEFTCUT_LAYOUT_VERSION = 3;
 
 /** A layout snapshot whose one open Panel is `kind` — normalizes cleanly and is
  *  distinguishable after restore. */
@@ -125,7 +125,7 @@ function fakeController() {
     },
     serialize: () => {
       calls.serialized++;
-      return (liveKind ? leaf(liveKind) : { version: 2, empty: true, dockview: null, placements: {} }) as WeftCutLayout;
+      return (liveKind ? leaf(liveKind) : { version: 3, empty: true, dockview: null, placements: {} }) as WeftCutLayout;
     },
     restore: (layout) => {
       calls.restore.push(layout);
@@ -217,7 +217,7 @@ describe("useWorkspacePersistence", () => {
   });
 
   it("repairs a corrupt active profile with the built-in layout", async () => {
-    holder.store!.setCurrent({ version: 2, empty: false, dockview: { grid: {} } });
+    holder.store!.setCurrent({ version: 3, empty: false, dockview: { grid: {} } });
     const fake = fakeController();
 
     renderHook(() => useWorkspacePersistence(fake.controller));

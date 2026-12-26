@@ -23,7 +23,7 @@ afterEach(cleanup)
 it('shows the previous-session notice under StrictMode without acknowledging on read', async () => {
   const api = stub()
   render(<React.StrictMode><PreviousSessionReport /></React.StrictMode>)
-  expect(await screen.findByText('WeftCut did not close normally last time')).toBeTruthy()
+  expect(await screen.findByText('Blink Editor did not close normally last time')).toBeTruthy()
   expect(api.diagnostics.dismissPrevious).not.toHaveBeenCalled()
   expect(api.shell.open).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Not Now' }))
@@ -91,7 +91,7 @@ it('names a process failure as such, not as an unclean exit, in the notice and t
   const failed: DiagnosticSummary = { ...summary, previousSession: { ...summary.previousSession!, reason: 'process-failure' } }
   stub(failed)
   render(<PreviousSessionReport />)
-  expect(await screen.findByText('A WeftCut process failed last time')).toBeTruthy()
+  expect(await screen.findByText('A Blink Editor process failed last time')).toBeTruthy()
   expect(screen.queryByText(/did not close normally/)).toBeNull()
   const url = new URL(diagnosticIssueUrl(failed))
   expect(url.searchParams.get('title')).toBe('[Bug] A process failed')

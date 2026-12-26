@@ -96,27 +96,11 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, v
 .cw-header[data-link="online"] .cw-link-dot { background: var(--cw-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cw-success) 18%, transparent); }
 .cw-header[data-link="revoked"] .cw-link-dot { background: var(--cw-danger); }
 
-/* ── the mark and its pulse (renderer/styles/startup.css) ──────────────── */
+/* ── the mark ───────────────────────────────────────────────────────────── */
 
 .cw-mark { position: relative; flex: none; }
-.cw-mark-img, .cw-mark-pulse { position: absolute; inset: 0; width: 100%; height: 100%; }
-.cw-pulse-glow, .cw-pulse-core {
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  /* The gap exceeds the normalized length: a pattern of exactly 100 wraps and
-     lights both ends of the W as it crosses the boundary. */
-  stroke-dasharray: 11 200;
-  stroke-dashoffset: 11;
-  opacity: 0;
-}
-.cw-pulse-glow { stroke: rgba(96, 165, 250, 0.72); stroke-width: 34; filter: blur(11px); }
-.cw-pulse-core { stroke: #d5e6ff; stroke-width: 12; }
-@keyframes cw-pulse {
-  0% { opacity: 0; stroke-dashoffset: 11; }
-  5% { opacity: 1; }
-  33% { opacity: 1; stroke-dashoffset: -100; }
-  39%, 100% { opacity: 0; stroke-dashoffset: -100; }
-}
+.cw-mark-img { position: absolute; inset: 0; width: 100%; height: 100%; }
+@keyframes cw-mark-breathe { 50% { transform: scale(1.05); } }
 
 /* ── the empty page ─────────────────────────────────────────────────────── */
 
@@ -144,15 +128,11 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, v
   mask-image: radial-gradient(ellipse 70% 42% at 50% 44%, #000, transparent 75%);
 }
 .cw-empty-mark { width: 76px; height: 76px; margin-bottom: 14px; }
-.cw-empty-mark .cw-mark-img { filter: drop-shadow(0 10px 28px rgba(37, 99, 235, 0.28)); }
+.cw-empty-mark .cw-mark-img { filter: drop-shadow(0 10px 28px rgba(214, 18, 26, 0.28)); }
 .cw-empty:is([data-state="offline"], [data-state="revoked"]) .cw-mark-img { filter: grayscale(1) brightness(0.7); }
-/* The pulse means something: it runs while the page waits for the app, and
-   passes once when the app answers with no project. */
-.cw-empty:is([data-state="offline"], [data-state="connecting"], [data-state="opening"]) :is(.cw-pulse-glow, .cw-pulse-core) {
-  animation: cw-pulse 2.6s cubic-bezier(0.32, 0, 0.5, 1) infinite;
-}
-.cw-empty[data-state="no_project"] :is(.cw-pulse-glow, .cw-pulse-core) {
-  animation: cw-pulse 2.6s cubic-bezier(0.32, 0, 0.5, 1) 0.3s 1;
+/* The movement means something: it runs while the page waits for the app. */
+.cw-empty:is([data-state="offline"], [data-state="connecting"], [data-state="opening"]) .cw-mark-img {
+  animation: cw-mark-breathe 2.6s ease-in-out infinite;
 }
 .cw-empty-title { margin: 0; font-size: 19px; font-weight: 600; }
 .cw-empty-body { max-width: 26em; margin: 0; color: var(--cw-dim); text-wrap: pretty; }
@@ -428,6 +408,6 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, v
 .cw-toast[data-shown="true"] { opacity: 1; transform: translate(-50%, 0); }
 
 @media (prefers-reduced-motion: reduce) {
-  .cw-pulse-glow, .cw-pulse-core { animation: none !important; opacity: 0; }
+  .cw-empty .cw-mark-img { animation: none !important; }
   .cw-empty-wait::before, .cw-call[data-state="running"] .cw-call-mark { animation: none; }
 }

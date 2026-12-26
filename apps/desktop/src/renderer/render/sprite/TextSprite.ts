@@ -195,12 +195,18 @@ function withEffects(style: TextStyle, view: ResolvedTextView): TextStyle {
   const colour = view.highlight_color;
   const box = view.highlight_bg;
   const background = view.background;
+  const grow = view.highlight_scale;
   // Highlighting draws word by word on every frame, so a word never shifts as
   // it lights.
-  const byWord = shown !== undefined || colour !== undefined || box !== undefined;
+  const byWord = shown !== undefined || colour !== undefined || box !== undefined || grow !== undefined;
   if (blur === undefined && !background && !byWord) return style;
   // Room around the block for the blur and the boxes.
-  const pad = Math.ceil(Math.max((blur ?? 0) * 3, background || box ? BOX_PAD_EM * Number(style.fontSize) : 0));
+  const pad = Math.ceil(Math.max(
+    (blur ?? 0) * 3,
+    background || box ? BOX_PAD_EM * Number(style.fontSize) : 0,
+    // A grown word at the edge of the block reaches past it.
+    grow ? (grow - 1) * 3 * Number(style.fontSize) : 0,
+  ));
   if (pad > 0) style.padding = pad;
   return setStyleEffects(style, {
     lines: CanvasTextMetrics.measureText(view.content, style).lines,
@@ -213,6 +219,7 @@ function withEffects(style: TextStyle, view: ResolvedTextView): TextStyle {
             ...(view.active_word !== undefined ? { active: view.active_word } : {}),
             ...(colour ? { color: cssColor(colour) } : {}),
             ...(box ? { box: cssColor(box) } : {}),
+            ...(grow ? { scale: grow } : {}),
           },
         }
       : {}),
@@ -339,7 +346,7 @@ export class TextSprite implements StageableSprite {
       `${o ? `${o.width}:${o.color.r},${o.color.g},${o.color.b},${o.color.a}` : "-"}|` +
       `${sh ? `${sh.offset_x},${sh.offset_y},${sh.blur}:${sh.color.r},${sh.color.g},${sh.color.b},${sh.color.a}` : "-"}|` +
       `${view.anim_blur ?? "-"},${view.anim_words ?? "-"},${view.active_word ?? "-"}|` +
-      `${[view.highlight_color, view.highlight_bg, view.background].map((c) => (c ? cssColor(c) : "-")).join(";")}`;
+      `${[view.highlight_color, view.highlight_bg, view.background].map((c) => (c ? cssColor(c) : "-")).join(";")}|${view.highlight_scale ?? "-"}`;
 
     if (fonts && sig !== this.appliedSig) {
       this.appliedSig = sig;

@@ -18,6 +18,6 @@ export interface OwnedFileType {
 }
 
 export const OWNED_FILE_TYPES: readonly OwnedFileType[] = [
-  { ext: PROJECT_EXTENSION, progId: 'WeftCut.Project', mime: 'application/x-weftcut-project', uti: 'dev.weftcut.project', description: 'WeftCut Project' },
-  { ext: PACK_EXTENSION, progId: 'WeftCut.Pack', mime: 'application/x-weftcut-pack', uti: 'dev.weftcut.pack', description: 'WeftCut Pack' },
+  { ext: PROJECT_EXTENSION, progId: 'WeftCut.Project', mime: 'application/x-weftcut-project', uti: 'dev.weftcut.project', description: 'Blink Editor Project' },
+  { ext: PACK_EXTENSION, progId: 'WeftCut.Pack', mime: 'application/x-weftcut-pack', uti: 'dev.weftcut.pack', description: 'Blink Editor Pack' },
 ]

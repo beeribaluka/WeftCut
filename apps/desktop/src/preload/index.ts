@@ -296,6 +296,13 @@ const api: WeftcutApi = {
     },
   },
 
+  chat: {
+    status: () => ipcRenderer.invoke('chat:status'),
+    send: request => ipcRenderer.invoke('chat:send', request),
+    stop: () => ipcRenderer.invoke('chat:stop'),
+    reset: () => ipcRenderer.invoke('chat:reset'),
+  },
+
   // Event subscription: main relays core events via webContents.send →
   // `evt:<event>` → here.
   on(event: string, cb: Listener): () => void {

@@ -520,6 +520,7 @@ export interface TextView {
   highlight_bg?: Rgba;
   background?: Rgba;
   words_per_line?: number;
+  highlight_scale?: number;
   /// When each written word is spoken, layer-local; only while highlighting.
   word_times?: { word: number; start_us: number; end_us: number }[];
   /// The text block's placement INSIDE the box — orthogonal to `anchor_y`,
@@ -3586,7 +3587,15 @@ export interface CaptionStylePatch {
   highlight_bg?: Rgba | null;
   background?: Rgba | null;
   words_per_line?: number | null;
+  highlight_scale?: number | null;
   y?: number;
+  font_weight?: number;
+  outline_color?: Rgba;
+  shadow?: { color: Rgba; offset_x: number; offset_y: number; blur: number } | null;
+  intro?: import("../../shared/textAnimation").TextIntro | null;
+  outro?: import("../../shared/textAnimation").TextOutro | null;
+  /** A ready style by id (shared/captionStyles.ts). */
+  style?: string;
 }
 
 /// Project-wide caption restyle: patch every caption-role Track's Text layers

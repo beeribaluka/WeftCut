@@ -61,7 +61,7 @@ export type TextAlign = 'Left' | 'Center' | 'Right'
 export type VAlign = 'Top' | 'Middle' | 'Bottom'
 export interface Shadow { color: Rgba; offset_x: number; offset_y: number; blur: number }
 export interface Outline { color: Rgba; width: number }
-export type TextAnimPreset = 'FadeIn' | 'FadeOut' | 'SlideUp' | 'SlideDown' | 'Typewriter' | 'Pop' | 'ScaleIn' | 'BlurIn' | 'WordReveal'
+export type TextAnimPreset = 'FadeIn' | 'FadeOut' | 'SlideUp' | 'SlideDown' | 'Typewriter' | 'Pop' | 'ScaleIn' | 'BlurIn' | 'WordReveal' | 'SlideLeft' | 'SlideRight' | 'ZoomOut' | 'Bounce' | 'SpinIn' | 'ScaleOut' | 'BlurOut'
 
 export interface VideoClipParams extends TimingFields {
   kind: 'VideoClip'; media: Uuid; src_in_us: TimeUs; src_out_us: TimeUs
@@ -89,7 +89,7 @@ export interface TextParams {
   /** The spoken word's colour and the box behind it (captions with word
    *  timing), a box behind every line, and a fixed number of words to a line.
    *  Absent = off. */
-  highlight_color?: Rgba; highlight_bg?: Rgba; background?: Rgba; words_per_line?: number
+  highlight_color?: Rgba; highlight_bg?: Rgba; background?: Rgba; words_per_line?: number; highlight_scale?: number
   /** Layout box in composition px, LOCAL (pre-`scale`). Which fields are set IS
    *  the resize mode — no enum to contradict them: (null, null) auto width,
    *  (set, null) auto height (wraps), (set, set) fixed (wraps and shrinks to

@@ -12,7 +12,15 @@ import type { FaceRef } from "../../../shared/fonts/types";
 
 const registrations = new WeakMap<FontFaceSet, Map<string, Promise<void>>>();
 
-/// Bundled fonts, registered under their own family names (family → bytes).
+/// A bundled face of a family that comes in several files: the key carries what
+/// the FontFace needs beside the bytes, so the bytes travel to the export
+/// Worker as before.
+export function bundledFaceKey(family: string, weight: string, unicodeRange: string): string {
+  return `${family}\n${weight}\n${unicodeRange}`;
+}
+
+/// Bundled fonts, registered under their own family names. A key is a family
+/// name, or a `bundledFaceKey`.
 export async function loadFontsIntoFaceSet(
   faceSet: FontFaceSet,
   fonts: Record<string, ArrayBuffer>,
@@ -24,19 +32,22 @@ export async function loadFontsIntoFaceSet(
   }
   const families = registered;
   await Promise.all(
-    Object.entries(fonts).map(([family, bytes]) => {
-      let pending = families.get(family);
+    Object.entries(fonts).map(([key, bytes]) => {
+      let pending = families.get(key);
       if (!pending) {
+        const [family, weight, unicodeRange] = key.split("\n") as [string, string?, string?];
         const attempt = (async () => {
-          const face = new FontFace(family, bytes);
+          const face = weight && unicodeRange
+            ? new FontFace(family, bytes, { weight, unicodeRange })
+            : new FontFace(family, bytes);
           await face.load();
           faceSet.add(face);
         })().catch((error: unknown) => {
-          // Retry only the failed family; successful siblings stay installed.
-          if (families.get(family) === attempt) families.delete(family);
+          // Retry only the failed face; successful siblings stay installed.
+          if (families.get(key) === attempt) families.delete(key);
           throw error;
         });
-        families.set(family, attempt);
+        families.set(key, attempt);
         pending = attempt;
       }
       return pending;

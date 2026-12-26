@@ -14,6 +14,7 @@
 // widths are fractions of the composition.
 
 import { BUILTIN_GRAPHIC_ROLES, GRAPHIC_ROLE_PATTERN } from '../../shared/graphicRole'
+import { TEXT_INTROS, TEXT_OUTROS } from '../../shared/textAnimation'
 
 export type TasteSource = 'style' | 'taste'
 
@@ -78,8 +79,8 @@ export type MotifsByRole = Record<string, string[]>
 
 const HEX = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
 const PALETTE_NAME = /^[a-z][a-z0-9_]{0,31}$/
-const INTROS: readonly string[] = ['FadeIn', 'SlideUp', 'SlideDown', 'Typewriter', 'Pop', 'ScaleIn', 'BlurIn', 'WordReveal']
-const OUTROS: readonly string[] = ['FadeOut', 'SlideUp', 'SlideDown']
+const INTROS: readonly string[] = TEXT_INTROS
+const OUTROS: readonly string[] = TEXT_OUTROS
 const ALIGNS: readonly string[] = ['Left', 'Center', 'Right']
 
 type Out = { diagnostics: TasteDiagnostic[]; source: TasteSource }

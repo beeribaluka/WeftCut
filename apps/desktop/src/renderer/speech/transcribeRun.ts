@@ -44,11 +44,13 @@ import {
   applyTranscripts,
   ComputeCancelledError,
   logEmit,
+  restyleCaptions,
   transcribeClip,
   type LogEntryInput,
   type TranscriptResult,
 } from "../ipc";
 import { jobIdForRequest, useComputeJobsStore } from "../compute/computeJobsStore";
+import { useCaptionChoice } from "../panels/captionLookStore";
 
 interface TranscribeRunState {
   transcribing: boolean;
@@ -277,6 +279,12 @@ export async function runTranscribe(target: TranscribeRunTarget): Promise<string
     useTranscribeRunStore.setState({ applying: layerIds });
     try {
       await applyTranscripts(transcripts, target.projectId, target.compositionId, layerIds);
+      // The look picked in the Caption Panel's gallery. The captions are in
+      // either way, so a failed restyle is logged and no more.
+      const look = useCaptionChoice.getState().choice;
+      if (Object.keys(look).length > 0) {
+        await restyleCaptions(look).catch((err: unknown) => logMutationFailure(err, "Restyle captions"));
+      }
     } catch (err) {
       applyError = err;
     } finally {

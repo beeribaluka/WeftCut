@@ -112,7 +112,7 @@ describe("Open project", () => {
     ipc.projectUnpackInspect.mockRejectedValueOnce(new PackFailure({ refusal: "NotAPack", detail: "not a zip" }));
     await renderScreen();
     await user.click(screen.getByRole("button", { name: "Open project…" }));
-    expect(await screen.findByText("That file isn't a WeftCut pack: not a zip")).toBeTruthy();
+    expect(await screen.findByText("That file isn't a Blink Editor pack: not a zip")).toBeTruthy();
     expect(dialog.open).toHaveBeenCalledTimes(1);
   });
 

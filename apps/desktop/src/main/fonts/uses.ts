@@ -10,6 +10,7 @@
 
 import { missingLeaves } from '../../shared/fonts/missing'
 import { familyFaces, isBundledFamily, isGenericFamily, parseFamilyList, requestItalic, requestWeight, resolveFace } from '../../shared/fonts/resolve'
+import { TITLE_FONT_FAMILIES } from '../../shared/fonts'
 import type { FaceIndexEntry, FaceWeight } from '../../shared/fonts/types'
 import type { Manifest } from '../../shared/motifs/catalog'
 import { motifFontSlots } from '../../shared/motifs/fontProps'
@@ -144,6 +145,9 @@ function presentInProject(faces: readonly FaceIndexEntry[], face: FaceIndexEntry
   return faces.some(f => f.source === 'project' && sameIdentity(f, face) && f.families.some(n => keys.has(fontFamilyKey(n))))
 }
 
+/** What a Text layer draws from the app beyond the bundled chain. */
+const TEXT_SHIPPED: ReadonlySet<string> = new Set(TITLE_FONT_FAMILIES.map(fontFamilyKey))
+
 /** The project's requests: one per Text (family list, weight, italic), and one
  *  per Motif (font slot list, shipped families). A Motif slot walks at
  *  Regular upright: the walk only asks which family draws a character, and
@@ -162,7 +166,7 @@ function requests(project: Pick<Project, 'compositions'>, manifestOf: MotifFontM
     if (p.kind === 'Text') {
       const weight = requestWeight(p.font.weight)
       const italic = requestItalic(p.font.italic)
-      add(text, `${p.font.family}\0${weight}\0${italic ? 1 : 0}`, () => ({ css: p.font.family, weight, italic, shipped: new Set() }), drawnCodePoints(p), layer.id)
+      add(text, `${p.font.family}\0${weight}\0${italic ? 1 : 0}`, () => ({ css: p.font.family, weight, italic, shipped: TEXT_SHIPPED }), drawnCodePoints(p), layer.id)
     } else if (p.kind === 'Motif') {
       // Without its manifest the Motif draws nothing here, and which stored
       // strings are text and which are colours or choices is unknown. Its

@@ -13,7 +13,7 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
 
 test('electron-builder.yml packages the app under the identity names', () => {
   assert.equal(builder.appId, identity.bundleId, 'appId: the bundle id `open -b` starts the app by')
-  assert.equal(builder.productName, identity.productName)
+  assert.equal(builder.productName, identity.displayName, 'the installer and shortcuts carry the shown name')
   // The binary looks for the app's executable beside its resources by this name.
   assert.equal(builder.executableName, identity.productName)
 })

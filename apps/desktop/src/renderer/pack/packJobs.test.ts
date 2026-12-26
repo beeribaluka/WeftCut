@@ -33,7 +33,7 @@ describe("what a refusal says", () => {
     const said = (e: Error) => describePackError(ipcError(e), t, "unpack", "/home/u/Projects/Example");
     expect(said(new PackFailure({ refusal: "PackBusy" }))).toBe("A pack or unpack is already running.");
     expect(said(new PackFailure({ refusal: "NotAPack", detail: "the pack holds no project.wcpr" })))
-      .toBe("That file isn't a WeftCut pack: the pack holds no project.wcpr");
+      .toBe("That file isn't a Blink Editor pack: the pack holds no project.wcpr");
     expect(said(new PackFailure({ refusal: "FolderNotEmpty", folder: "Example" })))
       .toBe("That folder already holds a non-empty “Example”. Pick another folder.");
     expect(said(new PackFailure({ refusal: "NotEnoughSpace", needed: 3 * 1024 ** 3, available: 1024 ** 3 })))

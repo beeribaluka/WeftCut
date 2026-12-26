@@ -8,10 +8,10 @@
 //
 // Durations and travel: docs/render.md#text-entrance-and-exit-presets.
 
-export type TextIntro = 'FadeIn' | 'SlideUp' | 'SlideDown' | 'Typewriter' | 'Pop' | 'ScaleIn' | 'BlurIn' | 'WordReveal'
-export type TextOutro = 'FadeOut' | 'SlideUp' | 'SlideDown'
-export const TEXT_INTROS: readonly TextIntro[] = ['FadeIn', 'SlideUp', 'SlideDown', 'Typewriter', 'Pop', 'ScaleIn', 'BlurIn', 'WordReveal']
-export const TEXT_OUTROS: readonly TextOutro[] = ['FadeOut', 'SlideUp', 'SlideDown']
+export type TextIntro = 'FadeIn' | 'SlideUp' | 'SlideDown' | 'Typewriter' | 'Pop' | 'ScaleIn' | 'BlurIn' | 'WordReveal' | 'SlideLeft' | 'SlideRight' | 'ZoomOut' | 'Bounce' | 'SpinIn'
+export type TextOutro = 'FadeOut' | 'SlideUp' | 'SlideDown' | 'ScaleOut' | 'BlurOut'
+export const TEXT_INTROS: readonly TextIntro[] = ['FadeIn', 'SlideUp', 'SlideDown', 'Typewriter', 'Pop', 'ScaleIn', 'BlurIn', 'WordReveal', 'SlideLeft', 'SlideRight', 'ZoomOut', 'Bounce', 'SpinIn']
+export const TEXT_OUTROS: readonly TextOutro[] = ['FadeOut', 'SlideUp', 'SlideDown', 'ScaleOut', 'BlurOut']
 export type TextEasing = 'Linear' | 'EaseIn' | 'EaseOut' | 'EaseInOut' | 'Back'
 export const TEXT_EASINGS: readonly TextEasing[] = ['Linear', 'EaseIn', 'EaseOut', 'EaseInOut', 'Back']
 /** The longest entrance or exit a layer can be given. */
@@ -30,6 +30,13 @@ const WORD_US = 250_000
 const POP_FROM = 0.5
 const SCALE_FROM = 0.75
 const BLUR_EM = 0.35
+/** Where Zoom Out starts from, and what Spin In turns through. */
+const ZOOM_FROM = 1.6
+const SPIN_FROM_DEG = -14
+/** How far above its place Bounce starts, in font sizes, and a sideways slide
+ *  from beside it. */
+const BOUNCE_EM = 1.2
+const SIDE_EM = 1.5
 
 /** The layer's own settings for its presets; null or absent is the default. */
 export interface TextAnimTiming {
@@ -44,6 +51,10 @@ export interface TextAnimationFrame {
   opacity: number
   /** Added to the layer's y, composition px (positive is down). */
   dy: number
+  /** Added to the layer's x, composition px (positive is right). */
+  dx: number
+  /** Added to the layer's rotation, degrees. */
+  rotation: number
   /** Multiplies the layer's own scale. */
   scale: number
   /** Blur radius, composition px before `scale`. */
@@ -71,7 +82,16 @@ export function textEase(easing: TextEasing, x: number): number {
 
 export const textWords = (content: string): string[] => content.split(/\s+/).filter(Boolean)
 
-const isOutro = (outro: string | null | undefined) => outro === 'FadeOut' || outro === 'SlideUp' || outro === 'SlideDown'
+const isOutro = (outro: string | null | undefined) => (TEXT_OUTROS as readonly string[]).includes(outro ?? '')
+
+/** Falls to 1, bouncing off it twice on the way. */
+function bounceOut(x: number): number {
+  const n = 7.5625, d = 2.75
+  if (x < 1 / d) return n * x * x
+  if (x < 2 / d) return n * (x - 1.5 / d) ** 2 + 0.75
+  if (x < 2.5 / d) return n * (x - 2.25 / d) ** 2 + 0.9375
+  return n * (x - 2.625 / d) ** 2 + 0.984375
+}
 
 /** How long the entrance plays from the layer's start and the exit into its
  *  end, µs; 0 for none. Outside these the presets leave the layer as it is. */
@@ -89,7 +109,7 @@ export function textAnimationSpans(intro: string | null | undefined, outro: stri
 }
 
 export function textAnimationAt(intro: string | null | undefined, outro: string | null | undefined, tUs: number, durUs: number, fontSizePx: number, chars: number, timing: TextAnimTiming = {}, words = 1): TextAnimationFrame {
-  const frame: TextAnimationFrame = { opacity: 1, dy: 0, scale: 1, blur: 0, visibleChars: null, visibleWords: null }
+  const frame: TextAnimationFrame = { opacity: 1, dy: 0, dx: 0, rotation: 0, scale: 1, blur: 0, visibleChars: null, visibleWords: null }
   if (!(durUs > 0)) return frame
   const spans = textAnimationSpans(intro, outro, durUs, chars, timing, words)
   const travel = SLIDE_EM * fontSizePx
@@ -100,8 +120,12 @@ export function textAnimationAt(intro: string | null | undefined, outro: string 
     } else if (intro === 'WordReveal') {
       // The first word is there from the first frame.
       frame.visibleWords = Math.min(words, Math.floor(words * textEase(timing.intro_easing ?? 'Linear', x)) + 1)
+    } else if (intro === 'Bounce') {
+      // The bounce is its own curve; an easing on top would bend it twice.
+      frame.dy -= (1 - bounceOut(x)) * BOUNCE_EM * fontSizePx
+      frame.opacity *= clamp01(x * 4)
     } else {
-      const p = textEase(timing.intro_easing ?? (intro === 'Pop' ? 'Back' : 'EaseOut'), x)
+      const p = textEase(timing.intro_easing ?? (intro === 'Pop' || intro === 'SpinIn' ? 'Back' : 'EaseOut'), x)
       if (intro === 'Pop') {
         frame.scale = POP_FROM + (1 - POP_FROM) * p
         frame.opacity *= clamp01(x * 3)
@@ -111,6 +135,14 @@ export function textAnimationAt(intro: string | null | undefined, outro: string 
         else if (intro === 'BlurIn') frame.blur = (1 - clamp01(p)) * BLUR_EM * fontSizePx
         else if (intro === 'SlideUp') frame.dy += (1 - p) * travel
         else if (intro === 'SlideDown') frame.dy -= (1 - p) * travel
+        // Named for the way the text travels.
+        else if (intro === 'SlideLeft') frame.dx += (1 - p) * SIDE_EM * fontSizePx
+        else if (intro === 'SlideRight') frame.dx -= (1 - p) * SIDE_EM * fontSizePx
+        else if (intro === 'ZoomOut') frame.scale = ZOOM_FROM + (1 - ZOOM_FROM) * p
+        else if (intro === 'SpinIn') {
+          frame.scale = POP_FROM + (1 - POP_FROM) * p
+          frame.rotation = (1 - p) * SPIN_FROM_DEG
+        }
       }
     }
   }
@@ -119,6 +151,8 @@ export function textAnimationAt(intro: string | null | undefined, outro: string 
     frame.opacity *= clamp01(q)
     if (outro === 'SlideUp') frame.dy -= (1 - q) * travel
     else if (outro === 'SlideDown') frame.dy += (1 - q) * travel
+    else if (outro === 'ScaleOut') frame.scale *= SCALE_FROM + (1 - SCALE_FROM) * clamp01(q)
+    else if (outro === 'BlurOut') frame.blur = Math.max(frame.blur, (1 - clamp01(q)) * BLUR_EM * fontSizePx)
   }
   return frame
 }

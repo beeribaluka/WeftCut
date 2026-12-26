@@ -188,6 +188,6 @@ describe("save failed", () => {
     act(() => receiveSaveStatus({ state: "ok", revision: ++revision }));
     expect(pill()).toBeNull();
     act(() => receiveSaveStatus(failing("EACCES")));
-    expect(announced()).toBe("Save failed: WeftCut is not allowed to write to the project folder.");
+    expect(announced()).toBe("Save failed: Blink Editor is not allowed to write to the project folder.");
   });
 });

@@ -38,6 +38,8 @@ export interface TextEffects {
     /** CSS colours of the spoken word and of the box behind it. */
     color?: string;
     box?: string;
+    /** How much the spoken word grows. */
+    scale?: number;
   };
 }
 
@@ -96,6 +98,9 @@ export interface WordPaint {
   colour?(word: number): string | undefined;
   /** A box behind this word, painted before any glyph of the line. */
   box?: { word: number; colour: string; top: number; height: number; pad: number };
+  /** A word drawn larger about its own middle; `rise` is from the baseline to
+   *  that middle. */
+  pop?: { word: number; scale: number; rise: number };
 }
 
 /** Draw the words of one line each in its own place. */
@@ -121,18 +126,29 @@ export function drawWordLine(
     const own = placed.filter((p) => p.word === box.word).sort((a, b) => b.right - b.left - (a.right - a.left))[0];
     if (own) fillBox(context, box.colour, own.left - box.pad, box.top, own.right - own.left + 2 * box.pad, box.height);
   }
-  for (const piece of placed) {
+  // A grown word is drawn last, over its neighbours.
+  const order = paint.pop ? [...placed].sort((a, b) => Number(a.word === paint.pop!.word) - Number(b.word === paint.pop!.word)) : placed;
+  for (const piece of order) {
     if (piece.word === null || !paint.shows(piece.word)) continue;
     context.direction = piece.rtl ? "rtl" : "ltr";
+    const pop = paint.pop?.word === piece.word ? paint.pop : null;
+    if (pop) {
+      const cx = (piece.left + piece.right) / 2, cy = y - pop.rise;
+      context.save();
+      context.translate(cx, cy);
+      context.scale(pop.scale, pop.scale);
+      context.translate(-cx, -cy);
+    }
     if (isStroke) {
       context.strokeText(piece.text, piece.left, y);
-      continue;
+    } else {
+      const colour = paint.colour?.(piece.word);
+      const usual = context.fillStyle;
+      if (colour) context.fillStyle = colour;
+      context.fillText(piece.text, piece.left, y);
+      if (colour) context.fillStyle = usual;
     }
-    const colour = paint.colour?.(piece.word);
-    const usual = context.fillStyle;
-    if (colour) context.fillStyle = colour;
-    context.fillText(piece.text, piece.left, y);
-    if (colour) context.fillStyle = usual;
+    if (pop) context.restore();
   }
   context.restore();
 }
@@ -187,7 +203,7 @@ export function installBidiText(): void {
       fillBox(context, effects.background, x - pad, top, context.measureText(text).width + 2 * pad, height);
     }
     if (step && effects?.words) {
-      const { shown = Infinity, active, color, box } = effects.words;
+      const { shown = Infinity, active, color, box, scale } = effects.words;
       let before = 0;
       for (let i = 0; i < step.line; i++) before += wordCount(effects.lines[i]!);
       const paint: WordPaint = { shows: (word) => before + word < shown };
@@ -195,6 +211,9 @@ export function installBidiText(): void {
       const local = active === undefined ? -1 : active - before;
       if (box && step.first && !step.shadow && local >= 0 && local < wordCount(text) && local + before < shown) {
         paint.box = { word: local, colour: box, pad: 0.12 * style.fontSize, ...lineBox(context, style, y) };
+      }
+      if (scale && local >= 0 && local < wordCount(text) && local + before < shown) {
+        paint.pop = { word: local, scale, rise: 0.35 * style.fontSize };
       }
       drawWordLine(context, text, base, x, y, style.letterSpacing, isStroke, paint);
     } else if (base === "rtl") {

@@ -152,6 +152,9 @@ pub struct TextParams {
     pub background: Option<Rgba>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub words_per_line: Option<u32>,
+    /// How much the spoken word grows; absent = it keeps its size.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub highlight_scale: Option<f32>,
     /// Layout box in composition px, LOCAL (before `scale`). Which fields are
     /// set IS the resize mode — no mode enum to contradict them: `(None, None)`
     /// auto width, `(Some, None)` auto height (wraps), `(Some, Some)` fixed
@@ -230,6 +233,13 @@ pub enum TextAnimPreset {
     ScaleIn,
     BlurIn,
     WordReveal,
+    SlideLeft,
+    SlideRight,
+    ZoomOut,
+    Bounce,
+    SpinIn,
+    ScaleOut,
+    BlurOut,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

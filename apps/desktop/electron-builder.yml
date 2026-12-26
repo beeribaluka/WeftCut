@@ -1,7 +1,7 @@
 # appId, productName, executableName and the out/cli filter below are copies of
 # cli/identity.json; scripts/cli-identity.test.mjs holds them to it.
 appId: dev.weftcut.desktop
-productName: WeftCut
+productName: Blink Editor
 executableName: WeftCut
 # OS + arch, no version: GitHub's releases/latest/download/<asset> URL then always
 # resolves to the current build, so a download page never embeds a version. An
@@ -11,7 +11,7 @@ executableName: WeftCut
 # Expands to WeftCut-win-x64.exe, WeftCut-linux-x86_64.AppImage,
 # WeftCut-linux-amd64.deb, WeftCut-mac-arm64.dmg and WeftCut-mac-arm64.zip;
 # release.mjs pins that set.
-artifactName: ${productName}-${os}-${arch}.${ext}
+artifactName: BlinkEditor-${os}-${arch}.${ext}
 publish:
   provider: github
   owner: WeftCut
@@ -70,6 +70,10 @@ asarUnpack:
   - "**/node_modules/@weftcut/native-decode/*.so.*"
   - "**/node_modules/@weftcut/native-decode/*.dylib"
 extraResources:
+  # The bundled title fonts' license texts, which travel with the fonts.
+  - from: assets/fonts/bundled
+    to: font-licenses
+    filter: ["*/LICENSE"]
   # The `weftcut` binary (apps/desktop/cli, built by scripts/build-weftcut-cli.mjs;
   # ADR 0165). The app copies it to <userData>/cli/ at startup — THAT copy is
   # what client configs reference (stable across upgrades, and the only stable
@@ -114,7 +118,7 @@ extraResources:
 # (mac.icon below; build/icon-mac.svg says why it differs).
 win:
   target: [nsis]
-  icon: build/icon.png
+  icon: build/icon.ico
   # The file types the app opens on a double-click (ADR 0181), a copy of
   # src/main/fileAssociation/fileTypes.ts held to it by fileTypes.test.ts.
   # NSIS writes `name` as the ProgID and `description` as Explorer's Type; its
@@ -126,11 +130,11 @@ win:
   fileAssociations: &fileAssociations
     - ext: wcpr
       name: WeftCut.Project
-      description: WeftCut Project
+      description: Blink Editor Project
       mimeType: application/x-weftcut-project
     - ext: wcpk
       name: WeftCut.Pack
-      description: WeftCut Pack
+      description: Blink Editor Pack
       mimeType: application/x-weftcut-pack
   extraResources:
     # LGPL ffmpeg runtime for @weftcut/native-decode (dynamic linking + separate
@@ -219,12 +223,12 @@ mac:
     NSMicrophoneUsageDescription: "WeftCut uses the selected microphone to show the input level and record sound."
     NSAudioCaptureUsageDescription: "WeftCut records computer audio when you enable system audio for a recording."
     CFBundleDocumentTypes:
-      - CFBundleTypeName: WeftCut Project
+      - CFBundleTypeName: Blink Editor Project
         CFBundleTypeRole: Editor
         LSHandlerRank: Owner
         LSItemContentTypes: [dev.weftcut.project]
         CFBundleTypeIconSystemGenerated: 1
-      - CFBundleTypeName: WeftCut Pack
+      - CFBundleTypeName: Blink Editor Pack
         CFBundleTypeRole: Editor
         LSHandlerRank: Owner
         LSItemContentTypes: [dev.weftcut.pack]
@@ -232,13 +236,13 @@ mac:
     UTExportedTypeDeclarations:
       # JSON underneath, so Quick Look shows its text.
       - UTTypeIdentifier: dev.weftcut.project
-        UTTypeDescription: WeftCut Project
+        UTTypeDescription: Blink Editor Project
         UTTypeConformsTo: [public.json]
         UTTypeTagSpecification:
           public.filename-extension: [wcpr]
           public.mime-type: [application/x-weftcut-project]
       - UTTypeIdentifier: dev.weftcut.pack
-        UTTypeDescription: WeftCut Pack
+        UTTypeDescription: Blink Editor Pack
         UTTypeConformsTo: [public.data]
         UTTypeTagSpecification:
           public.filename-extension: [wcpk]

@@ -1054,7 +1054,9 @@ answers `changes: [{ layer_id, before, after }]`, ≤ 20 listed),
 caption-token edit plus `{ captions: true }`; the panel's explicit restyle is
 not an MCP tool), `cut_to_beat` (lay clips so each ends on a beat of the
 music), `set_caption_highlight` (word highlighting, line box,
-words per line and height of the captions), `merge_captions`, `export_captions` (SRT/WebVTT body; a read;
+words per line and height of the captions), `set_caption_look { style?, font?,
+intro?, font_size_px? }` (a whole shipped caption style, or its font, entrance
+or size, on every caption as one undo step), `merge_captions`, `export_captions` (SRT/WebVTT body; a read;
 `range` takes `start_export`'s span, snaps it the same way, clips cues to it
 and shifts them to 0).
 

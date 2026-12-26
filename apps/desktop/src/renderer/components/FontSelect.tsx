@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DEFAULT_CAPTION_FONT_FAMILY, BUNDLED_FONT_FAMILIES } from "../../shared/fonts";
+import { DEFAULT_CAPTION_FONT_FAMILY, BUNDLED_FONT_FAMILIES, TITLE_FONT_FAMILIES } from "../../shared/fonts";
 import { AppSelect } from "./AppSelect";
 import { getFontFamilies } from "./fontFamilies";
 import { useFontIndex } from "../render/fonts/fontIndexStore";
@@ -33,7 +33,7 @@ export function FontSelect({ value, onValueChange, ariaLabel, defaultValue = DEF
   }, [attempt, revision]);
 
   const names = new Map<string, string>();
-  for (const family of [...(bundled ? BUNDLED_FONT_FAMILIES : []), ...families]) {
+  for (const family of [...(bundled ? [...BUNDLED_FONT_FAMILIES, ...TITLE_FONT_FAMILIES] : []), ...families]) {
     if (!names.has(family.toLowerCase())) names.set(family.toLowerCase(), family);
   }
   // Preserve fonts from other machines, and CSS fallback chains from projects.

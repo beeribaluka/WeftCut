@@ -115,6 +115,14 @@ export const PANEL_REGISTRY: Readonly<Record<PanelKind, PanelDefinition>> = {
     initiallyOpen: true,
     duringExport: "locked",
   },
+  chat: {
+    kind: "chat",
+    titleKey: "dock_workspace.panels.chat",
+    minimumWidth: 240,
+    minimumHeight: 240,
+    initiallyOpen: true,
+    duringExport: "locked",
+  },
   caption: {
     kind: "caption",
     titleKey: "dock_workspace.panels.caption",

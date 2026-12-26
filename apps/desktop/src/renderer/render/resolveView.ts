@@ -140,6 +140,8 @@ export function resolveTextView(v: TextView, tInLayerUs: number, durUs?: number)
     const a = textAnimationAt(v.intro, v.outro, tInLayerUs, durUs, v.font_size_px, chars, v, textWords(v.content).length);
     resolved.opacity *= a.opacity;
     resolved.y += a.dy;
+    resolved.x += a.dx;
+    resolved.rotation_deg += a.rotation;
     resolved.scale_x *= a.scale;
     resolved.scale_y *= a.scale;
     // Held to whole values, so a frame near the end re-rasterizes nothing.

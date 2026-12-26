@@ -62,6 +62,7 @@ import { PreviewSection } from "../app/PreviewSection";
 import { MediaDropZone, MediaPool } from "../panels/MediaPool";
 import { TransitionsPanel } from "../panels/TransitionsPanel";
 import { AttributePanel } from "../panels/AttributePanel";
+import { ChatPanel } from "../chat/ChatPanel";
 import { CaptionPanel } from "../panels/CaptionPanel";
 import { EffectPanel } from "../panels/EffectPanel";
 import { MarkerPanel } from "../panels/MarkerPanel";
@@ -510,6 +511,11 @@ function PlayheadDockPanel() {
 }
 
 /// Same activity surface; only editor mode offers object navigation.
+function ChatDockPanel() {
+  const runtime = useDockPanelRuntime();
+  return <ChatPanel onScreen={runtime.isVisible} />;
+}
+
 function AgentDockPanel() {
   // Dock panels stay mounted behind other tabs (`renderer: "always"`).
   const runtime = useDockPanelRuntime();
@@ -570,6 +576,7 @@ const PANEL_COMPONENTS: Readonly<Record<PanelKind, () => ReactElement>> = {
   effect: EffectDockPanel,
   playhead: PlayheadDockPanel,
   agent: AgentDockPanel,
+  chat: ChatDockPanel,
   history: HistoryDockPanel,
   shots: ShotsDockPanel,
 };

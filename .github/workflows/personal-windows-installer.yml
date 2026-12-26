@@ -116,3 +116,15 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           path: apps/desktop/release/*.exe
+
+      # After the upload, so a slow or refused download never costs the
+      # installer. It fetches the pinned Hebrew model as the app would name it
+      # and compares the checksum the app will compare.
+      - name: Check the Hebrew speech model downloads
+        shell: bash
+        run: |
+          url=$(grep -o 'https://huggingface.co/ivrit-ai/[^"]*ggml-model.bin?download=true' src/shared/content-catalog.ts | head -1)
+          sha=$(grep -A3 'url: IVRIT_TURBO_URL' src/shared/content-catalog.ts | grep -oE '[0-9a-f]{64}' | head -1)
+          test -n "$url" && test -n "$sha"
+          curl --location --fail --retry 3 --silent --show-error --output "$RUNNER_TEMP/ivrit.bin" "$url"
+          echo "$sha *$RUNNER_TEMP/ivrit.bin" | sha256sum --check
