@@ -259,8 +259,8 @@ export const QUICK_ACTION_SECTIONS: readonly QuickActionSection[] = [
       {
         id: "toggleDisplayMode",
         // Fallback only; `iconFor` answers on every real render. Matches the
-        // `AbRoll` default in `appSettingsStore.ts`'s FALLBACK settings.
-        icon: DisplayModeAbRollIcon,
+        // `AllTracks` default in `appSettingsStore.ts`'s FALLBACK settings.
+        icon: DisplayModeAllTracksIcon,
         // The glyph depicts the CURRENT state, not the click's effect, so it
         // agrees with `aria-pressed` instead of contradicting it: focused core
         // lanes = pressed = A/B Roll. The "click to X" half is the hint's job.

@@ -10,7 +10,7 @@ import { PropSection } from "./PropSection";
 const ATTRIBUTES: PasteAttribute[] = ["transform", "crop", "opacity", "effects", "color", "speed", "volume"];
 
 /** The layer "copy attributes" was pressed on; session only. */
-const useCopiedAttributes = create<{ sourceId: string | null; ticked: PasteAttribute[] }>(() => ({ sourceId: null, ticked: ["transform"] }));
+export const useCopiedAttributes = create<{ sourceId: string | null; ticked: PasteAttribute[] }>(() => ({ sourceId: null, ticked: ["transform"] }));
 
 export function PasteAttributes({ layer, name, onMutated }: { layer: LayerSummary; name: string; onMutated: () => Promise<void> }) {
   const { t } = useTranslation();

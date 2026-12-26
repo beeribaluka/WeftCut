@@ -163,7 +163,7 @@ html.platform-mac :is(.startup-titlebar, .agent-titlebar, .perf-titlebar) {
 }
 
 .splash-wordmark {
-  color: #dce8fb;
+  color: var(--foreground);
   font-size: var(--font-size-display);
   font-weight: 600;
   letter-spacing: 0.22em;
@@ -398,7 +398,7 @@ html.platform-mac :is(.startup-titlebar, .agent-titlebar, .perf-titlebar) {
 .project-open-name {
   font-size: var(--font-size-title);
   font-weight: 500;
-  color: #dce8fb;
+  color: var(--foreground);
   max-width: 100%;
   white-space: nowrap;
   overflow: hidden;

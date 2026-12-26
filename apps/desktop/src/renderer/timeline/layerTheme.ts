@@ -1,4 +1,5 @@
 import type { LayerParamsView } from "../ipc";
+import { COLOR_PALETTES, type ColorPalette } from "../../shared/color-themes";
 
 export interface TimelineLayerTheme {
   surface: string;
@@ -33,5 +34,19 @@ export function timelineLayerTheme(
   if (kind === "Color") {
     return { surface: colorHint, accent: "transparent" };
   }
-  return THEMES[kind];
+  const palette = activePalette();
+  if (!palette) return THEMES[kind];
+  const { clip } = palette;
+  const surface = {
+    VideoClip: clip.video, Audio: clip.audio, ImageOverlay: clip.image,
+    Text: clip.text, Motif: clip.motif, CompositionRef: clip.group,
+  }[kind];
+  // The waveform is drawn in the accent, so it follows the clip's surface.
+  return { surface, accent: kind === "Audio" ? clip.wave : THEMES[kind].accent };
+}
+
+/** The palette on screen, or null for the upstream dark theme. */
+function activePalette(): ColorPalette | null {
+  const id = typeof document === "undefined" ? undefined : document.documentElement.dataset.colorTheme;
+  return id && Object.hasOwn(COLOR_PALETTES, id) ? COLOR_PALETTES[id as keyof typeof COLOR_PALETTES] : null;
 }

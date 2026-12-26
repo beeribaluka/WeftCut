@@ -1,3 +1,5 @@
+import { applyColorTheme } from "../theme/applyColorTheme";
+import { readColorTheme, type ColorTheme } from "../../shared/color-themes";
 // App-level settings store (`docs/data-model.md`).
 //
 // Strict app-level scope: one value across every project. The Electron main
@@ -52,6 +54,7 @@ export const useAppSettingsStore = create<AppSettingsState & AppSettingsActions>
     loaded: false,
     hydrate: (next) => {
       applyLayoutTheme(next.layout_theme);
+      applyColorTheme(next.color_theme);
       hydrateResourceAllocation(next.resource_allocation);
       notifyResourceSettingsChanged();
       hydratePerformanceSettings(next.performance,
@@ -83,6 +86,14 @@ export const useDisplayMode = (): DisplayMode =>
   useAppSettingsStore((s) => s.settings.display_mode);
 export const useDeltaWindowUs = (): number =>
   useAppSettingsStore((s) => s.settings.delta_window_us);
+export const useColorTheme = (): ColorTheme =>
+  useAppSettingsStore((s) => readColorTheme(s.settings.color_theme));
+export const useGaplessTimeline = (): boolean =>
+  useAppSettingsStore((s) => s.settings.gapless_timeline);
+export function toggleGaplessTimeline(): Promise<AppSettings> {
+  const current = useAppSettingsStore.getState().settings.gapless_timeline;
+  return setAppSettings({ gapless_timeline: !current });
+}
 export const useTailSnapEnabled = (): boolean =>
   useAppSettingsStore((s) => s.settings.tail_snap_enabled);
 export const useTailSnapStrengthPx = (): number =>

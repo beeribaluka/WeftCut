@@ -422,6 +422,8 @@ export function createTsActorHost(deps: TsActorHostDeps): TsActorHost {
     },
     initial: blankProject(idGen, 'untitled'), idGen, clock: () => new Date().toISOString(), motifs,
     autoDeleteEmptyTracks: () => deps.appSettings?.get().auto_delete_empty_tracks ?? true,
+    gaplessMainTrack: () => deps.appSettings?.get().gapless_timeline ?? false,
+    audioTracksBelow: () => deps.appSettings !== undefined,
     defaultTextFont: () => deps.appSettings?.get().default_text_font,
     // Read at each creation, so an edit to TASTE.md reaches the next layer
     // without a reload. `opened` is assigned below; this runs only later.

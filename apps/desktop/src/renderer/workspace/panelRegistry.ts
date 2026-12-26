@@ -67,6 +67,13 @@ export const PANEL_REGISTRY: Readonly<Record<PanelKind, PanelDefinition>> = {
     initiallyOpen: true,
     duringExport: "locked",
   },
+  text: {
+    kind: "text",
+    titleKey: "dock_workspace.panels.text",
+    ...TOOL_MINIMUM,
+    initiallyOpen: true,
+    duringExport: "locked",
+  },
   // Open by default and tabbed with the Media Pool (see createEditingLayout):
   // the panel EXISTS to be stumbled over (#16 — transition authoring was
   // unreachable without knowing the right-click-on-a-cut gesture), so hiding
@@ -98,7 +105,7 @@ export const PANEL_REGISTRY: Readonly<Record<PanelKind, PanelDefinition>> = {
     kind: "quick-actions",
     titleKey: "dock_workspace.panels.quick-actions",
     ...STRIP_MINIMUM,
-    initiallyOpen: true,
+    initiallyOpen: false,
     duringExport: "locked",
   },
   attribute: {
@@ -112,7 +119,7 @@ export const PANEL_REGISTRY: Readonly<Record<PanelKind, PanelDefinition>> = {
     kind: "caption",
     titleKey: "dock_workspace.panels.caption",
     ...TOOL_MINIMUM,
-    initiallyOpen: false,
+    initiallyOpen: true,
     duringExport: "locked",
   },
   // Closed by default, and the one Panel whose absence LOSES something: a
@@ -131,7 +138,7 @@ export const PANEL_REGISTRY: Readonly<Record<PanelKind, PanelDefinition>> = {
     kind: "role-mixer",
     titleKey: "dock_workspace.panels.role-mixer",
     ...TOOL_MINIMUM,
-    initiallyOpen: false,
+    initiallyOpen: true,
     duringExport: "locked",
   },
   effect: {
@@ -145,7 +152,7 @@ export const PANEL_REGISTRY: Readonly<Record<PanelKind, PanelDefinition>> = {
     kind: "playhead",
     titleKey: "dock_workspace.panels.playhead",
     ...TOOL_MINIMUM,
-    initiallyOpen: true,
+    initiallyOpen: false,
     duringExport: "locked",
   },
   agent: {
@@ -181,6 +188,12 @@ export const PANEL_REGISTRY: Readonly<Record<PanelKind, PanelDefinition>> = {
 export function panelTitle(kind: PanelKind): string {
   return i18n.t(PANEL_REGISTRY[kind].titleKey);
 }
+
+/** The library's tabs, top left, in the order they are shown. Their tabs draw
+ *  an icon over the name. */
+export const LIBRARY_PANEL_KINDS: readonly [PanelKind, ...PanelKind[]] = [
+  "media", "role-mixer", "text", "effect", "transitions", "caption",
+];
 
 export const EDITING_OPEN_PANEL_KINDS = PANEL_KINDS.filter(
   (kind) => PANEL_REGISTRY[kind].initiallyOpen,

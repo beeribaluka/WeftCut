@@ -1,0 +1,116 @@
+// The redesigned editor: the default layout and classic theme, the toolbar, the
+// main track magnet through the UI's own commands, and switching color themes.
+// Set DESIGN_SHOTS to a folder to keep screenshots.
+import { test, expect } from '@playwright/test'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { execFileSync } from 'node:child_process'
+import path from 'node:path'
+import type { Page } from '@playwright/test'
+import { launchApp, newProject, summary, tmpDir, invokeCmd } from '../electron/helpers/driver'
+import type { WeftcutApi } from '../../src/shared/ipc'
+
+const S = 1_000_000
+const ffmpeg = process.env.FFMPEG || 'ffmpeg'
+const make = (args: string[], out: string) => { execFileSync(ffmpeg, ['-v', 'error', '-y', ...args, out]); return out }
+
+async function connect(page: Page) {
+  const api = await page.evaluate(() => (window as unknown as { api: WeftcutApi }).api.mcp.getInfo()) as { url: string; bearer_token: string }
+  const client = new Client({ name: 'design-e2e', version: '1' }, { capabilities: {} })
+  await client.connect(new StreamableHTTPClientTransport(new URL(api.url), { requestInit: { headers: { Authorization: `Bearer ${api.bearer_token}` } } }))
+  return async <T = any>(name: string, args: Record<string, unknown> = {}): Promise<T> => {
+    const result = await client.callTool({ name, arguments: args }, undefined, { timeout: 120_000 })
+    expect(result.isError, `${name}: ${JSON.stringify(result.content)}`).toBeFalsy()
+    return (result.structuredContent ?? JSON.parse((result.content as Array<{ text: string }>)[0]!.text)) as T
+  }
+}
+
+const aRoll = async (page: Page) => (await summary(page)).tracks.find((t) => t.layers.some((l) => l.kind === 'VideoClip'))!.layers
+  .map((l) => [l.t_start_us, l.t_end_us])
+
+test('the classic layout, the toolbar, the magnet and the color themes', async () => {
+  test.setTimeout(600_000)
+  const shots = process.env.DESIGN_SHOTS || tmpDir('weftcut-design-shots-')
+  const dir = tmpDir('weftcut-design-media-')
+  const enc = ['-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p']
+  const clip = (name: string, a: string, b: string) => make(['-f', 'lavfi', '-i', `gradients=s=1080x1920:c0=${a}:c1=${b}:x0=0:y0=0:x1=1080:y1=1920:speed=0.02:r=30:d=6`,
+    '-vf', 'drawbox=x=290:y=760:w=500:h=500:color=white@0.8:t=fill', ...enc], path.join(dir, name))
+  const beach = clip('beach.mp4', '0x8c6a55', '0xd9b99b')
+  const field = clip('field.mp4', '0x5f735c', '0xafc0a7')
+  const sea = clip('sea.mp4', '0x52707e', '0xa9c1cc')
+  const music = make(['-f', 'lavfi', '-i', 'aevalsrc=0.2*sin(2*PI*220*t)*exp(-6*mod(t\\,0.5)):s=48000:d=16'], path.join(dir, 'music.wav'))
+
+  const { app, page } = await launchApp({ userDataDir: tmpDir('weftcut-design-userdata-'), locale: 'he-IL' })
+  try {
+    await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]!; w.setContentSize(1536, 832) })
+    await newProject(page, { parentFolder: tmpDir('weftcut-design-project-'), name: 'first-video', canvas: { width: 1080, height: 1920, fpsNum: 30, fpsDen: 1 } })
+    await expect(page.locator('html')).toHaveAttribute('data-color-theme', 'classic')
+    await expect(page.locator('.edit-toolbar')).toBeVisible()
+    // The launch splash fades out over the editor.
+    await page.waitForTimeout(3000)
+    await page.screenshot({ path: path.join(shots, 'empty.png') })
+    // The dock fits its host: no scrollbar eats the right edge.
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.dv-view:has(> .weft-dockview)')]
+      .every((e) => e.clientWidth === Math.round(e.getBoundingClientRect().width)))).toBe(true)
+
+    const call = await connect(page)
+    const media = (await call('import_media', { paths: [beach, field, sea, music] })).media.map((m: any) => m.media_id)
+    const video = (media_id: string, from: number, to: number) => ({ t_start_us: from * S, t_end_us: to * S, content: { kind: 'video', media_id, src_in_us: 0, audio: 'none' } })
+    const tracks = (await summary(page)).tracks
+    const main = tracks.find((t) => (t as { role?: string }).role === 'a-roll')!.id
+    const first = await call('add_layers', { layers: [{ ...video(media[0], 0, 5), track_id: main }] })
+    const lane = first.layers[0].track_id
+    const second = (await call('add_layers', { layers: [{ ...video(media[1], 5, 9), track_id: lane }] })).layers[0].layer_id
+    await call('add_layers', { layers: [{ ...video(media[2], 9, 14), track_id: lane }] })
+    await call('add_layers', { layers: [{ t_start_us: 0, t_end_us: 14 * S, content: { kind: 'audio', media_id: media[3], src_in_us: 0 } }] })
+    await call('add_layers', { layers: [{ t_start_us: 1 * S, t_end_us: 4 * S, content: { kind: 'text', content: 'קיץ מתחיל כאן' }, transform: { x: 540, y: 1500 } }] })
+
+
+    // The new sound track sits under the picture.
+    expect((await summary(page)).tracks[0]!.layers.map((l) => l.kind)).toEqual(['Audio'])
+
+    // A user delete closes the hole; the toolbar's magnet button switches that off.
+    await invokeCmd(page, 'delete_layers', { layerIds: [second] })
+    await expect.poll(() => aRoll(page)).toEqual([[0, 5 * S], [5 * S, 10 * S]])
+    await invokeCmd(page, 'project_undo')
+    await expect.poll(async () => (await aRoll(page)).length).toBe(3)
+    const magnet = page.locator('[data-toolbar-action="magnet"]')
+    await expect(magnet).toHaveAttribute('aria-pressed', 'true')
+    await magnet.click()
+    await expect(magnet).toHaveAttribute('aria-pressed', 'false')
+    await invokeCmd(page, 'delete_layers', { layerIds: [second] })
+    await expect.poll(() => aRoll(page)).toEqual([[0, 5 * S], [9 * S, 14 * S]])
+    await invokeCmd(page, 'project_undo')
+    await magnet.click()
+
+    // Select a clip and use a toolbar operation on it.
+    await page.locator(`[data-layer-id="${second}"]`).click()
+    await page.locator('[data-toolbar-action="mirror"]').click()
+    await expect.poll(async () => ((await summary(page)).tracks.flatMap((t) => t.layers).find((l) => l.id === second)!.params as { flip_h?: boolean }).flip_h).toBe(true)
+    await page.waitForTimeout(2500)
+    await page.screenshot({ path: path.join(shots, 'classic.png') })
+
+    for (const tab of ['text', 'role-mixer', 'effect', 'transitions', 'caption', 'media']) {
+      await page.locator(`.weft-dock-tab[data-panel-kind="${tab}"]`).click()
+      await page.waitForTimeout(500)
+      await page.screenshot({ path: path.join(shots, `tab-${tab}.png`) })
+    }
+    await page.locator('.weft-dock-tab[data-panel-kind="text"]').click()
+    const before = (await summary(page)).tracks.flatMap((t) => t.layers).length
+    await page.locator('.library-card:visible').first().click()
+    await expect.poll(async () => (await summary(page)).tracks.flatMap((t) => t.layers).length).toBe(before + 1)
+
+    for (const theme of ['cream', 'modern', 'tech', 'soft', 'nature', 'dark']) {
+      await invokeCmd(page, 'app_settings_set', { patch: { color_theme: theme } })
+      await expect(page.locator('html')).toHaveAttribute('data-color-theme', theme)
+      await page.waitForTimeout(1500)
+      await page.screenshot({ path: path.join(shots, `theme-${theme}.png`) })
+    }
+    await invokeCmd(page, 'app_settings_set', { patch: { color_theme: 'classic' } })
+    await page.keyboard.press('Control+Comma')
+    await page.waitForTimeout(800)
+    await page.screenshot({ path: path.join(shots, 'settings.png') })
+  } finally {
+    await app.close()
+  }
+})

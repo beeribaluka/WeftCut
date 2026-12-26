@@ -164,8 +164,11 @@ export function insertSorted(track: Track, layer: Layer): void {
  *  would stop playing or go silent, which no automatic placement may decide. */
 export function pickFreeOverlayTrack(c: Composition, t0: number, t1: number): Uuid | null {
   const tracks = [...c.tracks].reverse()
+  const skeleton = c.tracks.findIndex((t) => t.role !== null)
   for (const t of tracks) {
     if (t.role !== null || t.locked || !t.enabled || t.muted) continue
+    // Under the picture, a sound track would hide what lands on it.
+    if (c.tracks.indexOf(t) < skeleton && t.layers.length > 0 && t.layers.every((l) => l.params.kind === 'Audio')) continue
     const free = t.layers.every((l) => !(t0 < l.t_end_us && l.t_start_us < t1))
     if (free) return t.id
   }

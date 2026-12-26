@@ -86,8 +86,15 @@ Behaviour changed from upstream: export now accepts a frame rate above the canva
 exact output size; the tests that asserted the refusals were updated, and `CanvasSection` tests use another
 off-list size.
 
+## Redesign (branch `design-classic`)
+- Classic layout: library tabs, player, details, full-width timeline with one toolbar row. Workspace layout version 2 resets a saved layout once.
+- Six color themes plus the original dark one, in Settings; classic is the default. Frank Ruhl Libre is bundled (OFL-1.1).
+- Main track magnet (`gapless_timeline`, on by default): user edits leave no gaps on the A roll. New sound tracks sit under the picture.
+- Checked on Linux: `e2e/personal/` 9 of 9 pass, `npm run typecheck` pass, unit tests pass except the known container FFmpeg failure. Not tried on the laptop.
+- Missing compared with the mockup: stickers and filters tabs, AI generation, preview on hover, share button, media sub-menu. Dragging a clip between two adjacent clips does not reorder them.
+
 ## Updates
-- `UPSTREAM_UPDATES_ENABLED = false` (`src/main/updates.ts`): the personal build never offers upstream releases.
+- `UPSTREAM_UPDATES_ENABLED = false` (`src/main/updates.ts`): the personal build never offers upstream releases (the constant lives in `src/shared/updates.ts`; its Settings switch is hidden).
 
 ## Known issues
 - Reverse renders only the stretch the clip plays plus 1 s each side; a reversed clip cannot be trimmed further than that.

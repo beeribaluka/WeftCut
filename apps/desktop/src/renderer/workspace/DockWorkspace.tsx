@@ -34,6 +34,13 @@ import {
   GripVerticalIcon,
   LockIcon,
   TextAlignStartIcon,
+  CaptionsIcon,
+  FilmIcon,
+  MusicIcon,
+  SparklesIcon,
+  SquaresUniteIcon,
+  TypeIcon,
+  type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useUiScale } from "../settings/layoutTheme";
@@ -47,6 +54,10 @@ import {
   type EdgeAxis,
 } from "../hooks/useEdgeOverflow";
 import { Timeline } from "../timeline/Timeline";
+import { EditToolbar } from "../timeline/EditToolbar";
+import { TextPanel } from "../panels/TextPanel";
+import { AudioActions } from "../panels/AudioActions";
+import { useColorTheme } from "../settings/appSettingsStore";
 import { PreviewSection } from "../app/PreviewSection";
 import { MediaDropZone, MediaPool } from "../panels/MediaPool";
 import { TransitionsPanel } from "../panels/TransitionsPanel";
@@ -112,6 +123,7 @@ import {
   DOCK_TAB_COMPONENT_ID,
   PANEL_KINDS,
   PANEL_REGISTRY,
+  LIBRARY_PANEL_KINDS,
   stripThickness,
   isPanelKind,
   panelIdOf,
@@ -278,9 +290,20 @@ function TimelineDockPanel() {
   // The instance is null only for the unbound row the Dock builds before the
   // first summary names a root, which `compositionOrRoot` reads as the root.
   const comp = useComposition(runtime.instance);
+  const chrome = useWorkspaceChrome();
+  // Clip colors are painted into canvases; a new theme rebuilds them.
+  const colorTheme = useColorTheme();
   return (
     <section className="timeline">
+      <EditToolbar
+        fpsNum={comp?.fps_num ?? 30}
+        fpsDen={comp?.fps_den ?? 1}
+        locked={contracts.editingLocked ?? false}
+        onMutated={contracts.onMutated}
+        openPanel={chrome.openPanel}
+      />
       <Timeline
+        key={colorTheme}
         compositionId={runtime.instance}
         tracks={comp?.tracks ?? []}
         links={comp?.links ?? []}
@@ -429,6 +452,7 @@ function RoleMixerDockPanel() {
   const runtime = useDockPanelRuntime();
   return (
     <div className="weft-dock-panel-scroll">
+      <AudioActions onImport={contracts.onImportMedia} />
       <RoleMixerPanel onMutated={contracts.onMutated} visible={runtime.isVisible} />
     </div>
   );
@@ -523,8 +547,18 @@ function TransitionsDockPanel() {
   );
 }
 
+function TextDockPanel() {
+  const contracts = useContracts();
+  return (
+    <div className="weft-dock-panel-scroll">
+      <TextPanel onMutated={contracts.onMutated} />
+    </div>
+  );
+}
+
 const PANEL_COMPONENTS: Readonly<Record<PanelKind, () => ReactElement>> = {
   media: MediaDockPanel,
+  text: TextDockPanel,
   transitions: TransitionsDockPanel,
   preview: PreviewDockPanel,
   timeline: TimelineDockPanel,
@@ -980,6 +1014,15 @@ function PanelTabContextMenu({
   );
 }
 
+const LIBRARY_ICONS: Partial<Record<PanelKind, LucideIcon>> = {
+  media: FilmIcon,
+  "role-mixer": MusicIcon,
+  text: TypeIcon,
+  effect: SparklesIcon,
+  transitions: SquaresUniteIcon,
+  caption: CaptionsIcon,
+};
+
 /** The standard Panel tab: label, selection marker, hover tracking,
  *  double-click-to-maximize, and right-click-to-close. */
 function DockPanelTab({
@@ -993,10 +1036,11 @@ function DockPanelTab({
 }) {
   const chrome = useWorkspaceChrome();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const LibraryIcon = kind !== null && LIBRARY_PANEL_KINDS.includes(kind) ? LIBRARY_ICONS[kind] : undefined;
   return (
     <>
       <div
-        className="weft-dock-tab"
+        className={LibraryIcon ? "weft-dock-tab weft-dock-tab--library" : "weft-dock-tab"}
         data-panel-kind={kind ?? undefined}
         onPointerEnter={() => chrome.setHoveredPanel(id)}
         onPointerLeave={() => chrome.setHoveredPanel(null)}
@@ -1015,6 +1059,7 @@ function DockPanelTab({
         {/* Selection marker: CSS shows it (and the bottom accent) only on
             `.dv-active-tab` — this renderer isn't re-run on activation
             changes, so the marker lives in the DOM of every tab. */}
+        {LibraryIcon && <AppIcon icon={LibraryIcon} size="heading" aria-hidden="true" />}
         <span className="weft-dock-tab-label">{title}</span>
         <AppIcon icon={TextAlignStartIcon} size="body" className="weft-dock-tab-active-icon" aria-hidden="true" />
       </div>

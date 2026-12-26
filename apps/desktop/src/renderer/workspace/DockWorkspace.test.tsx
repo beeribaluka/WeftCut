@@ -862,7 +862,7 @@ describe("DockWorkspace React integration", () => {
     render(<DockWorkspace contracts={contracts} />);
 
     fireEvent.doubleClick(document.querySelector(".weft-dock-tab--grip")!);
-    expect(dock.panels.get("quick-actions")?.api.maximize).not.toHaveBeenCalled();
+    for (const panel of dock.panels.values()) expect(panel.api.maximize).not.toHaveBeenCalled();
   });
 
   it("closes the strip from the grip's context menu", async () => {
@@ -879,6 +879,8 @@ describe("DockWorkspace React integration", () => {
 
     render(<DockWorkspace contracts={contracts} />);
 
+    // The strip is no longer part of the baseline; open it first.
+    act(() => { (dock.api as DockviewApi).addPanel({ id: "quick-actions", component: "weftcut-panel" }); });
     // Captured up front: closing removes the panel from the harness's map.
     const strip = dock.panels.get("quick-actions");
     fireEvent.contextMenu(document.querySelector(".weft-dock-tab--grip")!);
@@ -1310,14 +1312,14 @@ describe("DockWorkspace React integration", () => {
 
     expect(screen.getByRole("region", { name: "Empty workspace" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Open Panel/ }));
-    fireEvent.click(await screen.findByText("Role Mixer"));
+    fireEvent.click(await screen.findByText("Markers"));
     expect(dock.addPanel.mock.calls.some(([options]) =>
-      (options as { id?: string }).id === "role-mixer"
+      (options as { id?: string }).id === "marker"
     )).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "Reset Workspace" }));
     expect(dock.fromJSON).toHaveBeenCalledOnce();
     expect(new Set(dock.panels.keys())).toEqual(new Set(EDITING_OPEN_PANEL_KINDS));
-    expect(dock.panels.has("role-mixer")).toBe(false);
+    expect(dock.panels.has("marker")).toBe(false);
   });
 });

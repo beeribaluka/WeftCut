@@ -11,6 +11,7 @@ import {
   DOCK_COMPONENT_ID,
   DOCK_TAB_COMPONENT_ID,
   stripThickness,
+  LIBRARY_PANEL_KINDS,
   panelMinimum,
   panelIdOf,
   panelTitle,
@@ -22,6 +23,7 @@ import {
 import {
   WEFTCUT_LAYOUT_VERSION,
   createEditingLayout,
+  editingSizes,
   normalizeLayout,
   type PanelPlacement,
   type PanelPlacements,
@@ -320,68 +322,36 @@ export class DockWorkspaceAdapter implements DockWorkspaceController {
 
     const width = positiveSize(viewport?.width ?? this.api.width, 1_000);
     const height = positiveSize(viewport?.height ?? this.api.height, 720);
-    // The Quick Actions strip claims a fixed slice of width; everything else
-    // divides the remainder. Mirrors `createEditingLayout`'s `bodyWidth`, so
-    // the imperative first-boot tree and the declarative reset baseline agree.
-    const stripWidth = stripThickness();
-    const bodyWidth = Math.max(1, width - stripWidth);
-    const editorHeight = Math.round(height * 0.72);
-    const columnWidth = Math.round(bodyWidth * 0.25);
-    const playheadHeight = Math.round(editorHeight * 0.4);
-
-    const media = this.addPanel("media", {
-      initialWidth: Math.round(bodyWidth * 0.22),
-    });
-    this.addPanel("transitions", {
-      position: { referencePanel: "media", direction: "within" },
-      inactive: true,
-    });
+    // Mirrors `createEditingLayout`, so the imperative first-boot tree and the
+    // declarative reset baseline agree.
+    const { editorHeight, libraryWidth, previewWidth, detailsWidth } = editingSizes(width, height);
+    const [first, ...tabs] = LIBRARY_PANEL_KINDS;
+    const media = this.addPanel(first, { initialWidth: libraryWidth });
+    for (const kind of tabs) {
+      this.addPanel(kind, {
+        position: { referencePanel: first, direction: "within" },
+        inactive: true,
+      });
+    }
     this.addPanel("preview", {
-      position: { referencePanel: "media", direction: "right" },
-      initialWidth: Math.round(bodyWidth * 0.53),
+      position: { referencePanel: first, direction: "right" },
+      initialWidth: previewWidth,
     });
-    // The right column is a vertical split, not a tab stack: the Playhead
-    // Panel takes the top on its own so the stack under the playhead — how
-    // A/B-Roll is read — is on screen from the first launch, and the
-    // inspector's tabs sit below it. `playhead` therefore anchors the column,
-    // and Attribute splits off it downward.
-    const playhead = this.addPanel("playhead", {
+    const details = this.addPanel("attribute", {
       position: { referencePanel: "preview", direction: "right" },
-      initialWidth: columnWidth,
-    });
-    this.addPanel("attribute", {
-      position: { referencePanel: "playhead", direction: "below" },
-    });
-    this.addPanel("effect", {
-      position: { referencePanel: "attribute", direction: "within" },
-      inactive: true,
+      initialWidth: detailsWidth,
     });
     const timeline = this.addPanel("timeline", {
       position: { direction: "below" },
-      initialHeight: Math.round(height * 0.28),
-    });
-    // Inserted LAST and root-relative so it ends up beside the whole grid —
-    // the editor row and the Timeline row both — giving one full-height edge
-    // bar. Inserting it first instead would leave the root-relative Timeline
-    // spanning underneath it.
-    const strip = this.addPanel("quick-actions", {
-      position: { direction: "left" },
-      initialWidth: stripWidth,
+      initialHeight: height - editorHeight,
     });
 
     // `initialWidth` sizes the newly inserted split, so later insertions can
     // redistribute an earlier sibling. Clamp the anchored columns after the
-    // complete tree exists; Preview naturally receives the 53% remainder.
-    strip?.api.setSize({ width: stripWidth });
-    media?.api.setSize({ width: Math.round(bodyWidth * 0.22) });
-    timeline?.api.setSize({ height: Math.round(height * 0.28) });
-    // Last, and both axes in one call: the Playhead group sits one level deeper
-    // than the other columns, so `width` is its ORTHOGONAL size and bubbles up
-    // to size the whole right column, while `height` splits that column against
-    // the inspector. The Timeline clamp has to land first — `playheadHeight` is
-    // a share of the editor row, which only reaches its final height once the
-    // Timeline row has taken its own.
-    playhead?.api.setSize({ width: columnWidth, height: playheadHeight });
+    // complete tree exists; Preview receives the remainder.
+    media?.api.setSize({ width: libraryWidth });
+    details?.api.setSize({ width: detailsWidth });
+    timeline?.api.setSize({ height: height - editorHeight });
     this.captureOpenPlacements();
     this.emitChange();
     return true;
@@ -897,6 +867,14 @@ export class DockWorkspaceAdapter implements DockWorkspaceController {
       }
       return undefined;
     };
+    // A library tab reopens beside its siblings when any of them is open.
+    if (kind !== "media" && LIBRARY_PANEL_KINDS.includes(kind)) {
+      const sibling = firstOpen(...LIBRARY_PANEL_KINDS);
+      if (sibling) {
+        this.addPanel(kind, { position: { referencePanel: sibling, direction: "within" } });
+        return;
+      }
+    }
     if (kind === "media") {
       const reference = firstOpen(
         "preview", "attribute", "effect", "playhead", "caption", "role-mixer", "timeline",
@@ -949,8 +927,9 @@ export class DockWorkspaceAdapter implements DockWorkspaceController {
       return;
     }
 
+    // Tool Panels tab into the details column, never into the library's tabs.
     const contextual = firstOpen(
-      "attribute", "effect", "playhead", "caption", "role-mixer",
+      "attribute", "playhead", "marker", "history", "agent", "shots",
     );
     if (contextual) {
       this.addPanel(kind, {

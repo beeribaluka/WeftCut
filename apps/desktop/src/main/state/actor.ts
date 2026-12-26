@@ -39,6 +39,8 @@ import { applyRestackLayer, applyRestackLayerAgainstTrack, type RestackPosition 
 import { applyTrimLayer } from './mutations/trim'
 import { applyDeleteLayer } from './mutations/delete'
 import { withTrackCleanup } from './mutations/trackCleanup'
+import { newAudioTracks, sinkTracks } from './mutations/audioBelow'
+import { closeMainTrackGaps, mainTrackChanged } from './mutations/gapless'
 import { applyRippleDeleteGap, applyRippleDeleteLayers, applyRippleDeletePart, type RippleDeletePartResult, type RippleDeleteResult, type RippleGapResult } from './mutations/ripple'
 import { applyPasteLayer, applyPasteLayers, pasteLayerInterval } from './mutations/duplicate'
 import { applySplitLayer, applySplitLayerBatch, parseDiscardSegments } from './mutations/split'
@@ -190,6 +192,10 @@ export interface ActorOptions {
   motifs?: ProjectMotifAccess
   /** Live app preference, sampled for each edit; never part of history. */
   autoDeleteEmptyTracks?: () => boolean
+  /** The main track magnet, sampled for each user edit; absent is off. */
+  gaplessMainTrack?: () => boolean
+  /** Move tracks that become audio-only under the picture (mutations/audioBelow.ts). */
+  audioTracksBelow?: () => boolean
   /** Live default for authored text, shared by UI and MCP. */
   defaultTextFont?: () => string | undefined
   /** The project's merged style tokens (`project://taste`), which new layers
@@ -376,21 +382,23 @@ export function createActor(opts: ActorOptions): ActorHandle {
       droppedTransitions = measureEditStage('reconcile_transitions', () => reconcileTransitions(draft))
       droppedMarkers = measureEditStage('reconcile_markers', () => reconcileMarkers(draft))
     }))
+    const gapless = who().kind === 'User' && opts.gaplessMainTrack?.() === true ? packMainTracks(current(), next) : next
+    const packed = opts.audioTracksBelow?.() === true ? sinkNewAudioTracks(current(), gapless) : gapless
     // No-op guard: recording an identical snapshot would waste a history slot and
     // an op_id, and would fool the undo-unwind property's state-change detector
     // (two entries with the same state look like "bottom"). By VALUE, because a
     // recipe that lifts a layer and reinserts it where it was (a move the grid
     // rounds home) dirties the draft and changes nothing. Immer shares every
     // untouched subtree, so this walks only what the recipe touched.
-    if (isDeepStrictEqual(next, current())) return value
-    measureEditStage('locked_layer_check', () => assertLockedLayersUnchanged(current(), next))
+    if (isDeepStrictEqual(packed, current())) return value
+    measureEditStage('locked_layer_check', () => assertLockedLayersUnchanged(current(), packed))
     // Every recorded edit is a modification, so `metadata.modified_at` takes
     // the commit's timestamp — the one cheap dirty signal a client has. After
     // the no-op guard, so an unchanged draft stays the very same object; before
     // validate, so what is validated is what is recorded. Unrecorded writes
     // (settings, the envelope, flags) are setup and leave it alone.
     const ts = clock()
-    const stamped = measureEditStage('stamp', () => produce(next, (d) => { d.metadata.modified_at = ts }))
+    const stamped = measureEditStage('stamp', () => produce(packed, (d) => { d.metadata.modified_at = ts }))
     measureEditStage('validate', () => runValidate(stamped))
     const refs = typeof affected === 'function' ? affected(value) : affected
     const opId = idGen() // AFTER validate — failed validate consumes no op_id
@@ -400,6 +408,37 @@ export function createActor(opts: ActorOptions): ActorHandle {
     logDroppedTransitions(droppedTransitions) // after record — a failed validate logs nothing
     logDroppedMarkers(droppedMarkers)
     return value
+  }
+
+  /** The main track magnet (mutations/gapless.ts), in the same snapshot as the
+   *  edit that opened the gap, so one undo takes both. When the packed state
+   *  would not validate, the edit stands as the user made it. */
+  function packMainTracks(before: Project, edited: Project): Project {
+    const changed = Object.values(edited.compositions).filter((c) => mainTrackChanged(before.compositions[c.id], c)).map((c) => c.id)
+    if (changed.length === 0) return edited
+    const packed = produce(edited, (draft) => {
+      for (const id of changed) closeMainTrackGaps(draft.compositions[id])
+      reconcileTransitions(draft)
+      reconcileMarkers(draft)
+    })
+    try {
+      assertLockedLayersUnchanged(edited, packed)
+      validate(packed)
+    } catch (err) {
+      console.warn('[actor] main track magnet skipped: the packed timeline does not validate', err)
+      return edited
+    }
+    return packed
+  }
+
+  function sinkNewAudioTracks(before: Project, edited: Project): Project {
+    const moves = Object.values(edited.compositions)
+      .map((c) => [c.id, new Set(newAudioTracks(before.compositions[c.id], c).map((t) => t.id))] as const)
+      .filter(([, ids]) => ids.size > 0)
+    if (moves.length === 0) return edited
+    return produce(edited, (draft) => {
+      for (const [id, ids] of moves) sinkTracks(draft.compositions[id]!, ids)
+    })
   }
 
   /** One status-log row per reconcile-dropped transition. Best-effort: a

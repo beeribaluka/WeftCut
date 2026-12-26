@@ -1,3 +1,4 @@
+import { isColorTheme, readColorTheme } from '../shared/color-themes'
 import { changeExportPresets, readExportPresets, exportPresetLibrary, DEFAULT_EXPORT_PRESET_ID } from '../shared/export-presets';
 // App-level preferences persisted at <userData>/app_settings.json, owned by the
 // Electron main process. One value across every project (no per-project override).
@@ -100,6 +101,9 @@ export function createAppSettingsStore(deps: PerformanceEnvironment & { cores?: 
     // Old aggregate budgets remain manual; adoption is an explicit UI edit.
     const policy = readPerformancePolicy(parsed.performance_policy)
       ?? (parsed.performance_policy === null || budgets || parsed.performance ? null : DEFAULT_PERFORMANCE_POLICY)
+    // A file without a color theme predates the redesigned editor, which shows
+    // every track (text and audio included) and a media grid: adopt both once.
+    const predatesRedesign = parsed.color_theme === undefined
     return project({
       export_auto_overwrite: parsed.export_auto_overwrite === true,
       export_presets: readExportPresets(parsed.export_presets),
@@ -113,6 +117,7 @@ export function createAppSettingsStore(deps: PerformanceEnvironment & { cores?: 
       release_notes_seen_version: typeof parsed.release_notes_seen_version === 'string' && parsed.release_notes_seen_version !== ''
         ? parsed.release_notes_seen_version : undefined,
       layout_theme: readLayoutTheme(parsed.layout_theme),
+      color_theme: readColorTheme(parsed.color_theme),
       resource_policy: readResourcePolicy(parsed.resource_policy),
       performance: budgets ? resolvePerformanceBudgets(budgets, calibration) : readPerformanceSettings(parsed.performance),
       performance_budget: budgets,
@@ -122,9 +127,10 @@ export function createAppSettingsStore(deps: PerformanceEnvironment & { cores?: 
       performance_calibration_tier: parsed.performance_calibration_tier === 'less' || parsed.performance_calibration_tier === 'maximum'
         ? parsed.performance_calibration_tier : 'standard',
       pause_presets: parsed.pause_presets === undefined ? undefined : readPausePresets(parsed.pause_presets),
-      display_mode: parsed.display_mode === 'AllTracks' || parsed.display_mode === 'AbRoll' ? parsed.display_mode : d.display_mode,
+      display_mode: !predatesRedesign && (parsed.display_mode === 'AllTracks' || parsed.display_mode === 'AbRoll') ? parsed.display_mode : d.display_mode,
       delta_window_us: typeof parsed.delta_window_us === 'number' ? parsed.delta_window_us : d.delta_window_us,
       tail_snap_enabled: typeof parsed.tail_snap_enabled === 'boolean' ? parsed.tail_snap_enabled : d.tail_snap_enabled,
+      gapless_timeline: typeof parsed.gapless_timeline === 'boolean' ? parsed.gapless_timeline : d.gapless_timeline,
       tail_snap_strength_px: typeof parsed.tail_snap_strength_px === 'number' ? parsed.tail_snap_strength_px : d.tail_snap_strength_px,
       // Additive pair: an app_settings.json predating preview snapping carries no
       // key here, so both MUST land on their defaults rather than undefined — the
@@ -163,7 +169,7 @@ export function createAppSettingsStore(deps: PerformanceEnvironment & { cores?: 
       // it existed have no key — an absent/unrecognized value MUST land on the
       // default ("large") so the pool keeps its legacy card layout.
       media_pool_layout:
-        parsed.media_pool_layout === 'large' || parsed.media_pool_layout === 'grid' || parsed.media_pool_layout === 'list'
+        !predatesRedesign && (parsed.media_pool_layout === 'large' || parsed.media_pool_layout === 'grid' || parsed.media_pool_layout === 'list')
           ? parsed.media_pool_layout
           : d.media_pool_layout,
       // Additive field, same trap again: absent/unrecognized MUST land on the
@@ -339,6 +345,11 @@ export function createAppSettingsStore(deps: PerformanceEnvironment & { cores?: 
       }
       if (patch.display_mode !== undefined) current.display_mode = patch.display_mode
       if (patch.delta_window_us !== undefined) current.delta_window_us = clamp(patch.delta_window_us, DELTA_WINDOW_MIN_US, DELTA_WINDOW_MAX_US)
+      if (patch.color_theme !== undefined) {
+        if (!isColorTheme(patch.color_theme)) throw new Error('Invalid color theme')
+        current.color_theme = patch.color_theme
+      }
+      if (patch.gapless_timeline !== undefined) current.gapless_timeline = patch.gapless_timeline
       if (patch.tail_snap_enabled !== undefined) current.tail_snap_enabled = patch.tail_snap_enabled
       if (patch.tail_snap_strength_px !== undefined) current.tail_snap_strength_px = clamp(patch.tail_snap_strength_px, TAIL_SNAP_STRENGTH_MIN_PX, TAIL_SNAP_STRENGTH_MAX_PX)
       if (patch.preview_snap_enabled !== undefined) current.preview_snap_enabled = patch.preview_snap_enabled

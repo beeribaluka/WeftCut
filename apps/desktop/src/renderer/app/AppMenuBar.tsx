@@ -1,3 +1,6 @@
+import { useSyncExternalStore } from "react";
+import { UploadIcon } from "lucide-react";
+import { commandRegistryVersion, getCommand, subscribeCommandRegistry } from "../commands/registry";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { GlobeIcon, SearchIcon } from "lucide-react";
@@ -67,6 +70,25 @@ export function DevMenu({
         disabled={!onMotifColdStart}
       />
     </Menu>
+  );
+}
+
+/// The header's one prominent action, the same command as File › Export.
+function ExportButton() {
+  const { t } = useTranslation();
+  useSyncExternalStore(subscribeCommandRegistry, commandRegistryVersion);
+  const command = getCommand("export");
+  if (!command) return null;
+  return (
+    <button
+      type="button"
+      className="header-export"
+      disabled={command.enabled?.() === false}
+      onClick={() => void command.run()}
+    >
+      <AppIcon icon={UploadIcon} size="body" aria-hidden />
+      <span>{t("edit_toolbar.export")}</span>
+    </button>
   );
 }
 
@@ -166,6 +188,7 @@ export function AppMenuBar({
             {t("app.core_error", { error: coreError })}
           </span>
         )}
+        <ExportButton />
         <button
           type="button"
           className="locale-toggle"

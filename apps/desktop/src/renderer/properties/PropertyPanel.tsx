@@ -85,6 +85,7 @@ import { PasteAttributes } from "./PasteAttributes";
 import { MotifParamsFrame } from "./MotifParamsFrame";
 import { MotifPropField } from "./MotifPropFields";
 import { PausesSection } from "./PausesSection";
+import { ProjectDetails } from "./ProjectDetails";
 import { PropSection } from "./PropSection";
 import { InspectorRow } from "./InspectorRow";
 import { useLayerBakeStatus } from "../timeline/motifBakeStatusStore";
@@ -196,11 +197,15 @@ export function AttributePanel({
 
   if (!layer) {
     return (
-      <PanelEmptyState
-        as="aside"
-        ariaLabel={t("property_panel.heading")}
-        message={t("property_panel.empty")}
-        messageClassName="placeholder"
+      <ProjectDetails
+        fallback={
+          <PanelEmptyState
+            as="aside"
+            ariaLabel={t("property_panel.heading")}
+            message={t("property_panel.empty")}
+            messageClassName="placeholder"
+          />
+        }
       />
     );
   }

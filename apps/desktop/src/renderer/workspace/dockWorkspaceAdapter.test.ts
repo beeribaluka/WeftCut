@@ -12,6 +12,7 @@ import {
   DOCK_COMPONENT_ID,
   DOCK_TAB_COMPONENT_ID,
   EDITING_OPEN_PANEL_KINDS,
+  LIBRARY_PANEL_KINDS,
   panelMinimum,
   stripThickness,
 } from "./panelRegistry";
@@ -375,78 +376,43 @@ function fakeDockview(width = 1_000, height = 800) {
 }
 
 describe("DockWorkspaceAdapter", () => {
-  it("builds the built-in 72/28 Editing layout once with Panel constraints", () => {
+  it("builds the built-in Editing layout once with Panel constraints", () => {
     const dock = fakeDockview(1_000, 800);
     const adapter = new DockWorkspaceAdapter(dock.api);
 
     expect(adapter.initializeEditingLayout()).toBe(true);
     expect(adapter.initializeEditingLayout()).toBe(false);
     expect(dock.added.map((panel) => panel.id)).toEqual([
-      "media",
-      "transitions",
+      ...LIBRARY_PANEL_KINDS,
       "preview",
-      "playhead",
       "attribute",
-      "effect",
       "timeline",
-      "quick-actions",
     ]);
 
-    // The three editor columns divide what is left of the 1000px after the
-    // strip: 22% Media, 53% Preview, 25% for the right column.
-    const strip = stripThickness();
-    const body = 1_000 - strip;
-    const mediaWidth = Math.round(body * 0.22);
-    const columnWidth = Math.round(body * 0.25);
+    // Library, player and details share the width; the Timeline spans below.
     const byId = new Map(dock.added.map((panel) => [panel.id, panel]));
-    expect(byId.get("media")).toMatchObject({
-      initialWidth: mediaWidth,
-      ...panelMinimum("media"),
+    expect(byId.get("media")).toMatchObject({ initialWidth: 320, ...panelMinimum("media") });
+    expect(byId.get("text")).toMatchObject({
+      inactive: true,
+      position: { referencePanel: "media", direction: "within" },
     });
     expect(byId.get("preview")).toMatchObject({
-      initialWidth: Math.round(body * 0.53),
+      initialWidth: 440,
       ...panelMinimum("preview"),
       position: { referencePanel: "media", direction: "right" },
     });
-    // Playhead anchors the right column — it is the one inserted beside
-    // Preview and the one carrying the column's width.
-    expect(byId.get("playhead")).toMatchObject({
-      initialWidth: columnWidth,
+    expect(byId.get("attribute")).toMatchObject({
+      initialWidth: 240,
       position: { referencePanel: "preview", direction: "right" },
     });
-    expect(byId.get("attribute")).toMatchObject({
-      position: { referencePanel: "playhead", direction: "below" },
-    });
-    expect(byId.get("quick-actions")).toMatchObject({
-      initialWidth: strip,
-      minimumWidth: strip,
-      minimumHeight: strip,
-      position: { direction: "left" },
-    });
-    expect(byId.get("effect")).toMatchObject({
-      inactive: true,
-      position: { referencePanel: "attribute", direction: "within" },
-    });
     expect(byId.get("timeline")).toMatchObject({
-      initialHeight: 224,
+      initialHeight: 384,
       ...panelMinimum("timeline"),
       position: { direction: "below" },
     });
-    expect(dock.panels.get("quick-actions")?.api.setSize).toHaveBeenCalledWith({
-      width: strip,
-    });
-    expect(dock.panels.get("media")?.api.setSize).toHaveBeenCalledWith({
-      width: mediaWidth,
-    });
-    expect(dock.panels.get("timeline")?.api.setSize).toHaveBeenCalledWith({
-      height: 224,
-    });
-    // One call, both axes: width sizes the right column (orthogonal, bubbles
-    // up a level), height splits Playhead against the inspector inside it.
-    expect(dock.panels.get("playhead")?.api.setSize).toHaveBeenCalledWith({
-      width: columnWidth,
-      height: 230,
-    });
+    expect(dock.panels.get("media")?.api.setSize).toHaveBeenCalledWith({ width: 320 });
+    expect(dock.panels.get("attribute")?.api.setSize).toHaveBeenCalledWith({ width: 240 });
+    expect(dock.panels.get("timeline")?.api.setSize).toHaveBeenCalledWith({ height: 384 });
 
     for (const panel of dock.added) {
       expect(panel).toMatchObject({
@@ -455,8 +421,8 @@ describe("DockWorkspaceAdapter", () => {
         renderer: "always",
       });
     }
-    expect(dock.panels.has("caption")).toBe(false);
-    expect(dock.panels.has("role-mixer")).toBe(false);
+    expect(dock.panels.has("quick-actions")).toBe(false);
+    expect(dock.panels.has("marker")).toBe(false);
   });
 
   it("hides the tab strip only while a group holds solo Preview", () => {
@@ -564,6 +530,7 @@ describe("DockWorkspaceAdapter", () => {
     const dock = fakeDockview();
     const adapter = new DockWorkspaceAdapter(dock.api);
     adapter.initializeEditingLayout();
+    adapter.openPanel("quick-actions");
 
     const groupOf = (id: string) => {
       const group = dock.groups.find((candidate) =>
@@ -609,7 +576,9 @@ describe("DockWorkspaceAdapter", () => {
       position: "left" | "top",
     ) => {
       const dock = fakeDockview(width, 800);
-      new DockWorkspaceAdapter(dock.api).initializeEditingLayout();
+      const adapter = new DockWorkspaceAdapter(dock.api);
+      adapter.initializeEditingLayout();
+      adapter.openPanel("quick-actions");
       const group = dock.groups.find((candidate) =>
         candidate.panels.some((panel) => panel.id === panelId),
       );
@@ -663,6 +632,7 @@ describe("DockWorkspaceAdapter", () => {
     const host = document.createElement("section");
     const adapter = new DockWorkspaceAdapter(dock.api, host);
     adapter.initializeEditingLayout();
+    adapter.openPanel("quick-actions");
 
     dock.willDragPanel.fire({ panel: { id: "quick-actions" } });
     expect(host.classList.contains(STRIP_DRAG_CLASS)).toBe(true);
@@ -702,7 +672,7 @@ describe("DockWorkspaceAdapter", () => {
     adapter.initializeEditingLayout();
 
     const attributeGroup = dock.groups.find((candidate) =>
-      candidate.panels.some((panel) => panel.id === "attribute"),
+      candidate.panels.some((panel) => panel.id === "media"),
     );
     if (!attributeGroup) throw new Error("attribute group missing");
 
@@ -753,14 +723,14 @@ describe("DockWorkspaceAdapter", () => {
     const adapter = new DockWorkspaceAdapter(dock.api);
     adapter.initializeEditingLayout();
 
-    adapter.openPanel("caption");
-    adapter.openPanel("caption");
+    adapter.openPanel("marker");
+    adapter.openPanel("marker");
 
-    expect(dock.added.filter((panel) => panel.id === "caption")).toHaveLength(1);
-    expect(dock.added.find((panel) => panel.id === "caption")).toMatchObject({
+    expect(dock.added.filter((panel) => panel.id === "marker")).toHaveLength(1);
+    expect(dock.added.find((panel) => panel.id === "marker")).toMatchObject({
       position: { referencePanel: "attribute", direction: "within" },
     });
-    expect(dock.panels.get("caption")?.api.setActive).toHaveBeenCalledOnce();
+    expect(dock.panels.get("marker")?.api.setActive).toHaveBeenCalledOnce();
   });
 
   it("destroys a closed Panel and recreates it at its last tab placement", () => {
@@ -778,9 +748,9 @@ describe("DockWorkspaceAdapter", () => {
     expect(effects).toHaveLength(2);
     expect(effects.at(-1)).toMatchObject({
       position: {
-        referencePanel: "attribute",
+        referencePanel: "media",
         direction: "within",
-        index: 1,
+        index: 3,
       },
     });
     expect(dock.panels.get("effect")).not.toBe(firstEffect);
@@ -790,15 +760,13 @@ describe("DockWorkspaceAdapter", () => {
     const dock = fakeDockview();
     const adapter = new DockWorkspaceAdapter(dock.api);
     adapter.initializeEditingLayout();
-    adapter.openPanel("caption");
-    adapter.closePanel("caption");
+    adapter.openPanel("marker");
+    adapter.closePanel("marker");
     adapter.closePanel("attribute");
-    adapter.closePanel("effect");
-    adapter.closePanel("playhead");
 
-    adapter.openPanel("caption");
+    adapter.openPanel("marker");
 
-    expect(dock.added.filter((panel) => panel.id === "caption").at(-1)).toMatchObject({
+    expect(dock.added.filter((panel) => panel.id === "marker").at(-1)).toMatchObject({
       position: { referencePanel: "preview", direction: "right" },
     });
   });
@@ -807,12 +775,13 @@ describe("DockWorkspaceAdapter", () => {
     const dock = fakeDockview();
     const adapter = new DockWorkspaceAdapter(dock.api);
     adapter.initializeEditingLayout();
+    adapter.openPanel("marker");
     adapter.openPanel("attribute");
     expect(adapter.getSnapshot().activePanel).toBe("attribute");
 
     adapter.focusNextPanel();
     expect(dock.rawApi.moveToNext).toHaveBeenCalledWith({ includePanel: true });
-    expect(adapter.getSnapshot().activePanel).toBe("effect");
+    expect(adapter.getSnapshot().activePanel).toBe("marker");
     adapter.focusPreviousPanel();
     expect(dock.rawApi.moveToPrevious).toHaveBeenCalledWith({ includePanel: true });
     expect(adapter.getSnapshot().activePanel).toBe("attribute");
@@ -862,7 +831,7 @@ describe("DockWorkspaceAdapter", () => {
     const dock = fakeDockview();
     const adapter = new DockWorkspaceAdapter(dock.api);
     adapter.initializeEditingLayout();
-    adapter.openPanel("caption");
+    adapter.openPanel("marker");
     const before = adapter.getSnapshot().openPanels;
     dock.rawApi.fromJSON.mockImplementationOnce(() => {
       dock.rawApi.clear();
@@ -885,7 +854,7 @@ describe("DockWorkspaceAdapter", () => {
 
     const snapshot = adapter.serialize();
     expect(snapshot.empty).toBe(false);
-    expect(snapshot.version).toBe(1);
+    expect(snapshot.version).toBe(2);
     expect(Object.keys((snapshot.dockview as { panels: object }).panels).sort()).toEqual(
       [...EDITING_OPEN_PANEL_KINDS].sort(),
     );
@@ -900,7 +869,7 @@ describe("DockWorkspaceAdapter", () => {
     for (const kind of EDITING_OPEN_PANEL_KINDS) adapter.closePanel(kind);
 
     const snapshot = adapter.serialize();
-    expect(snapshot).toMatchObject({ version: 1, empty: true, dockview: null });
+    expect(snapshot).toMatchObject({ version: 2, empty: true, dockview: null });
     // Closed Panels keep their last placement so they reopen deterministically.
     expect(Object.keys(snapshot.placements).sort()).toEqual(
       [...EDITING_OPEN_PANEL_KINDS].sort(),
@@ -928,7 +897,7 @@ describe("DockWorkspaceAdapter", () => {
     adapter.initializeEditingLayout();
 
     expect(
-      adapter.restore({ version: 1, empty: true, dockview: null, placements: {} }),
+      adapter.restore({ version: 2, empty: true, dockview: null, placements: {} }),
     ).toBe(true);
     expect(dock.rawApi.clear).toHaveBeenCalledOnce();
     expect(dock.rawApi.fromJSON).not.toHaveBeenCalled();
@@ -940,7 +909,7 @@ describe("DockWorkspaceAdapter", () => {
     const adapter = new DockWorkspaceAdapter(dock.api);
     adapter.initializeEditingLayout();
     adapter.closePanel("effect");
-    adapter.openPanel("caption");
+    adapter.openPanel("marker");
     const before = adapter.getSnapshot().openPanels;
 
     const snapshot = adapter.serialize();
@@ -971,7 +940,7 @@ describe("DockWorkspaceAdapter", () => {
 
     expect(
       adapter.restore({
-        version: 1,
+        version: 2,
         empty: false,
         dockview: { grid: { root: {} } } as never,
         placements: {},
@@ -996,7 +965,7 @@ describe("DockWorkspaceAdapter", () => {
 
     restarted.openPanel("effect");
     expect(dock.added.find((panel) => panel.id === "effect")).toMatchObject({
-      position: { referencePanel: "attribute", direction: "within", index: 1 },
+      position: { referencePanel: "media", direction: "within", index: 3 },
     });
   });
 

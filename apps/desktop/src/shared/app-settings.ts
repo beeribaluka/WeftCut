@@ -1,3 +1,4 @@
+import { DEFAULT_COLOR_THEME, type ColorTheme } from './color-themes';
 // App-level preference types, shared by the Electron main process (owner of
 // persistence) and the renderer (consumer via ipc). One definition → no
 // main↔renderer drift. Mirrors the on-disk JSON shape exactly; field names are
@@ -50,6 +51,8 @@ export interface AppSettings {
   release_notes_seen_version?: string;
   /** One app-wide typography and dialog sizing preset; absent in old files. */
   layout_theme?: LayoutTheme;
+  /// Interface colors; unset reads as the default (shared/color-themes.ts).
+  color_theme?: ColorTheme;
   resource_policy?: import('./resource-policy').ResourcePolicy;
   resource_allocation?: import('./resource-policy').ResourceAllocation;
   /** Machine-local resource budgets; absent in older settings files. */
@@ -70,6 +73,9 @@ export interface AppSettings {
   delta_window_us: number;
   /// Snap moved timeline layers to nearby layer boundaries and playhead.
   tail_snap_enabled: boolean;
+  /// Main track magnet: a user edit that leaves a gap on the A roll closes it,
+  /// taking linked clips along (main/state/mutations/gapless.ts).
+  gapless_timeline: boolean;
   /// Pixel threshold for boundary snapping. Clamped on write.
   tail_snap_strength_px: number;
   /// Snap the preview gizmo's move and resize gestures to the composition's
@@ -185,6 +191,7 @@ export interface AppSettingsPatch {
   dismiss_notice?: string;
   release_notes_seen_version?: string;
   layout_theme?: LayoutTheme;
+  color_theme?: ColorTheme;
   resource_policy?: import('./resource-policy').ResourcePolicyPatch | null;
   /** Merge individual budgets; null restores all performance defaults. */
   performance?: Partial<PerformanceSettings> | null;
@@ -199,6 +206,7 @@ export interface AppSettingsPatch {
   display_mode?: DisplayMode;
   delta_window_us?: number;
   tail_snap_enabled?: boolean;
+  gapless_timeline?: boolean;
   tail_snap_strength_px?: number;
   preview_snap_enabled?: boolean;
   preview_snap_strength_px?: number;
@@ -230,6 +238,7 @@ export const APP_SETTINGS_DEFAULTS: AppSettings = {
   export_auto_overwrite: false,
   auto_install_updates_on_quit: true,
   layout_theme: DEFAULT_LAYOUT_THEME,
+  color_theme: DEFAULT_COLOR_THEME,
   resource_policy: { ...DEFAULT_RESOURCE_POLICY },
   resource_allocation: resolveResourcePolicy(DEFAULT_RESOURCE_POLICY),
   performance: PERFORMANCE_DEFAULTS,
@@ -241,9 +250,10 @@ export const APP_SETTINGS_DEFAULTS: AppSettings = {
   performance_calibration: null,
   performance_calibration_tier: 'standard',
   pause_presets: undefined,
-  display_mode: "AbRoll",
+  display_mode: "AllTracks",
   delta_window_us: 10_000_000,
   tail_snap_enabled: true,
+  gapless_timeline: true,
   tail_snap_strength_px: 12,
   // Same numbers as the timeline's pair on purpose — "snap strength" already
   // means a screen-pixel radius in this app, so there is no second dial to
@@ -257,7 +267,7 @@ export const APP_SETTINGS_DEFAULTS: AppSettings = {
   decode_engine: "auto",
   playback_resolution: "full",
   build_quick_proxies_on_import: true,
-  media_pool_layout: "large",
+  media_pool_layout: "grid",
   // Horizontal, matching Premiere's `Timeline Mouse Scrolling` default and
   // Resolve's Edit page. On a clip-along-time timeline the horizontal axis is
   // the one that always overflows, and the OS convention this overrides — Shift

@@ -7,7 +7,7 @@ import type { SerializedDockview } from "dockview-react";
 import {
   DOCK_COMPONENT_ID,
   DOCK_TAB_COMPONENT_ID,
-  stripThickness,
+  LIBRARY_PANEL_KINDS,
   panelMinimum,
   panelIdOf,
   panelTitle,
@@ -19,7 +19,7 @@ import {
 /** Schema version of a WeftCut layout snapshot. Bump on any incompatible change
  *  to the snapshot shape; a snapshot with a different version is discarded on
  *  read (falls through to the next fallback level) rather than misapplied. */
-export const WEFTCUT_LAYOUT_VERSION = 1;
+export const WEFTCUT_LAYOUT_VERSION = 2;
 
 /** Recovery metadata for reopening a Panel: the Dock Group it last lived in
  *  (as sibling ids) and its tab index there. Mirrors the adapter's in-memory
@@ -262,6 +262,19 @@ export function normalizeLayout(
   return { version: WEFTCUT_LAYOUT_VERSION, empty: false, dockview, placements };
 }
 
+/** The Editing baseline's proportions, shared by the declarative reset tree and
+ *  the adapter's first-boot build. */
+export function editingSizes(width: number, height: number) {
+  const libraryWidth = Math.round(width * 0.32);
+  const detailsWidth = Math.round(width * 0.24);
+  return {
+    editorHeight: Math.round(height * 0.52),
+    libraryWidth,
+    detailsWidth,
+    previewWidth: width - libraryWidth - detailsWidth,
+  };
+}
+
 /**
  * Produce the immutable, code-owned Editing baseline as a complete Dockview
  * snapshot. Reset applies this snapshot in one Dockview load transaction; it
@@ -273,124 +286,44 @@ export function createEditingLayout(
 ): WeftCutLayout {
   const width = sizeOf(viewport.width) ?? 1_000;
   const height = sizeOf(viewport.height) ?? 720;
-  const contextual: PanelId[] = ["attribute", "effect"];
-  const library: PanelId[] = ["media", "transitions"];
+  const library: PanelId[] = [...LIBRARY_PANEL_KINDS];
   const placements: PanelPlacements = {
-    "quick-actions": { siblings: ["quick-actions"], index: 0 },
-    media: { siblings: library, index: 0 },
-    transitions: { siblings: library, index: 1 },
+    ...Object.fromEntries(library.map((id, index) => [id, { siblings: library, index }])),
     preview: { siblings: ["preview"], index: 0 },
+    attribute: { siblings: ["attribute"], index: 0 },
     timeline: { siblings: ["timeline"], index: 0 },
-    playhead: { siblings: ["playhead"], index: 0 },
-    attribute: { siblings: contextual, index: 0 },
-    effect: { siblings: contextual, index: 1 },
   };
-  // The Quick Actions strip is a full-height edge bar, so it claims a fixed
-  // slice of the remaining editor width rather than a proportion.
-  const stripWidth = stripThickness();
-  const bodyWidth = Math.max(1, width - stripWidth);
-  const editorHeight = Math.round(height * 0.72);
-  const timelineHeight = Math.round(height * 0.28);
-  const columnWidth = Math.round(bodyWidth * 0.25);
-  /* The Playhead Panel owns the top of the right column outright instead of
-   * sleeping behind an Attribute tab: A/B-Roll is the editing model this app
-   * defaults to, and the stack under the playhead is what that model is read
-   * from — a user who never finds the tab never learns the model. The
-   * inspector keeps the larger share below it because it holds far more rows
-   * than the stack ever does. */
-  const playheadHeight = Math.round(editorHeight * 0.4);
+  const { editorHeight, libraryWidth, previewWidth, detailsWidth } = editingSizes(width, height);
+  const leaf = (id: string, views: PanelId[], size: number) => ({
+    type: "leaf" as const,
+    size,
+    data: { id, views, activeView: views[0], },
+  });
   const layout = normalizeLayout({
     version: WEFTCUT_LAYOUT_VERSION,
     empty: false,
     dockview: {
       grid: {
-        // Grid branches ALTERNATE axes, and a node's `size` is measured along
-        // its PARENT's axis. A horizontal root gives the full-height Quick
-        // Actions strip beside everything else (sizes = widths); the body
-        // branch then alternates to vertical for the 72/28 editor/timeline
-        // rows (sizes = heights); the editor row alternates back to horizontal
-        // for its three columns (sizes = widths); and the right column
-        // alternates once more to vertical for Playhead over the inspector
-        // (sizes = heights again).
-        orientation: "HORIZONTAL",
+        // The root stacks the editor row over the full-width Timeline (sizes =
+        // heights); the editor row alternates to three columns (sizes =
+        // widths): library, player, details.
+        orientation: "VERTICAL",
         width,
         height,
         root: {
           type: "branch",
-          size: width,
+          size: height,
           data: [
             {
-              type: "leaf",
-              size: stripWidth,
-              data: {
-                id: "editing-quick-actions",
-                views: ["quick-actions"],
-                activeView: "quick-actions",
-              },
-            },
-            {
               type: "branch",
-              size: bodyWidth,
+              size: editorHeight,
               data: [
-                {
-                  type: "branch",
-                  size: editorHeight,
-                  data: [
-                    {
-                      type: "leaf",
-                      size: Math.round(bodyWidth * 0.22),
-                      data: {
-                        id: "editing-media",
-                        views: library,
-                        activeView: "media",
-                      },
-                    },
-                    {
-                      type: "leaf",
-                      size: Math.round(bodyWidth * 0.53),
-                      data: {
-                        id: "editing-preview",
-                        views: ["preview"],
-                        activeView: "preview",
-                      },
-                    },
-                    {
-                      type: "branch",
-                      size: columnWidth,
-                      data: [
-                        {
-                          type: "leaf",
-                          size: playheadHeight,
-                          data: {
-                            id: "editing-playhead",
-                            views: ["playhead"],
-                            activeView: "playhead",
-                          },
-                        },
-                        {
-                          type: "leaf",
-                          size: editorHeight - playheadHeight,
-                          data: {
-                            id: "editing-context",
-                            views: contextual,
-                            activeView: "attribute",
-                          },
-                        },
-                      ],
-                    },
-                  ],
-                },
-                {
-                  type: "leaf",
-                  size: timelineHeight,
-                  data: {
-                    id: "editing-timeline",
-                    views: ["timeline"],
-                    activeView: "timeline",
-                  },
-                },
+                leaf("editing-media", library, libraryWidth),
+                leaf("editing-preview", ["preview"], previewWidth),
+                leaf("editing-context", ["attribute"], detailsWidth),
               ],
             },
+            leaf("editing-timeline", ["timeline"], height - editorHeight),
           ],
         },
       },

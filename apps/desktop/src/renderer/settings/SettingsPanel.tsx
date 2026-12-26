@@ -30,6 +30,8 @@ import { Button } from "@/components/ui/button";
 import { isMac, modKeyLabel } from "@/platform";
 import { KeybindingPanel } from "./KeybindingPanel";
 import { LayoutThemeControl } from "./LayoutThemeControl";
+import { UPSTREAM_UPDATES_ENABLED } from "../../shared/updates";
+import { ColorThemeControl } from "./ColorThemeControl";
 import { AgentSection } from "./AgentSection";
 import { PreviewSection } from "./PreviewSection";
 import { ACTION_DEFS } from "../shortcuts/defs";
@@ -295,7 +297,7 @@ export function SettingsPanel({
                   </span>
                 </span>
               </label>
-              <label className="settings-toggle-row">
+              {UPSTREAM_UPDATES_ENABLED && <label className="settings-toggle-row">
                 <AppSwitch checked={autoInstallUpdatesOnQuit} onCheckedChange={next => {
                   void setAppSettings({ auto_install_updates_on_quit: next }).catch(err => setError(String(err)));
                 }} />
@@ -306,7 +308,8 @@ export function SettingsPanel({
                       already downloaded to install on close. */}
                   <span className="settings-toggle-hint">{t(isMac ? "settings.auto_install_updates_on_quit_hint_mac" : "settings.auto_install_updates_on_quit_hint")}</span>
                 </span>
-              </label>
+              </label>}
+              <ColorThemeControl onError={setError} />
               <LayoutThemeControl onError={setError} />
               <span className="settings-toggle-label">{t("settings.data_location_heading")}</span>
               <p className="settings-toggle-hint">{t("settings.data_location_blurb")}</p>

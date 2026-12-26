@@ -75,6 +75,12 @@ The built-in "lower-third" Motif bundles the Inter typeface
 **SIL Open Font License 1.1** — see
 `apps/desktop/src/shared/motifs/builtin/lower-third/assets/LICENSE`.
 
+## Frank Ruhl Libre font
+
+The classic color theme draws the interface in Frank Ruhl Libre, copyright 2015
+The Frank Ruhl Libre Project Authors, under the SIL Open Font License 1.1. The
+files and the license text are in `apps/desktop/assets/fonts/frank-ruhl-libre/`.
+
 ## npm and Rust dependencies
 
 Bundled JavaScript/TypeScript dependencies (npm) and statically linked Rust
