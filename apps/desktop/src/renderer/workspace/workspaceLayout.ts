@@ -268,7 +268,7 @@ export function editingSizes(width: number, height: number) {
   const libraryWidth = Math.round(width * 0.32);
   const detailsWidth = Math.round(width * 0.24);
   return {
-    editorHeight: Math.round(height * 0.52),
+    editorHeight: Math.round(height * 0.48),
     libraryWidth,
     detailsWidth,
     previewWidth: width - libraryWidth - detailsWidth,

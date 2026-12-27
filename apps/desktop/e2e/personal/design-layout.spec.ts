@@ -1,5 +1,6 @@
-// The redesigned editor: the default layout and classic theme, the toolbar, the
-// main track magnet through the UI's own commands, and switching color themes.
+// The redesigned editor: the default layout and glass theme, the toolbar, the
+// main track magnet through the UI's own commands, the volume line and fade dots
+// on a sound clip, the keyframe button, the Claude column and the color themes.
 // Set DESIGN_SHOTS to a folder to keep screenshots.
 import { test, expect } from '@playwright/test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -28,7 +29,7 @@ async function connect(page: Page) {
 const aRoll = async (page: Page) => (await summary(page)).tracks.find((t) => t.layers.some((l) => l.kind === 'VideoClip'))!.layers
   .map((l) => [l.t_start_us, l.t_end_us])
 
-test('the classic layout, the toolbar, the magnet and the color themes', async () => {
+test('the glass layout, the toolbar, sound clips, Claude and the color themes', async () => {
   test.setTimeout(600_000)
   const shots = process.env.DESIGN_SHOTS || tmpDir('weftcut-design-shots-')
   const dir = tmpDir('weftcut-design-media-')
@@ -44,7 +45,7 @@ test('the classic layout, the toolbar, the magnet and the color themes', async (
   try {
     await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]!; w.setContentSize(1536, 832) })
     await newProject(page, { parentFolder: tmpDir('weftcut-design-project-'), name: 'first-video', canvas: { width: 1080, height: 1920, fpsNum: 30, fpsDen: 1 } })
-    await expect(page.locator('html')).toHaveAttribute('data-color-theme', 'classic')
+    await expect(page.locator('html')).toHaveAttribute('data-color-theme', 'glass')
     await expect(page.locator('.edit-toolbar')).toBeVisible()
     // The launch splash fades out over the editor.
     await page.waitForTimeout(3000)
@@ -88,7 +89,63 @@ test('the classic layout, the toolbar, the magnet and the color themes', async (
     await page.locator('[data-toolbar-action="mirror"]').click()
     await expect.poll(async () => ((await summary(page)).tracks.flatMap((t) => t.layers).find((l) => l.id === second)!.params as { flip_h?: boolean }).flip_h).toBe(true)
     await page.waitForTimeout(2500)
-    await page.screenshot({ path: path.join(shots, 'classic.png') })
+    await page.screenshot({ path: path.join(shots, 'glass.png') })
+
+    // The keyframe button pins the selected clip at the playhead, then unpins it.
+    // Drag the music clip's level line up, and a fade in from its start.
+    const tune = (await summary(page)).tracks.flatMap((t) => t.layers).find((l) => l.kind === 'Audio')!
+    const sound = async () => (await summary(page)).tracks.flatMap((t) => t.layers).find((l) => l.id === tune.id)!.params as { gain_db: { value: number }; fade_in_us: number; fade_out_us: number }
+    await page.locator(`[data-layer-id="${tune.id}"]`).scrollIntoViewIfNeeded()
+    const clipBox = (await page.locator(`[data-layer-id="${tune.id}"]`).boundingBox())!
+    const line = page.locator(`[data-layer-id="${tune.id}"] [data-testid="volume-line"]`)
+    const lineBox = (await line.boundingBox())!
+    await page.mouse.move(clipBox.x + 90, lineBox.y + lineBox.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(clipBox.x + 90, lineBox.y - 9, { steps: 6 })
+    await page.screenshot({ path: path.join(shots, 'volume-drag.png') })
+    await page.mouse.up()
+    await expect.poll(async () => (await sound()).gain_db.value).toBeGreaterThan(1)
+    for (const [side, dx] of [['in', 90], ['out', -90]] as const) {
+      const dot = (await page.locator(`[data-layer-id="${tune.id}"] [data-testid="fade-${side}-handle"]`).boundingBox())!
+      await page.mouse.move(dot.x + dot.width / 2, dot.y + dot.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(dot.x + dot.width / 2 + dx, dot.y + dot.height / 2, { steps: 6 })
+      await page.mouse.up()
+    }
+    await expect.poll(async () => (await sound()).fade_in_us).toBeGreaterThan(200_000)
+    await expect.poll(async () => (await sound()).fade_out_us).toBeGreaterThan(200_000)
+    // The drags moved no clip.
+    expect((await summary(page)).tracks.flatMap((t) => t.layers).find((l) => l.id === tune.id)!.t_start_us).toBe(tune.t_start_us)
+    await page.waitForTimeout(800)
+    await page.screenshot({ path: path.join(shots, 'sound.png') })
+
+    // The clip at the start, where the playhead stands.
+    const opening = (await summary(page)).tracks.flatMap((t) => t.layers).find((l) => l.kind === 'VideoClip' && l.t_start_us === 0)!.id
+    const keyed = async () => ((await summary(page)).tracks.flatMap((t) => t.layers).find((l) => l.id === opening)!.params as { opacity: { mode: string } }).opacity.mode
+    await page.locator(`[data-layer-id="${opening}"]`).click()
+    const diamond = page.locator('[data-toolbar-action="keyframe"]')
+    await diamond.click()
+    await expect.poll(keyed).toBe('Keyframed')
+    await expect(diamond).toHaveAttribute('aria-pressed', 'true')
+    await page.screenshot({ path: path.join(shots, 'keyframe.png') })
+    await diamond.click()
+    await expect.poll(keyed).toBe('Static')
+
+    await page.locator('[data-toolbar-action="allTools"]').click()
+    await expect(page.getByTestId('tool-sheet')).toBeVisible()
+    await page.screenshot({ path: path.join(shots, 'all-tools.png') })
+    await page.keyboard.press('Escape')
+
+    await page.getByTestId('claude-button').click()
+    await expect(page.locator('.chat-panel')).toBeVisible()
+    await page.waitForTimeout(1200)
+    await page.screenshot({ path: path.join(shots, 'claude.png') })
+    await page.locator('[data-header-action="toggleTheme"]').click()
+    await expect(page.locator('html')).toHaveAttribute('data-color-theme', 'glass-dark')
+    await page.waitForTimeout(1500)
+    await page.screenshot({ path: path.join(shots, 'claude-dark.png') })
+    await page.getByTestId('claude-button').click()
+    await expect(page.locator('.chat-panel')).toHaveCount(0)
 
     for (const tab of ['text', 'role-mixer', 'effect', 'transitions', 'caption', 'media']) {
       await page.locator(`.weft-dock-tab[data-panel-kind="${tab}"]`).click()
@@ -100,13 +157,13 @@ test('the classic layout, the toolbar, the magnet and the color themes', async (
     await page.locator('.library-card:visible').first().click()
     await expect.poll(async () => (await summary(page)).tracks.flatMap((t) => t.layers).length).toBe(before + 1)
 
-    for (const theme of ['cream', 'modern', 'tech', 'soft', 'nature', 'dark']) {
+    for (const theme of ['classic', 'cream', 'modern', 'tech', 'soft', 'nature', 'dark', 'glass-dark']) {
       await invokeCmd(page, 'app_settings_set', { patch: { color_theme: theme } })
       await expect(page.locator('html')).toHaveAttribute('data-color-theme', theme)
       await page.waitForTimeout(1500)
       await page.screenshot({ path: path.join(shots, `theme-${theme}.png`) })
     }
-    await invokeCmd(page, 'app_settings_set', { patch: { color_theme: 'classic' } })
+    await invokeCmd(page, 'app_settings_set', { patch: { color_theme: 'glass' } })
     await page.keyboard.press('Control+Comma')
     await page.waitForTimeout(800)
     await page.screenshot({ path: path.join(shots, 'settings.png') })

@@ -44,7 +44,7 @@ export const UI_METRICS = {
     /** Sticky track-header column. */
     headerColumn: 160,
     /** Track row height; per-track drags are persisted in baseline units. */
-    trackHeight: { default: 68, min: 24, max: 200 },
+    trackHeight: { default: 60, min: 24, max: 200 },
     /** Pointer distance from a layer's left/right edge that trims instead of moves. */
     trimEdgeZone: 6,
     /** Narrowest layer chip whose edges trim: two edge zones and a move grip

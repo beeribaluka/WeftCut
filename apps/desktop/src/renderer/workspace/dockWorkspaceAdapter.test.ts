@@ -406,13 +406,13 @@ describe("DockWorkspaceAdapter", () => {
       position: { referencePanel: "preview", direction: "right" },
     });
     expect(byId.get("timeline")).toMatchObject({
-      initialHeight: 384,
+      initialHeight: 416,
       ...panelMinimum("timeline"),
       position: { direction: "below" },
     });
     expect(dock.panels.get("media")?.api.setSize).toHaveBeenCalledWith({ width: 320 });
     expect(dock.panels.get("attribute")?.api.setSize).toHaveBeenCalledWith({ width: 240 });
-    expect(dock.panels.get("timeline")?.api.setSize).toHaveBeenCalledWith({ height: 384 });
+    expect(dock.panels.get("timeline")?.api.setSize).toHaveBeenCalledWith({ height: 416 });
 
     for (const panel of dock.added) {
       expect(panel).toMatchObject({

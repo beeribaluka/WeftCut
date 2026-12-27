@@ -250,15 +250,15 @@ describe("layerSliceRect", () => {
   it("a full slice takes the whole lane interior inside the row padding", () => {
     expect(layerSliceRect(trackHeightPx(), "full")).toEqual({
       top: 4,
-      height: 60,
+      height: 52,
     });
   });
 
   it("a combined row splits the interior into halves that together fill it", () => {
     const top = layerSliceRect(trackHeightPx(), "top");
     const bottom = layerSliceRect(trackHeightPx(), "bottom");
-    expect(top).toEqual({ top: 4, height: 29 });
-    expect(bottom).toEqual({ top: 34, height: 30 });
+    expect(top).toEqual({ top: 4, height: 25 });
+    expect(bottom).toEqual({ top: 30, height: 26 });
     expect(bottom.top + bottom.height).toBe(
       layerSliceRect(trackHeightPx(), "full").height + 4,
     );

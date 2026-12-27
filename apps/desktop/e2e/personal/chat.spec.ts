@@ -49,11 +49,17 @@ test('a chat message edits the timeline and can be undone', async ({}, info) => 
   try {
     await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0]!.setContentSize(1536, 864) })
     await newProject(page, { parentFolder: tmpDir('weftcut-chat-'), name: 'chat', canvas })
-    await page.locator('[data-toolbar-action="chat"]').click()
+    await page.getByTestId('claude-button').click()
     const panel = dockPanel(page, 'chat')
     await expect(panel.locator('.chat-panel')).toBeVisible()
     await page.waitForTimeout(2500)
     await page.screenshot({ path: info.outputPath('chat-empty.png') })
+
+    // Pick a model and an effort; both have to reach the CLI's own request.
+    await panel.getByRole('combobox', { name: 'מודל Claude' }).click()
+    await page.getByRole('option', { name: /Opus/ }).click()
+    await panel.getByRole('combobox', { name: 'רמת מאמץ' }).click()
+    await page.getByRole('option', { name: 'מאמץ: גבוה', exact: true }).click()
 
     await panel.locator('textarea').fill(REQUEST)
     await panel.locator('textarea').press('Enter')
@@ -62,6 +68,11 @@ test('a chat message edits the timeline and can be undone', async ({}, info) => 
     await expect(panel.locator('.chat-fault')).toHaveCount(0)
     await page.waitForTimeout(1500)
     await page.screenshot({ path: info.outputPath('chat-done.png') })
+    const asked = model.requests.filter((r) => r.tools.length)
+    console.log('asked the API for:', [...new Set(asked.map((r) => `${r.model} / ${r.effort}`))])
+    expect(asked.every((r) => r.model.includes('opus') && r.effort === 'high')).toBe(true)
+    await expect(panel.locator('.chat-ran')).toContainText('Opus')
+    await expect(panel.locator('.chat-ran')).toContainText('גבוה')
 
     // What the CLI handed the model: the editor's tools and no shell or files.
     const offered = [...new Set(model.requests.flatMap((r) => r.tools))]
@@ -92,7 +103,7 @@ test('without Claude Code the panel says how to install it', async ({}, info) =>
     await page.waitForTimeout(4000)
     await page.screenshot({ path: info.outputPath('start.png') })
     await newProject(page, { parentFolder: tmpDir('weftcut-chat-missing-'), name: 'chat', canvas })
-    await page.locator('[data-toolbar-action="chat"]').click()
+    await page.getByTestId('claude-button').click()
     const panel = dockPanel(page, 'chat')
     await expect(panel.locator('.chat-setup')).toBeVisible()
     await page.waitForTimeout(2500)

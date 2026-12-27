@@ -307,8 +307,8 @@ describe("createEditingLayout", () => {
     expect(dockview.grid).toMatchObject({ orientation: "VERTICAL", width: 1_000, height: 800 });
 
     const [editor, timeline] = kids(dockview.grid.root);
-    expect(editor).toMatchObject({ type: "branch", size: 416 });
-    expect(timeline).toMatchObject({ type: "leaf", size: 384 });
+    expect(editor).toMatchObject({ type: "branch", size: 384 });
+    expect(timeline).toMatchObject({ type: "leaf", size: 416 });
     expect(leaf(timeline!).views).toEqual(["timeline"]);
 
     const [library, preview, details] = kids(editor!);

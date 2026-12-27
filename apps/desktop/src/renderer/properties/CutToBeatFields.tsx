@@ -29,7 +29,7 @@ export function CutToBeatFields({ layer, onMutated }: { layer: LayerSummary; onM
       const off = result.clips.filter((c) => !c.on_beat).length;
       setOutcome({
         ok: true,
-        text: [t("property_panel.cut_to_beat_done", { count: result.clips.length }), off > 0 ? t("property_panel.cut_to_beat_off", { count: off }) : ""].filter(Boolean).join(" "),
+        text: [t("clip_tools.cut_to_beat_done", { count: result.clips.length }), off > 0 ? t("clip_tools.cut_to_beat_off", { count: off }) : ""].filter(Boolean).join(" "),
       });
     } catch (error) {
       setOutcome({ ok: false, text: error instanceof Error ? error.message : String(error) });
@@ -39,27 +39,27 @@ export function CutToBeatFields({ layer, onMutated }: { layer: LayerSummary; onM
   };
 
   return (
-    <PropSection layerKind={layer.kind} sectionId="cut_to_beat" title={t("property_panel.cut_to_beat")}>
-      <Field label={t("property_panel.beat_interval")}>
+    <PropSection layerKind={layer.kind} sectionId="cut_to_beat" title={t("clip_tools.cut_to_beat")}>
+      <Field label={t("clip_tools.beat_interval")}>
         <AppSelect
           value={String(every)}
-          ariaLabel={t("property_panel.beat_interval")}
+          ariaLabel={t("clip_tools.beat_interval")}
           onValueChange={(v) => setEvery(Number(v))}
-          options={BEAT_INTERVALS.map((n) => ({ value: String(n), label: t("property_panel.beats", { count: n }) }))}
+          options={BEAT_INTERVALS.map((n) => ({ value: String(n), label: t("clip_tools.beats", { count: n }) }))}
         />
       </Field>
-      <Field label={t("property_panel.beat_sensitivity")} hint={t("property_panel.beat_sensitivity_hint")}>
+      <Field label={t("clip_tools.beat_sensitivity")} hint={t("clip_tools.beat_sensitivity_hint")}>
         <AppNumberField
           value={sensitivity}
           step={10}
           min={0}
           max={100}
-          ariaLabel={t("property_panel.beat_sensitivity")}
+          ariaLabel={t("clip_tools.beat_sensitivity")}
           onValueChange={(v) => setSensitivity(Math.round(Math.min(100, Math.max(0, v))))}
         />
       </Field>
       <Button variant="outline" disabled={busy} onClick={() => void run()}>
-        {t(busy ? "property_panel.cut_to_beat_busy" : "property_panel.cut_to_beat")}
+        {t(busy ? "clip_tools.cut_to_beat_busy" : "clip_tools.cut_to_beat")}
       </Button>
       {outcome ? (
         <p className="prop-hint" role={outcome.ok ? "status" : "alert"} data-testid="cut-to-beat-outcome">
