@@ -409,6 +409,10 @@ function LayerPanel({
           {t("property_panel.multi_primary", { count: selectionCount })}
         </p>
       ) : null}
+      {/* A title's words and type come first; everything else follows. */}
+      {layer.params.kind === "Text" ? (
+        <KindFields layer={layer} onMutated={onMutated} fpsNum={fpsNum} fpsDen={fpsDen} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} />
+      ) : null}
       {layer.params.kind === "VideoClip" || layer.params.kind === "ImageOverlay" ? (
         <ClipTools key={layer.id} layer={layer} fpsNum={fpsNum} fpsDen={fpsDen} currentTimeUs={currentTimeUs} onMutated={onMutated} />
       ) : null}
@@ -416,7 +420,7 @@ function LayerPanel({
         <TransformFields layer={layer} scaleLinked={layer.params.scale_linked} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
       ) : null}
       <PasteAttributes layer={layer} name={env.label.trim() || fallbackName} onMutated={onMutated} />
-      <PropSection layerKind={layer.kind} sectionId="timing" title={t("property_panel.timing")}>
+      <PropSection layerKind={layer.kind} sectionId="timing" title={t("property_panel.timing")} defaultCollapsed>
         <Field label={t("property_panel.t_start")} hint={t("property_panel.t_start_hint")}>
           <AppTimecodeField
             key={`${layer.id}:start:${env.startReset}`}
@@ -446,7 +450,9 @@ function LayerPanel({
         </Field>
         <RetimeFields key={layer.id} layer={layer} disabled={env.timingDisabled} onMutated={onMutated} fpsNum={fpsNum} fpsDen={fpsDen} />
       </PropSection>
-      <KindFields layer={layer} onMutated={onMutated} fpsNum={fpsNum} fpsDen={fpsDen} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} />
+      {layer.params.kind !== "Text" ? (
+        <KindFields layer={layer} onMutated={onMutated} fpsNum={fpsNum} fpsDen={fpsDen} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} />
+      ) : null}
       <PausesSection layer={layer} />
     </>
   );
