@@ -501,10 +501,11 @@ export function NewProjectForm({
   /// Size and rate are authored separately, exactly as Settings › Canvas does it:
   /// they are independent decisions (a 4K project is not automatically a 60 fps
   /// one), and the cross product of the two ladders is 48 entries nobody wants to
-  /// scroll. `DEFAULT_CANVAS` is the opening pair both surfaces agree on.
+  /// scroll. The size opens vertical (9:16), the usual short-video frame; the
+  /// rate opens on `DEFAULT_CANVAS`'s.
   const [size, setSize] = useState<{ width: number; height: number }>({
-    width: DEFAULT_CANVAS.width,
-    height: DEFAULT_CANVAS.height,
+    width: DEFAULT_CANVAS.height,
+    height: DEFAULT_CANVAS.width,
   });
   const [customSize, setCustomSize] = useState(false);
   const [fps, setFps] = useState<{ num: number; den: number }>({

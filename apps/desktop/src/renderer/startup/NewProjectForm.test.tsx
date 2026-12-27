@@ -103,8 +103,9 @@ describe("NewProjectForm canvas", () => {
     );
     // The default rate has to be a ladder entry, or the dropdown has nothing to show.
     expect(defaultFps).toBeDefined();
+    // Vertical video is what the form opens on: the shared size, turned.
     expect(screen.getByRole("combobox", { name: "Resolution" }).textContent).toContain(
-      resolutionLabel(DEFAULT_CANVAS),
+      resolutionLabel({ width: DEFAULT_CANVAS.height, height: DEFAULT_CANVAS.width }),
     );
     expect(screen.getByRole("combobox", { name: "Frame rate" }).textContent).toContain(
       fpsLabel(defaultFps!, i18n.t),
@@ -146,8 +147,8 @@ describe("NewProjectForm canvas", () => {
     expect(ipc.projectNewWorkspace).toHaveBeenCalledWith(
       expect.objectContaining({
         canvas: {
-          width: DEFAULT_CANVAS.width,
-          height: DEFAULT_CANVAS.height,
+          width: DEFAULT_CANVAS.height,
+          height: DEFAULT_CANVAS.width,
           fpsNum: 30_000,
           fpsDen: 1001,
         },

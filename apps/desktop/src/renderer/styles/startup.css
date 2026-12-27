@@ -584,14 +584,14 @@ html.platform-mac :is(.startup-titlebar, .agent-titlebar, .perf-titlebar) {
 }
 
 .startup-action.primary {
-  border-color: var(--selection-border);
-  background: color-mix(in srgb, var(--primary) 28%, var(--card));
+  border-color: var(--primary);
+  background: var(--primary);
   color: var(--primary-foreground);
 }
 
 .startup-action.primary:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--ring) 72%, transparent);
-  background: color-mix(in srgb, var(--primary) 38%, var(--card));
+  background: color-mix(in srgb, var(--primary) 88%, var(--card));
 }
 
 .startup-action-label {

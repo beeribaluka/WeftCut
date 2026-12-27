@@ -129,12 +129,13 @@ export function ExportSettingsDialog({ comp, durationUs, hasTenBitSource, onCanc
   const markedInUs = useRangeInUs();
   const markedOutUs = useRangeOutUs();
   const markedRange = resolveMarkedRange(markedInUs, markedOutUs, durationUs);
+  const projectName = useProjectStore((s) => s.summary?.name);
   const [settings, setSettings] = useState<ExportSettings | null>(null);
   /// "Custom" is a mode: it shows the fields even while they hold a listed value.
   const [customSize, setCustomSize] = useState(false);
   const [customFps, setCustomFps] = useState(false);
   const [location, setLocation] = useState<string>("");
-  const [filename, setFilename] = useState<string>("weftcut-export");
+  const [filename, setFilename] = useState<string>(() => projectName?.trim() || "weftcut-export");
   const [pathCheck, setPathCheck] = useState<'checking' | 'free' | 'exists' | 'error'>('checking');
   const [pathCheckRevision, setPathCheckRevision] = useState(0);
   const [suggestedName, setSuggestedName] = useState<string | null>(null);
