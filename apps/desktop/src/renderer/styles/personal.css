@@ -114,44 +114,62 @@
 .library-card:disabled { opacity: 0.45; cursor: default; }
 
 /* ── Editing toolbar ─────────────────────────────────────────────────── */
-/* Screen order, like the timeline under it. One row: buttons share the width
- * and the row scrolls only when even their floor does not fit. */
 .edit-toolbar {
-  direction: ltr;
   flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--ui-px));
+  padding: calc(4 * var(--ui-px)) calc(8 * var(--ui-px));
+  border-bottom: 1px solid var(--border-soft);
+}
+.edit-toolbar-row { display: flex; align-items: center; gap: calc(8 * var(--ui-px)); min-width: 0; }
+.edit-toolbar-pill {
   display: flex;
   align-items: stretch;
   gap: calc(2 * var(--ui-px));
-  padding: calc(4 * var(--ui-px)) calc(6 * var(--ui-px));
-  border-bottom: 1px solid var(--border-soft);
+  padding: calc(2 * var(--ui-px)) calc(4 * var(--ui-px));
+  border-radius: calc(14 * var(--ui-px));
+  background: var(--surface-tint);
+  border: 1px solid var(--border-soft);
+}
+.edit-toolbar-pill--scroll { flex: 0 1 calc(620 * var(--ui-px)); min-width: 0; }
+.edit-toolbar-strip { display: flex; align-items: center; flex: 1; min-width: 0; }
+.edit-toolbar-scroll {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
 }
-.edit-toolbar-group { display: contents; }
-.edit-toolbar-group + .edit-toolbar-group > .edit-toolbar-button:first-child {
-  margin-left: calc(7 * var(--ui-px));
-  position: relative;
+/* The edge fades where there is more to scroll to. */
+.edit-toolbar-strip[data-more-forward="true"] .edit-toolbar-scroll { mask-image: linear-gradient(to right, black 88%, transparent); }
+:root[dir="rtl"] .edit-toolbar-strip[data-more-forward="true"] .edit-toolbar-scroll { mask-image: linear-gradient(to left, black 88%, transparent); }
+.edit-toolbar-arrow {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 calc(2 * var(--ui-px));
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
 }
-.edit-toolbar-group + .edit-toolbar-group > .edit-toolbar-button:first-child::before {
-  content: "";
-  position: absolute;
-  left: calc(-5 * var(--ui-px));
-  top: 18%;
-  bottom: 18%;
-  width: 1px;
-  background: var(--border);
-}
-.edit-toolbar-spacer { flex: 0.001 1 0; }
+.edit-toolbar-arrow:hover:not(:disabled) { background: var(--hover-neutral-strong); }
+.edit-toolbar-arrow:disabled { opacity: 0.25; cursor: default; }
+:root[dir="rtl"] .edit-toolbar-arrow svg { transform: scaleX(-1); }
 .edit-toolbar-button {
-  flex: 1 1 0;
-  min-width: calc(42 * var(--ui-px));
-  max-width: calc(64 * var(--ui-px));
+  flex: none;
+  min-width: calc(50 * var(--ui-px));
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: calc(3 * var(--ui-px));
-  padding: calc(3 * var(--ui-px)) calc(1 * var(--ui-px));
+  padding: calc(3 * var(--ui-px)) calc(5 * var(--ui-px));
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
@@ -159,21 +177,63 @@
   font: inherit;
   cursor: pointer;
 }
-.edit-toolbar-label {
-  direction: rtl;
-  font-size: var(--font-size-micro);
-  line-height: 1.1;
-  text-align: center;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
+.edit-toolbar-label { font-size: var(--font-size-micro); line-height: 1.1; text-align: center; white-space: nowrap; }
 .edit-toolbar-button:hover:not(:disabled) { background: var(--hover-neutral-strong); }
 .edit-toolbar-button[aria-pressed="true"] { background: var(--selection-bg); color: var(--primary); }
 .edit-toolbar-button:disabled { opacity: 0.38; cursor: default; }
 .edit-toolbar-button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-:root:not([dir="rtl"]) .edit-toolbar-label { direction: ltr; }
+.edit-toolbar-all {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--ui-px));
+  padding: calc(8 * var(--ui-px)) calc(14 * var(--ui-px));
+  border: 1px solid var(--border);
+  border-radius: 999px; /* fixed-px: pill */
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.edit-toolbar-all:hover, .edit-toolbar-all[data-popup-open] { background: var(--secondary); color: var(--primary); }
+
+/* The second row: switches beside their names, and zoom. */
+.edit-toolbar-row--switches { gap: calc(3 * var(--ui-px)); overflow-x: auto; scrollbar-width: none; }
+.edit-toolbar-row--switches .edit-toolbar-button {
+  flex-direction: row;
+  gap: calc(5 * var(--ui-px));
+  min-width: 0;
+  padding: calc(2 * var(--ui-px)) calc(9 * var(--ui-px));
+  border-radius: 999px; /* fixed-px: pill */
+}
+.edit-toolbar-row--switches svg { width: calc(14 * var(--ui-px)); height: calc(14 * var(--ui-px)); }
+.edit-toolbar-row--switches [data-toolbar-action="keyframe"] { color: var(--keyframe, #c99a00); }
+.edit-toolbar-row--switches [data-toolbar-action="keyframe"][aria-pressed="true"] { background: color-mix(in srgb, var(--keyframe, #c99a00) 22%, transparent); }
+.edit-toolbar-row--switches [data-toolbar-action="keyframe"][aria-pressed="true"] svg { fill: currentColor; }
+.edit-toolbar-spacer { flex: 1; }
+
+/* Every tool at once. */
+.tool-sheet-positioner { z-index: 50; }
+.tool-sheet {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(10 * var(--ui-px)) calc(18 * var(--ui-px));
+  width: min(calc(660 * var(--ui-px)), 92vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: calc(14 * var(--ui-px));
+  border: 1px solid var(--border);
+  border-radius: calc(16 * var(--ui-px));
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-modal);
+}
+.tool-sheet-group h3 { margin: 0 0 calc(4 * var(--ui-px)); font-size: var(--font-size-caption); color: var(--muted-foreground); }
+.tool-sheet-group > div { display: flex; flex-wrap: wrap; gap: calc(3 * var(--ui-px)); }
+.tool-sheet .edit-toolbar-button { min-width: calc(62 * var(--ui-px)); min-height: calc(48 * var(--ui-px)); }
 
 /* ── Header export button ────────────────────────────────────────────── */
 .header-export {
