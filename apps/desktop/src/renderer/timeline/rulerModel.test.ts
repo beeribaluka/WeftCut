@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 // surface because tsconfig.web.json owns no reference to the main project.
 import {
   approxFrameDurUs,
-  formatTimecode,
   frameIndexRound,
   snapFrameRound as actorSnap,
 } from "../frames";
@@ -21,6 +20,7 @@ import {
   type RulerModel,
   type RulerModelInput,
   type RulerTick,
+  formatFineLabel,
 } from "./rulerModel";
 import { FRAME_MODE_THRESHOLD_PX, TIMELINE_OVERSCAN_PX, TIMELINE_SCROLL_QUANTUM_PX } from "../../shared/tuning";
 import { UI_METRICS } from "../settings/uiMetrics";
@@ -416,11 +416,11 @@ describe("the two grids agree across the frame-mode threshold", () => {
 });
 
 describe("labels", () => {
-  it("labels frame-mode majors with the timecode of their canonical time", () => {
+  it("labels frame-mode majors in hundredths of their canonical time", () => {
     const model = modelAroundFrame(1800, 30_000, 1001);
     const tk = tickAt(model, 1800);
     expect(tk.isMajor).toBe(true);
-    expect(tk.label).toBe(formatTimecode(tk.tUs, 30_000, 1001));
+    expect(tk.label).toBe(formatFineLabel(tk.tUs));
     // Minors carry no label — the component keys its <span> off the field.
     expect(model.ticks.find((t) => !t.isMajor)?.label).toBeUndefined();
   });

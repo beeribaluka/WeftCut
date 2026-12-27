@@ -464,14 +464,14 @@ describe("Timeline seek/selection coupling", () => {
     expect(Array.from(layerIdsOf(currentSelection()))).toEqual([layer.id]);
   });
 
-  it("clicking empty lane background deselects and does NOT seek", () => {
+  it("clicking empty lane background deselects and moves the playhead there", () => {
     const onSeek = vi.fn();
     const { container } = renderTimeline({ selectedLayerId: layer.id, onSeek });
     const lane = container.querySelector('[data-testid="track-lane"]')!;
     fireEvent.pointerDown(lane, { button: 0, clientX: 200 });
     fireEvent.pointerUp(window, { clientX: 200 });
     fireEvent.click(lane);
-    expect(onSeek).not.toHaveBeenCalled();
+    expect(onSeek).toHaveBeenCalledWith(2_500_000);
     expect(primaryLayerIdOf(currentSelection())).toBeNull();
     expect(layerIdsOf(currentSelection()).size).toBe(0);
   });
@@ -496,7 +496,7 @@ describe("Timeline seek/selection coupling", () => {
       fireEvent.pointerDown(lane, { button: 0, clientX: 240 });
       fireEvent.pointerUp(window, { clientX: 240 });
 
-      expect(onSeek).not.toHaveBeenCalled();
+      expect(onSeek).toHaveBeenCalledWith(3_000_000);
       expect(currentSelection()).toEqual({
         kind: "gap",
         trackId: "track-1",
@@ -557,7 +557,7 @@ describe("Timeline seek/selection coupling", () => {
     });
   });
 
-  it("clicking a clip selects it without seeking", () => {
+  it("clicking a clip selects it and moves the playhead there", () => {
     const onSeek = vi.fn();
     const { container } = renderTimeline({ selectedLayerId: null, onSeek });
     const block = container.querySelector(".timeline-layer")!;
@@ -566,6 +566,16 @@ describe("Timeline seek/selection coupling", () => {
     fireEvent.click(block);
     expect(primaryLayerIdOf(currentSelection())).toBe(layer.id);
     expect(Array.from(layerIdsOf(currentSelection()))).toEqual([layer.id]);
+    expect(onSeek).toHaveBeenCalledTimes(1);
+  });
+
+  it("dragging a clip moves it and leaves the playhead alone", () => {
+    const onSeek = vi.fn();
+    const { container } = renderTimeline({ selectedLayerId: null, onSeek });
+    const block = container.querySelector(".timeline-layer")!;
+    fireEvent.pointerDown(block, { button: 0, clientX: 50 });
+    fireEvent.pointerMove(window, { clientX: 130 });
+    fireEvent.pointerUp(window, { clientX: 130 });
     expect(onSeek).not.toHaveBeenCalled();
   });
 
@@ -1323,7 +1333,7 @@ describe("Timeline seek/selection coupling", () => {
     releaseTransport(transport);
   });
 
-  it("clicking the content preview overlay still selects without seeking", () => {
+  it("clicking the content preview overlay selects and seeks", () => {
     const onSeek = vi.fn();
     const { container } = renderTimeline({ selectedLayerId: null, onSeek });
     const preview = container.querySelector('[data-testid="timeline-visual-preview"]')!;
@@ -1332,7 +1342,7 @@ describe("Timeline seek/selection coupling", () => {
     fireEvent.click(preview);
     expect(primaryLayerIdOf(currentSelection())).toBe(layer.id);
     expect(Array.from(layerIdsOf(currentSelection()))).toEqual([layer.id]);
-    expect(onSeek).not.toHaveBeenCalled();
+    expect(onSeek).toHaveBeenCalledTimes(1);
   });
 
   it.each(["linked", "unlinked", "mixed"] as const)(

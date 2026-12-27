@@ -1,5 +1,5 @@
 import { AppMenuPositioner } from "../components/PopupPositioner";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Menu } from "@base-ui/react/menu";
 import {
@@ -10,6 +10,7 @@ import {
   PlayIcon,
   SkipBackIcon,
   SkipForwardIcon,
+  ZoomInIcon,
 } from "lucide-react";
 
 import { type ProjectSummary } from "../ipc";
@@ -53,6 +54,8 @@ import {
 } from "../state/previewViewStore";
 import { AppIcon } from "@/components/AppIcon";
 import { PreviewGridToolbar } from "./PreviewGridToolbar";
+import { FullscreenButton, QualityControl, RatioControl } from "./PreviewControls";
+import { PreviewMiniMap } from "./PreviewMiniMap";
 
 interface PreviewSectionProps {
   previewRef: React.RefObject<PreviewSurfaceHandle | null>;
@@ -92,6 +95,8 @@ export function PreviewSection({
   // clock, and reaches the one moment through `seekPreviewLocalUs`. `summary`
   // stays for the project-wide bits.
   const comp = useComposition(usePreviewRenderTargetId());
+  const sectionRef = useRef<HTMLElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
 
   const fpsLabel =
     comp &&
@@ -102,14 +107,13 @@ export function PreviewSection({
         }));
 
   return (
-    <section className="preview">
+    <section className="preview" ref={sectionRef}>
       {/* A toolbar row, not a header bar — the Panel's title is its dock tab. */}
       <div className="preview-target-bar">
         <RenderTargetControl />
         <PreviewGridToolbar />
-        <PreviewZoomControl />
       </div>
-      <div id="video-surface" className="video-surface">
+      <div id="video-surface" className="video-surface" ref={surfaceRef}>
         <PreviewSurface
           ref={previewRef}
           hasContent={(summary?.layer_count ?? 0) > 0}
@@ -118,6 +122,13 @@ export function PreviewSection({
           editingLocked={editingLocked}
           backgroundExportActive={backgroundExportActive}
         />
+        <PreviewMiniMap surfaceRef={surfaceRef} />
+      </div>
+      <div className="preview-options" role="toolbar" aria-label={t("preview.options_label")}>
+        <RatioControl composition={comp ?? null} />
+        <QualityControl />
+        <PreviewZoomControl />
+        <FullscreenButton target={sectionRef} />
       </div>
       <div className="preview-transport" role="toolbar" aria-label="Preview transport">
         {tcEditUs !== null ? (
@@ -235,7 +246,8 @@ function PreviewZoomControl() {
   ];
   return (
     <Menu.Root>
-      <Menu.Trigger className="app-select preview-zoom-select" aria-label={t("preview.zoom_label")}>
+      <Menu.Trigger className="app-select preview-zoom-select preview-choice" aria-label={t("preview.zoom_label")} title={t("preview.zoom_label")}>
+        <AppIcon icon={ZoomInIcon} size="body" aria-hidden />
         <span>{zoom === "fit" ? t("preview.zoom_fit") : percent(zoom)}</span>
         <span className="menu-chevron" aria-hidden="true">
           <AppIcon icon={ChevronDownIcon} size="caption" />

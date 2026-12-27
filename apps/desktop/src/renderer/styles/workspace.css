@@ -596,6 +596,45 @@
   border-radius: var(--radius-sm);
 }
 
+/* Where a dragged panel will land has to be unmistakable: a strong tint, a
+   dashed frame and a caption naming the side. */
+.weft-dockview
+  .dv-drop-target-selection:not(.dv-drop-target-selection-line):not(.dv-drop-target-small) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed var(--ring);
+  background-color: color-mix(in srgb, var(--ring) 34%, transparent);
+}
+.weft-dockview
+  .dv-drop-target-selection:not(.dv-drop-target-selection-line):not(.dv-drop-target-small)::after {
+  content: var(--weft-drop-center);
+  max-width: 92%;
+  padding: calc(6 * var(--ui-px)) calc(12 * var(--ui-px));
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: calc(13 * var(--ui-px));
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+.weft-dockview .dv-drop-target-selection.dv-drop-target-left::after {
+  content: var(--weft-drop-left) !important;
+}
+.weft-dockview .dv-drop-target-selection.dv-drop-target-right::after {
+  content: var(--weft-drop-right) !important;
+}
+.weft-dockview .dv-drop-target-selection.dv-drop-target-top::after {
+  content: var(--weft-drop-top) !important;
+}
+.weft-dockview .dv-drop-target-selection.dv-drop-target-bottom::after {
+  content: var(--weft-drop-bottom) !important;
+}
+.weft-dockview .dv-tab .dv-drop-target-selection::after {
+  content: none !important;
+}
+
 /* While the Quick Actions strip is the drag payload (`weft-strip-drag`, set
    by the adapter), the drop highlight is pinned to the strip's real landing
    thickness — UI_METRICS.dock.stripThickness, 44px baseline — instead of Dockview's half-of-target

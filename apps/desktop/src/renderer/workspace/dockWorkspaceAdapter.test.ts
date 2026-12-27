@@ -391,28 +391,28 @@ describe("DockWorkspaceAdapter", () => {
 
     // Library, player and details share the width; the Timeline spans below.
     const byId = new Map(dock.added.map((panel) => [panel.id, panel]));
-    expect(byId.get("media")).toMatchObject({ initialWidth: 320, ...panelMinimum("media") });
+    expect(byId.get("media")).toMatchObject({ initialWidth: 290, ...panelMinimum("media") });
     expect(byId.get("text")).toMatchObject({
       inactive: true,
       position: { referencePanel: "media", direction: "within" },
     });
     expect(byId.get("preview")).toMatchObject({
-      initialWidth: 440,
+      initialWidth: 420,
       ...panelMinimum("preview"),
       position: { referencePanel: "media", direction: "right" },
     });
     expect(byId.get("attribute")).toMatchObject({
-      initialWidth: 240,
+      initialWidth: 290,
       position: { referencePanel: "preview", direction: "right" },
     });
     expect(byId.get("timeline")).toMatchObject({
-      initialHeight: 416,
+      initialHeight: 376,
       ...panelMinimum("timeline"),
       position: { direction: "below" },
     });
-    expect(dock.panels.get("media")?.api.setSize).toHaveBeenCalledWith({ width: 320 });
-    expect(dock.panels.get("attribute")?.api.setSize).toHaveBeenCalledWith({ width: 240 });
-    expect(dock.panels.get("timeline")?.api.setSize).toHaveBeenCalledWith({ height: 416 });
+    expect(dock.panels.get("media")?.api.setSize).toHaveBeenCalledWith({ width: 290 });
+    expect(dock.panels.get("attribute")?.api.setSize).toHaveBeenCalledWith({ width: 290 });
+    expect(dock.panels.get("timeline")?.api.setSize).toHaveBeenCalledWith({ height: 376 });
 
     for (const panel of dock.added) {
       expect(panel).toMatchObject({
@@ -856,7 +856,7 @@ describe("DockWorkspaceAdapter", () => {
 
     const snapshot = adapter.serialize();
     expect(snapshot.empty).toBe(false);
-    expect(snapshot.version).toBe(4);
+    expect(snapshot.version).toBe(5);
     expect(Object.keys((snapshot.dockview as { panels: object }).panels).sort()).toEqual(
       [...EDITING_OPEN_PANEL_KINDS].sort(),
     );
@@ -871,7 +871,7 @@ describe("DockWorkspaceAdapter", () => {
     for (const kind of EDITING_OPEN_PANEL_KINDS) adapter.closePanel(kind);
 
     const snapshot = adapter.serialize();
-    expect(snapshot).toMatchObject({ version: 4, empty: true, dockview: null });
+    expect(snapshot).toMatchObject({ version: 5, empty: true, dockview: null });
     // Closed Panels keep their last placement so they reopen deterministically.
     expect(Object.keys(snapshot.placements).sort()).toEqual(
       [...EDITING_OPEN_PANEL_KINDS].sort(),
@@ -899,7 +899,7 @@ describe("DockWorkspaceAdapter", () => {
     adapter.initializeEditingLayout();
 
     expect(
-      adapter.restore({ version: 4, empty: true, dockview: null, placements: {} }),
+      adapter.restore({ version: 5, empty: true, dockview: null, placements: {} }),
     ).toBe(true);
     expect(dock.rawApi.clear).toHaveBeenCalledOnce();
     expect(dock.rawApi.fromJSON).not.toHaveBeenCalled();
@@ -942,7 +942,7 @@ describe("DockWorkspaceAdapter", () => {
 
     expect(
       adapter.restore({
-        version: 4,
+        version: 5,
         empty: false,
         dockview: { grid: { root: {} } } as never,
         placements: {},

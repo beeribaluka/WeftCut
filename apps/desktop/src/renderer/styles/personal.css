@@ -59,7 +59,7 @@
 }
 .weft-dockview .dv-groupview .dv-tabs-and-actions-container .dv-tab:has(.weft-dock-tab--library) {
   height: calc(50 * var(--ui-px));
-  padding: 0 calc(10 * var(--ui-px));
+  padding: 0 calc(6 * var(--ui-px));
 }
 .weft-dock-tab.weft-dock-tab--library {
   flex-direction: column;

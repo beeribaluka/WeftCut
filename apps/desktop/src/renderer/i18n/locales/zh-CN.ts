@@ -6,6 +6,8 @@ import type { Resources } from "./en-US";
 // 名不副实，还会被读成「轨道」的同义词。见 CONTEXT.md 的 Layer 词条。
 const zhCN: Resources = {
   header: {
+    reset_layout: "重置布局",
+    reset_layout_hint: "将所有面板恢复到初始位置",
     ask_claude: "问问 Claude",
     light: "浅色模式",
     dark: "深色模式",
@@ -136,6 +138,10 @@ const zhCN: Resources = {
     no_motion: "无",
   },
   edit_toolbar: {
+    pick_clip: "选择一个片段以显示其工具",
+    to_playhead: "播放头",
+    to_playhead_hint: "滚动回播放头位置",
+    zoom_slider: "时间线缩放",
     rows_shorter: "降低轨道",
     rows_taller: "加高轨道",
     keyframe: "关键帧",
@@ -368,6 +374,7 @@ const zhCN: Resources = {
       "unit_megapixels": "百万像素"
   },
   retime: {
+    slider: "拖动调节速度",
     "title": "变速",
     "refused": "{{reason}}",
     "details": {
@@ -893,6 +900,13 @@ const zhCN: Resources = {
     describe_already_running: "已经有一次描述在执行——等它结束再来",
   },
   dock_workspace: {
+    drop: {
+      left: "放到左侧",
+      right: "放到右侧",
+      top: "放到上方",
+      bottom: "放到下方",
+      center: "作为标签页加入此窗口",
+    },
     editing_label: "编辑工作区",
     empty_label: "空工作区",
     all_closed: "所有面板均已关闭。",
@@ -911,7 +925,9 @@ const zhCN: Resources = {
       switch_anchor_hint: "选择当前 Group 时间线对应的放置实例",
       anchor_entry: "{{path}} · {{time}}",
     },
+    filters_soon: "滤镜即将推出。",
     panels: {
+      filters: "滤镜",
       chat: "Claude 聊天",
       text: "文本",
       media: "素材库",
@@ -1351,6 +1367,16 @@ const zhCN: Resources = {
     groups_rename_confirm: "重命名",
   },
   preview: {
+    options_label: "预览选项",
+    minimap: "拖动方框在画面中移动",
+    ratio_label: "画布比例",
+    ratio_custom: "自定义",
+    quality_label: "预览质量（不影响导出）",
+    quality_full: "完整质量",
+    quality_half: "中等质量",
+    quality_quarter: "低质量",
+    fullscreen: "全屏",
+    fullscreen_exit: "退出全屏",
     edit_text: "编辑文字",
     empty_hint: "添加片段后预览将自动启动",
     preparing: "正在准备预览…",
@@ -1380,6 +1406,8 @@ const zhCN: Resources = {
     renderer_feature_separator: "、",
   },
   timeline: {
+    video_fade_in: "视频淡入",
+    video_fade_out: "视频淡出",
     volume_line: "音量 {{volume}} · 上下拖动",
     volume_silent: "静音",
     // 审阅行（ReviewLane.tsx）的表头名称：批注芯片所在的行。
@@ -2964,7 +2992,32 @@ const zhCN: Resources = {
     reversing: "正在倒放… {{percent}}%",
     reverse_cancel: "取消",
   },
+  inspector_tabs: {
+    text: "文本",
+    video: "视频",
+    audio: "音频",
+    speed: "速度",
+    animation: "动画",
+    adjust: "调节",
+    details: "时间",
+  },
+  adjust: {
+    brightness: "亮度",
+    contrast: "对比度",
+    saturation: "饱和度",
+    temperature: "色温",
+    tint: "色调",
+    highlights: "高光",
+    gamma: "伽马",
+    sharpen: "锐化",
+    reset: "重置调节",
+  },
   property_panel: {
+    slide_x: "水平",
+    slide_y: "垂直",
+    slide_scale: "大小",
+    slide_rotation: "旋转",
+    no_linked_sound: "此片段没有关联的声音。",
     path_progress: '路径进度（%）',
     heading: "属性",
     empty: "选择一个片段以编辑其属性。",

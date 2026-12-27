@@ -5,6 +5,8 @@ import type { Resources } from "./en-US";
 // Prompts sent to an agent stay in English. Comments below are the source's.
 const heIL: Resources = {
   header: {
+    reset_layout: "איפוס תצוגה",
+    reset_layout_hint: "החזרת כל המסכים למקום המקורי",
     ask_claude: "לבקש מ-Claude",
     light: "מצב בהיר",
     dark: "מצב כהה",
@@ -135,6 +137,10 @@ const heIL: Resources = {
     no_motion: "ללא",
   },
   edit_toolbar: {
+    pick_clip: "בחרו קטע בציר הזמן כדי לראות את הכלים שלו",
+    to_playhead: "לפס",
+    to_playhead_hint: "חזרה למקום שבו נמצא הפס הכתום",
+    zoom_slider: "זום לציר הזמן",
     rows_shorter: "שורות נמוכות",
     rows_taller: "שורות גבוהות",
     keyframe: "קייפריים",
@@ -367,6 +373,7 @@ const heIL: Resources = {
       "unit_megapixels": "מגה-פיקסלים"
   },
   retime: {
+    slider: "שינוי מהירות בגרירה",
     "title": "שינוי מהירות",
     "refused": "{{reason}}",
     "details": {
@@ -952,6 +959,13 @@ const heIL: Resources = {
       "תיאור כבר רץ — המתינו לסיומו",
   },
   dock_workspace: {
+    drop: {
+      left: "יוצב משמאל",
+      right: "יוצב מימין",
+      top: "יוצב למעלה",
+      bottom: "יוצב למטה",
+      center: "יתווסף כלשונית בחלון הזה",
+    },
     editing_label: "סביבת עריכה",
     empty_label: "סביבת עבודה ריקה",
     all_closed: "כל החלוניות סגורות.",
@@ -979,7 +993,9 @@ const heIL: Resources = {
       switch_anchor_hint: "בחרו את מופע ההצבה שציר הזמן של הקבוצה מתייחס אליו",
       anchor_entry: "{{path}} · {{time}}",
     },
+    filters_soon: "פילטרים יגיעו בהמשך.",
     panels: {
+      filters: "פילטרים",
       chat: "צ'אט עם Claude",
       text: "טקסט",
       media: "מדיה",
@@ -1505,6 +1521,16 @@ const heIL: Resources = {
     groups_rename_confirm: "שינוי שם",
   },
   preview: {
+    options_label: "אפשרויות תצוגה",
+    minimap: "גררו את הריבוע כדי לזוז בתמונה",
+    ratio_label: "צורת הפריים",
+    ratio_custom: "מותאם",
+    quality_label: "איכות תצוגה (לא משפיעה על הייצוא)",
+    quality_full: "איכות מלאה",
+    quality_half: "איכות בינונית",
+    quality_quarter: "איכות נמוכה",
+    fullscreen: "מסך מלא",
+    fullscreen_exit: "יציאה ממסך מלא",
     edit_text: "עריכת טקסט",
     empty_hint: "הוסיפו קליפ כדי להתחיל תצוגה מקדימה",
     preparing: "מכין תצוגה מקדימה…",
@@ -1543,6 +1569,8 @@ const heIL: Resources = {
     renderer_feature_separator: ",",
   },
   timeline: {
+    video_fade_in: "פייד כניסה לווידאו",
+    video_fade_out: "פייד יציאה לווידאו",
     volume_line: "עוצמה {{volume}} · גררו למעלה או למטה",
     volume_silent: "שקט",
     // The Review lane's header cell (ReviewLane.tsx): the row of tack chips.
@@ -3235,7 +3263,32 @@ const heIL: Resources = {
     reversing: "הופך… {{percent}}%",
     reverse_cancel: "ביטול",
   },
+  inspector_tabs: {
+    text: "טקסט",
+    video: "וידאו",
+    audio: "שמע",
+    speed: "מהירות",
+    animation: "אנימציה",
+    adjust: "התאמה",
+    details: "זמן",
+  },
+  adjust: {
+    brightness: "בהירות",
+    contrast: "ניגודיות",
+    saturation: "רוויה",
+    temperature: "חום הצבע",
+    tint: "גוון",
+    highlights: "אזורים בהירים",
+    gamma: "גמא",
+    sharpen: "חדות",
+    reset: "איפוס ההתאמות",
+  },
   property_panel: {
+    slide_x: "אופקי",
+    slide_y: "אנכי",
+    slide_scale: "גודל",
+    slide_rotation: "סיבוב",
+    no_linked_sound: "לקטע הזה אין קול מחובר.",
     // Spatial progress is a scalar track, displayed as a percentage.
     path_progress: "התקדמות במסלול (%)",
     heading: "מאפיינים",

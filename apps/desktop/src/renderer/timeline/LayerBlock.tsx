@@ -36,6 +36,7 @@ import {
   type LinkTab as LinkTabInfo,
 } from "./geometry";
 import { AudioClipControls } from "./AudioClipControls";
+import { VideoFadeControls } from "./VideoFadeControls";
 import { AudioRegionBand } from "./AudioRegionBand";
 import { PauseBands } from "./PauseBands";
 import { ComputeJobBands } from "./ComputeJobBands";
@@ -298,6 +299,7 @@ export function LayerBlock({
   pxPerSec,
   laneHeight,
   slice,
+  merged = false,
   isPrimary,
   isSelected,
   linkId,
@@ -330,6 +332,9 @@ export function LayerBlock({
   /// layer paired with audio); "bottom" = bottom half (audio paired
   /// with visual). Determines the rendered height + top offset.
   slice: LayerSlice;
+  /// This block and its partner are one clip's picture and its own sound
+  /// (`mergedPairs`): drawn as a single piece, with no link chrome.
+  merged?: boolean;
   /// Primary selection (drives the Attribute panel). One layer at a time.
   isPrimary: boolean;
   /// Member of the current selection set (highlight only).
@@ -739,7 +744,7 @@ export function LayerBlock({
   // "tied together" everywhere. The extra left padding keeps the label clear
   // of the glyph.
   const linkHueValue = linkId !== null ? linkHue(linkId) : null;
-  const showLinkGlyph = linkHueValue !== null && detail.linkGlyph;
+  const showLinkGlyph = linkHueValue !== null && detail.linkGlyph && !merged;
   // Dimmed to 40 % under the link override (`linkOverrideStore.ts`), so the
   // canvas itself says links are not in force.
   const linkAccentAlpha = linksOff ? 0.4 : 1;
@@ -761,6 +766,9 @@ export function LayerBlock({
   // stacking context, so the tab cannot out-rank the handle on its own — the
   // BLOCK is lifted while it draws link chrome, or the badge is unclickable.
   const linkChromeShown = linkTab !== null && !previewOnly && linkHiddenCount > 0 && showLabel;
+  // The sound under its own picture needs no name, accent or link tab of its own.
+  const mergedSound = merged && layer.params.kind === "Audio";
+  const mergedClasses = !merged ? "" : layer.params.kind === "Audio" ? "!rounded-t-none !border-t-0" : "!rounded-b-none !border-b-0";
 
   const sliceClasses =
     slice === "top"
@@ -885,6 +893,7 @@ export function LayerBlock({
         detail.sliver ? "" : "border border-white/10 hover:border-white/20",
         showLabel ? "px-2" : "",
         sliceClasses,
+        mergedClasses,
         linkChromeShown && !isDragging ? "z-[4]" : isSelected ? "z-[2]" : "",
         isDragging
           ? "z-[3] cursor-grabbing border-white/25 shadow-[0_4px_10px_rgba(0,0,0,0.45)]"
@@ -1069,6 +1078,18 @@ export function LayerBlock({
           onSelect={(event) => { onSelectFromClick(layer.id, { altKey: event.altKey, shiftKey: event.shiftKey, metaKey: event.metaKey }); }}
         />
       )}
+      {!previewOnly && !bladeMode && !armedHere && (
+        <VideoFadeControls
+          layer={layer}
+          width={layerWidthPx}
+          height={sliceHeight}
+          pxPerSec={pxPerSec}
+          locked={locked}
+          fpsNum={fpsNum}
+          fpsDen={fpsDen}
+          onSelect={(event) => { onSelectFromClick(layer.id, { altKey: event.altKey, shiftKey: event.shiftKey, metaKey: event.metaKey }); }}
+        />
+      )}
       {regionBandCard && (
         <AudioRegionBand
           layer={layer}
@@ -1133,7 +1154,7 @@ export function LayerBlock({
           poking square ends past them, and replaces the faint border line
           rather than sitting a pixel below it. A sliced block's flat corners
           come through `inherit` as well. */}
-      {layer.params.kind !== "Color" && (
+      {layer.params.kind !== "Color" && !mergedSound && (
         <span
           className={`pointer-events-none absolute ${detail.sliver ? "inset-0" : "-inset-px"} z-[1] rounded-[inherit] border-t-2 opacity-90`}
           style={{ borderTopColor: layerTheme.accent }}
@@ -1180,7 +1201,7 @@ export function LayerBlock({
           <AppIcon icon={Link2} size="micro" strokeWidth={2} />
         </span>
       )}
-      {linkTab !== null && linkHueValue !== null && !previewOnly && showLabel && (
+      {linkTab !== null && linkHueValue !== null && !previewOnly && showLabel && (!merged || linkHiddenCount > 0) && (
         <LinkTab
           tab={linkTab}
           hue={linkHueValue}
@@ -1230,7 +1251,7 @@ export function LayerBlock({
             }
           }}
         />
-      ) : showLabel && sliceHeight >= (CLIP_LABEL.line + CLIP_LABEL.slack) * uiScale ? (
+      ) : showLabel && !mergedSound && sliceHeight >= (CLIP_LABEL.line + CLIP_LABEL.slack) * uiScale ? (
         <span
           // Sticky so the label stays readable while scrolling a long clip:
           // it pins just past the sticky track-header column and slides along

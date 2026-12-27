@@ -19,7 +19,7 @@ import {
 /** Schema version of a WeftCut layout snapshot. Bump on any incompatible change
  *  to the snapshot shape; a snapshot with a different version is discarded on
  *  read (falls through to the next fallback level) rather than misapplied. */
-export const WEFTCUT_LAYOUT_VERSION = 4;
+export const WEFTCUT_LAYOUT_VERSION = 5;
 
 /** Recovery metadata for reopening a Panel: the Dock Group it last lived in
  *  (as sibling ids) and its tab index there. Mirrors the adapter's in-memory
@@ -265,10 +265,10 @@ export function normalizeLayout(
 /** The Editing baseline's proportions, shared by the declarative reset tree and
  *  the adapter's first-boot build. */
 export function editingSizes(width: number, height: number) {
-  const libraryWidth = Math.round(width * 0.32);
-  const detailsWidth = Math.round(width * 0.24);
+  const libraryWidth = Math.round(width * 0.29);
+  const detailsWidth = Math.round(width * 0.29);
   return {
-    editorHeight: Math.round(height * 0.48),
+    editorHeight: Math.round(height * 0.53),
     libraryWidth,
     detailsWidth,
     previewWidth: width - libraryWidth - detailsWidth,

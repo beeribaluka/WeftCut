@@ -79,21 +79,21 @@ const majorLabels = (container: HTMLElement): string[] =>
   );
 
 describe("<TimelineRuler>", () => {
-  it("labels every major tick with the timecode of its canonical time", () => {
+  it("labels every major tick with its canonical time in hundredths", () => {
     const { container } = renderWholeRow({
       pxPerSec: 2000,
       totalSec: 3,
       fpsNum: 30_000,
       fpsDen: 1001,
     });
-    // Expected timecodes derived from the frame INDEX (not from any µs math),
-    // so a tick whose time had drifted onto a neighbouring frame would show up
-    // as a mismatched label here.
+    // Expected labels derived from the frame INDEX (not from the ticks' own
+    // times), so a tick whose time had drifted onto a neighbouring frame would
+    // show up as a mismatched label here.
     const expected: string[] = [];
     for (let f = 0; f <= 90; f += 2) {
-      const s = Math.floor(f / 30);
+      const cs = Math.floor(Math.round((f * 100_100) / 3) / 10_000 + 0.001);
       expected.push(
-        `00:00:${String(s).padStart(2, "0")}:${String(f % 30).padStart(2, "0")}`,
+        `0:${String(Math.floor(cs / 100)).padStart(2, "0")}.${String(cs % 100).padStart(2, "0")}`,
       );
     }
     expect(majorLabels(container)).toEqual(expected);

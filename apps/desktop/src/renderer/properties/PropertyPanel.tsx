@@ -79,6 +79,9 @@ import { TransitionFields } from "./TransitionFields";
 import { Field } from "./Field";
 import { TextAnimationFields } from "./TextAnimationFields";
 import { FadeFields } from "./FadeFields";
+import { InspectorTabs, type InspectorTab } from "./InspectorTabs";
+import { TransformSliders } from "./TransformSliders";
+import { AdjustSliders } from "./AdjustSliders";
 import { ClipTools } from "./ClipTools";
 import { CutToBeatFields } from "./CutToBeatFields";
 import { PasteAttributes } from "./PasteAttributes";
@@ -332,7 +335,8 @@ function LayerPanel({
   const { t } = useTranslation();
   const comp = useOpenComposition();
   const groupOrdinals = useGroupOrdinals();
-  const selectionCount = useSelectedLayerIds().size;
+  const selectedIds = useSelectedLayerIds();
+  const selectionCount = selectedIds.size;
   const link = comp?.links.find((g) => g.layer_ids.includes(layer.id)) ?? null;
   const env = useEnvelope({ layer, track, onMutated, fpsNum, fpsDen });
   const nameInput = useRef<HTMLInputElement>(null);
@@ -350,6 +354,113 @@ function LayerPanel({
   const tInLayerUs = currentTimeUs - layer.t_start_us;
   const fallbackName = layerDisplayName({ ...layer, label: null }, t, groupOrdinals);
   const playheadInSpan = currentTimeUs >= layer.t_start_us && currentTimeUs < layer.t_end_us;
+
+  const params = layer.params;
+  const members = link?.layer_ids ?? [];
+  // A clip and its own sound select together; that is one thing, not a batch.
+  const ownPairOnly = link !== null && link.layer_ids.length === 2 && selectionCount === 2
+    && link.layer_ids.every((id) => selectedIds.has(id));
+  const sound = params.kind === "VideoClip"
+    ? comp?.tracks.flatMap((tr) => tr.layers.map((l) => ({ layer: l, track: tr })))
+      .find((m) => members.includes(m.layer.id) && m.layer.params.kind === "Audio" && m.layer.params.media_id === params.media_id) ?? null
+    : null;
+
+  const inspectorTabs = (): InspectorTab[] => {
+    const kindFields = <KindFields layer={layer} onMutated={onMutated} fpsNum={fpsNum} fpsDen={fpsDen} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} />;
+    const transform = params.kind !== "Audio" && params.kind !== "Color" ? (
+      <>
+        <TransformSliders key={layer.id} layer={layer} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
+        <TransformFields layer={layer} scaleLinked={params.scale_linked} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
+      </>
+    ) : null;
+    const timing = (
+      <>
+        <PropSection layerKind={layer.kind} sectionId="timing" title={t("property_panel.timing")}>
+          <Field label={t("property_panel.t_start")} hint={t("property_panel.t_start_hint")}>
+            <AppTimecodeField
+              key={`${layer.id}:start:${env.startReset}`}
+              valueUs={parseTimecode(env.startTc, fpsNum, fpsDen) ?? 0}
+              fpsNum={fpsNum}
+              fpsDen={fpsDen}
+              disabled={env.timingDisabled}
+              ariaLabel={t("property_panel.t_start")}
+              onCommit={(us) => void env.commitStart(formatTimecode(us, fpsNum, fpsDen))}
+            />
+          </Field>
+          <Field label={t("property_panel.duration")}>
+            <AppTimecodeField
+              key={`${layer.id}:duration:${env.durationReset}`}
+              valueUs={parseTimecode(env.durTc, fpsNum, fpsDen) ?? 0}
+              fpsNum={fpsNum}
+              fpsDen={fpsDen}
+              disabled={env.timingDisabled}
+              ariaLabel={t("property_panel.duration")}
+              onCommit={(us) => void env.commitDuration(formatTimecode(us, fpsNum, fpsDen))}
+            />
+          </Field>
+          <Field as="div" label={t("property_panel.t_end")}>
+            <output className="prop-time-end-value" aria-label={t("property_panel.t_end")}>
+              {formatTimecode(layer.t_end_us, fpsNum, fpsDen)}
+            </output>
+          </Field>
+          <RetimeFields key={layer.id} layer={layer} disabled={env.timingDisabled} onMutated={onMutated} fpsNum={fpsNum} fpsDen={fpsDen} />
+        </PropSection>
+      </>
+    );
+    const adjust = <AdjustSliders layer={layer} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />;
+    const pauses = <PausesSection layer={layer} />;
+    switch (params.kind) {
+      case "VideoClip":
+      case "ImageOverlay": {
+        const video: InspectorTab = { id: "video", content: (
+          <>
+            {transform}
+            <ClipTools key={layer.id} layer={layer} fpsNum={fpsNum} fpsDen={fpsDen} currentTimeUs={currentTimeUs} onMutated={onMutated} />
+          </>
+        ) };
+        const animation: InspectorTab = { id: "animation", content: kindFields };
+        if (params.kind === "ImageOverlay") {
+          return [video, animation, { id: "adjust", content: adjust }, { id: "details", content: timing }];
+        }
+        return [
+          video,
+          { id: "audio", content: (
+            <>
+              {sound ? (
+                <LinkedSound layer={sound.layer} track={sound.track} onMutated={onMutated} fpsNum={fpsNum} fpsDen={fpsDen} currentTimeUs={currentTimeUs} />
+              ) : <p className="prop-hint">{t("property_panel.no_linked_sound")}</p>}
+              {pauses}
+            </>
+          ) },
+          { id: "speed", content: timing },
+          animation,
+          { id: "adjust", content: adjust },
+        ];
+      }
+      case "Text":
+        return [
+          { id: "text", content: kindFields },
+          { id: "video", content: transform },
+          { id: "details", content: timing },
+        ];
+      case "Audio":
+        return [
+          { id: "audio", content: <>{kindFields}{pauses}</> },
+          { id: "speed", content: timing },
+        ];
+      case "CompositionRef":
+        return [
+          { id: "video", content: <>{transform}{kindFields}</> },
+          { id: "speed", content: timing },
+          { id: "adjust", content: adjust },
+        ];
+      default:
+        return [
+          { id: "video", content: <>{kindFields}{transform}</> },
+          { id: "details", content: timing },
+        ];
+    }
+  };
 
   return (
     <>
@@ -404,57 +515,34 @@ function LayerPanel({
         </div>
         {track?.locked ? <p className="prop-hint">{t("property_panel.track_locked_hint")}</p> : null}
       </div>
-      {selectionCount > 1 ? (
+      {selectionCount > 1 && !ownPairOnly ? (
         <p className="prop-primary-note">
           {t("property_panel.multi_primary", { count: selectionCount })}
         </p>
       ) : null}
-      {/* A title's words and type come first; everything else follows. */}
-      {layer.params.kind === "Text" ? (
-        <KindFields layer={layer} onMutated={onMutated} fpsNum={fpsNum} fpsDen={fpsDen} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} />
-      ) : null}
-      {layer.params.kind === "VideoClip" || layer.params.kind === "ImageOverlay" ? (
-        <ClipTools key={layer.id} layer={layer} fpsNum={fpsNum} fpsDen={fpsDen} currentTimeUs={currentTimeUs} onMutated={onMutated} />
-      ) : null}
-      {layer.params.kind !== "Audio" && layer.params.kind !== "Color" ? (
-        <TransformFields layer={layer} scaleLinked={layer.params.scale_linked} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
-      ) : null}
+      <InspectorTabs
+        layerKind={layer.kind}
+        tabs={inspectorTabs()}
+      />
       <PasteAttributes layer={layer} name={env.label.trim() || fallbackName} onMutated={onMutated} />
-      <PropSection layerKind={layer.kind} sectionId="timing" title={t("property_panel.timing")} defaultCollapsed>
-        <Field label={t("property_panel.t_start")} hint={t("property_panel.t_start_hint")}>
-          <AppTimecodeField
-            key={`${layer.id}:start:${env.startReset}`}
-            valueUs={parseTimecode(env.startTc, fpsNum, fpsDen) ?? 0}
-            fpsNum={fpsNum}
-            fpsDen={fpsDen}
-            disabled={env.timingDisabled}
-            ariaLabel={t("property_panel.t_start")}
-            onCommit={(us) => void env.commitStart(formatTimecode(us, fpsNum, fpsDen))}
-          />
-        </Field>
-        <Field label={t("property_panel.duration")}>
-          <AppTimecodeField
-            key={`${layer.id}:duration:${env.durationReset}`}
-            valueUs={parseTimecode(env.durTc, fpsNum, fpsDen) ?? 0}
-            fpsNum={fpsNum}
-            fpsDen={fpsDen}
-            disabled={env.timingDisabled}
-            ariaLabel={t("property_panel.duration")}
-            onCommit={(us) => void env.commitDuration(formatTimecode(us, fpsNum, fpsDen))}
-          />
-        </Field>
-        <Field as="div" label={t("property_panel.t_end")}>
-          <output className="prop-time-end-value" aria-label={t("property_panel.t_end")}>
-            {formatTimecode(layer.t_end_us, fpsNum, fpsDen)}
-          </output>
-        </Field>
-        <RetimeFields key={layer.id} layer={layer} disabled={env.timingDisabled} onMutated={onMutated} fpsNum={fpsNum} fpsDen={fpsDen} />
-      </PropSection>
-      {layer.params.kind !== "Text" ? (
-        <KindFields layer={layer} onMutated={onMutated} fpsNum={fpsNum} fpsDen={fpsDen} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} />
-      ) : null}
-      <PausesSection layer={layer} />
     </>
+  );
+}
+
+/** A video clip's own sound, edited without selecting it on the timeline. */
+function LinkedSound({ layer, track, onMutated, fpsNum, fpsDen, currentTimeUs }: {
+  layer: LayerSummary;
+  track: TrackSummary;
+  onMutated: () => Promise<void>;
+  fpsNum: number;
+  fpsDen: number;
+  currentTimeUs: number;
+}) {
+  const playheadInSpan = currentTimeUs >= layer.t_start_us && currentTimeUs < layer.t_end_us;
+  return (
+    <LayerReadOnly value={layerEditLock(layer, track) !== null}>
+      <KindFields layer={layer} onMutated={onMutated} fpsNum={fpsNum} fpsDen={fpsDen} tInLayerUs={currentTimeUs - layer.t_start_us} playheadInSpan={playheadInSpan} />
+    </LayerReadOnly>
   );
 }
 

@@ -4,6 +4,8 @@
 // code, commands and ADRs (CONTEXT.md **Layer**). zh-CN mirrors this as 片段.
 const enUS = {
   header: {
+    reset_layout: "Reset layout",
+    reset_layout_hint: "Put every panel back where it started",
     ask_claude: "Ask Claude",
     light: "Light mode",
     dark: "Dark mode",
@@ -134,6 +136,10 @@ const enUS = {
     no_motion: "None",
   },
   edit_toolbar: {
+    pick_clip: "Select a clip to see its tools",
+    to_playhead: "Playhead",
+    to_playhead_hint: "Scroll back to the playhead",
+    zoom_slider: "Timeline zoom",
     rows_shorter: "Shorter rows",
     rows_taller: "Taller rows",
     keyframe: "Keyframe",
@@ -366,6 +372,7 @@ const enUS = {
       "unit_megapixels": "megapixels"
   },
   retime: {
+    slider: "Drag to change speed",
     "title": "Retime",
     "refused": "{{reason}}",
     "details": {
@@ -951,6 +958,13 @@ const enUS = {
       "A description is already running — wait for it to finish",
   },
   dock_workspace: {
+    drop: {
+      left: "Lands on the left",
+      right: "Lands on the right",
+      top: "Lands above",
+      bottom: "Lands below",
+      center: "Joins this window as a tab",
+    },
     editing_label: "Editing workspace",
     empty_label: "Empty workspace",
     all_closed: "All panels are closed.",
@@ -978,7 +992,9 @@ const enUS = {
       switch_anchor_hint: "Choose the placement instance this Group timeline refers to",
       anchor_entry: "{{path}} · {{time}}",
     },
+    filters_soon: "Filters are coming later.",
     panels: {
+      filters: "Filters",
       chat: "Claude chat",
       text: "Text",
       media: "Media Pool",
@@ -1504,6 +1520,16 @@ const enUS = {
     groups_rename_confirm: "Rename",
   },
   preview: {
+    options_label: "Preview options",
+    minimap: "Drag the box to move around the picture",
+    ratio_label: "Canvas shape",
+    ratio_custom: "Custom",
+    quality_label: "Preview quality (export is unaffected)",
+    quality_full: "Full quality",
+    quality_half: "Medium quality",
+    quality_quarter: "Low quality",
+    fullscreen: "Full screen",
+    fullscreen_exit: "Exit full screen",
     edit_text: "Edit text",
     empty_hint: "Add a clip to start the preview",
     preparing: "Preparing preview…",
@@ -1542,6 +1568,8 @@ const enUS = {
     renderer_feature_separator: ", ",
   },
   timeline: {
+    video_fade_in: "Video fade in",
+    video_fade_out: "Video fade out",
     volume_line: "Volume {{volume}} · drag up or down",
     volume_silent: "Silent",
     // The Review lane's header cell (ReviewLane.tsx): the row of tack chips.
@@ -3234,7 +3262,32 @@ const enUS = {
     reversing: "Reversing… {{percent}}%",
     reverse_cancel: "Cancel",
   },
+  inspector_tabs: {
+    text: "Text",
+    video: "Video",
+    audio: "Audio",
+    speed: "Speed & timing",
+    animation: "Animation",
+    adjust: "Adjust",
+    details: "Timing",
+  },
+  adjust: {
+    brightness: "Brightness",
+    contrast: "Contrast",
+    saturation: "Saturation",
+    temperature: "Temperature",
+    tint: "Tint",
+    highlights: "Highlights",
+    gamma: "Gamma",
+    sharpen: "Sharpen",
+    reset: "Reset adjustments",
+  },
   property_panel: {
+    slide_x: "Horizontal",
+    slide_y: "Vertical",
+    slide_scale: "Size",
+    slide_rotation: "Turn",
+    no_linked_sound: "This clip has no linked sound.",
     // Spatial progress is a scalar track, displayed as a percentage.
     path_progress: 'Path progress (%)',
     heading: "Properties",

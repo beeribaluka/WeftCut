@@ -2028,6 +2028,8 @@ export async function removeTransition(transitionId: string): Promise<void> {
 }
 
 export interface CompositionPatchPartial {
+  /// With a new width or height: carry the visual layers into the new frame.
+  reframe?: boolean;
   width?: number;
   height?: number;
   fps?: { num: number; den: number };

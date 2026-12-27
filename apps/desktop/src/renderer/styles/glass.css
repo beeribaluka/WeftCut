@@ -111,3 +111,71 @@
 :root[data-color-theme="glass-dark"] .kind-image { background: #33264c; }
 :root[data-color-theme="glass-dark"] .kind-subtitle { background: #3f3217; }
 :root[data-color-theme="glass-dark"] .history-lock-badge { background: #3a3020; border-color: #6d5a30; }
+
+.header-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px; /* fixed-px: window chrome */
+  height: 32px; /* fixed-px: window chrome */
+  padding: 0 14px; /* fixed-px: window chrome */
+  border: 1px solid var(--border);
+  border-radius: 999px; /* fixed-px: window chrome */
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+.header-reset:hover:not(:disabled) { background: var(--accent); }
+.header-reset:disabled { opacity: 0.5; cursor: default; }
+
+.weft-soon {
+  margin: 0;
+  padding: calc(24 * var(--ui-px)) calc(16 * var(--ui-px));
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+/* ── Under the player ──────────────────────────────────────────────── */
+.preview-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(6 * var(--ui-px));
+  padding: calc(4 * var(--ui-px)) calc(8 * var(--ui-px));
+}
+.preview-choice { display: inline-flex; align-items: center; gap: calc(6 * var(--ui-px)); width: auto; }
+.preview-fullscreen {
+  margin-inline-start: auto;
+  display: inline-flex;
+  padding: calc(5 * var(--ui-px));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.preview-fullscreen:hover { background: var(--accent); }
+.preview:fullscreen { background: var(--background); }
+.preview:fullscreen .preview-target-bar { display: none; }
+.preview:fullscreen .video-surface { flex: 1 1 auto; min-height: 0; }
+.video-surface { position: relative; }
+.preview-minimap {
+  position: absolute;
+  right: calc(10 * var(--ui-px));
+  bottom: calc(10 * var(--ui-px));
+  z-index: 6;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 4px; /* fixed-px: a small frame */
+  background: rgba(0, 0, 0, 0.6);
+  cursor: grab;
+  touch-action: none;
+}
+.preview-minimap-view {
+  position: absolute;
+  border: 2px solid #ffb020;
+  background: rgba(255, 176, 32, 0.18);
+}

@@ -47,7 +47,7 @@ export const UI_METRICS = {
     trackHeight: { default: 60, min: 24, max: 240 },
     /** A row nobody resized starts at a height for what it holds: a picture
      * with its sound gets room for both, a title only a slim row. */
-    trackRow: { pictureAndSound: 116, sound: 84, picture: 72, slim: 44, empty: 36 },
+    trackRow: { pictureAndSound: 124, sound: 84, picture: 72, slim: 44, empty: 36 },
     /** Pointer distance from a layer's left/right edge that trims instead of moves. */
     trimEdgeZone: 8,
     /** Narrowest layer chip whose edges trim: two edge zones and a move grip

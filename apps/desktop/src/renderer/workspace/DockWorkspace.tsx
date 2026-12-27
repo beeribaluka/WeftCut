@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
   type ReactElement,
   type RefObject,
+  type CSSProperties,
 } from "react";
 import {
   DockviewReact,
@@ -26,6 +27,7 @@ import {
 } from "dockview-react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import {
+  BlendIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -297,6 +299,7 @@ function TimelineDockPanel() {
   return (
     <section className="timeline">
       <EditToolbar
+        compositionId={runtime.instance}
         fpsNum={comp?.fps_num ?? 30}
         fpsDen={comp?.fps_den ?? 1}
         locked={contracts.editingLocked ?? false}
@@ -413,6 +416,15 @@ function EffectDockPanel() {
         currentTimeUs={currentTimeUs}
         onMutated={contracts.onMutated}
       />
+    </div>
+  );
+}
+
+function FiltersDockPanel() {
+  const { t } = useTranslation();
+  return (
+    <div className="weft-dock-panel-scroll">
+      <p className="weft-soon">{t("dock_workspace.filters_soon")}</p>
     </div>
   );
 }
@@ -571,6 +583,7 @@ const PANEL_COMPONENTS: Readonly<Record<PanelKind, () => ReactElement>> = {
   "quick-actions": QuickActionsDockPanel,
   attribute: AttributeDockPanel,
   caption: CaptionDockPanel,
+  filters: FiltersDockPanel,
   marker: MarkerDockPanel,
   "role-mixer": RoleMixerDockPanel,
   effect: EffectDockPanel,
@@ -1026,6 +1039,7 @@ const LIBRARY_ICONS: Partial<Record<PanelKind, LucideIcon>> = {
   "role-mixer": MusicIcon,
   text: TypeIcon,
   effect: SparklesIcon,
+  filters: BlendIcon,
   transitions: SquaresUniteIcon,
   caption: CaptionsIcon,
 };
@@ -1666,6 +1680,15 @@ export function DockWorkspace({
         <section
           ref={sectionRef}
           className="dock-workspace"
+          /* The drop highlight's caption, read by workspace.css. Variables
+             rather than state, so nothing re-renders while a drag is live. */
+          style={{
+            "--weft-drop-left": JSON.stringify(t("dock_workspace.drop.left")),
+            "--weft-drop-right": JSON.stringify(t("dock_workspace.drop.right")),
+            "--weft-drop-top": JSON.stringify(t("dock_workspace.drop.top")),
+            "--weft-drop-bottom": JSON.stringify(t("dock_workspace.drop.bottom")),
+            "--weft-drop-center": JSON.stringify(t("dock_workspace.drop.center")),
+          } as CSSProperties}
           aria-label={t("dock_workspace.editing_label")}
         >
           <DockviewReact

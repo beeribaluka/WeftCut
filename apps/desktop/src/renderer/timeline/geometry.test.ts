@@ -254,20 +254,20 @@ describe("layerSliceRect", () => {
     });
   });
 
-  it("a combined row splits the interior into halves that together fill it", () => {
+  it("a combined row gives the picture the larger share and together they fill it", () => {
     const top = layerSliceRect(trackHeightPx(), "top");
     const bottom = layerSliceRect(trackHeightPx(), "bottom");
-    expect(top).toEqual({ top: 4, height: 25 });
-    expect(bottom).toEqual({ top: 30, height: 26 });
+    expect(top).toEqual({ top: 4, height: 31 });
+    expect(bottom).toEqual({ top: 36, height: 20 });
     expect(bottom.top + bottom.height).toBe(
       layerSliceRect(trackHeightPx(), "full").height + 4,
     );
   });
 
-  it("the top half holds its 8px floor at the minimum lane height, the bottom takes the remainder", () => {
+  it("at the minimum lane height the picture keeps the larger share, the sound takes the rest", () => {
     expect(layerSliceRect(minTrackHeightPx(), "full")).toEqual({ top: 4, height: 16 });
-    expect(layerSliceRect(minTrackHeightPx(), "top")).toEqual({ top: 4, height: 8 });
-    expect(layerSliceRect(minTrackHeightPx(), "bottom")).toEqual({ top: 13, height: 7 });
+    expect(layerSliceRect(minTrackHeightPx(), "top")).toEqual({ top: 4, height: 9 });
+    expect(layerSliceRect(minTrackHeightPx(), "bottom")).toEqual({ top: 14, height: 6 });
   });
 
   it("floors the interior at 8px for a lane height below the minimum", () => {

@@ -85,6 +85,14 @@ export const PANEL_REGISTRY: Readonly<Record<PanelKind, PanelDefinition>> = {
     initiallyOpen: true,
     duringExport: "locked",
   },
+  // An empty shelf for colour filters: the tab holds its place in the library.
+  filters: {
+    kind: "filters",
+    titleKey: "dock_workspace.panels.filters",
+    ...TOOL_MINIMUM,
+    initiallyOpen: true,
+    duringExport: "locked",
+  },
   preview: {
     kind: "preview",
     titleKey: "dock_workspace.panels.preview",
@@ -200,7 +208,7 @@ export function panelTitle(kind: PanelKind): string {
 /** The library's tabs, top left, in the order they are shown. Their tabs draw
  *  an icon over the name. */
 export const LIBRARY_PANEL_KINDS: readonly [PanelKind, ...PanelKind[]] = [
-  "media", "role-mixer", "text", "effect", "transitions", "caption",
+  "media", "role-mixer", "text", "effect", "filters", "transitions", "caption",
 ];
 
 export const EDITING_OPEN_PANEL_KINDS = PANEL_KINDS.filter(

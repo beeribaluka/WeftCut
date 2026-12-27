@@ -1,3 +1,4 @@
+import { reframeComposition } from './mutations/reframe'
 import { applyRetimeLayers, applyPreservePitch } from './mutations/retime'
 import type { RetimeTarget } from '../../shared/timeMapping'
 // apps/desktop/src/main/state/actor.ts
@@ -652,6 +653,13 @@ export function createActor(opts: ActorOptions): ActorHandle {
     const buildProbe = (d: Project): void => {
       const dTarget = d.compositions[targetId]
       if (dTarget) {
+        // Before the fields: the mapping reads the outgoing frame's size.
+        if (patch.reframe === true) {
+          reframeComposition(d, dTarget, {
+            width: typeof patch.width === 'number' ? patch.width : dTarget.width,
+            height: typeof patch.height === 'number' ? patch.height : dTarget.height,
+          })
+        }
         applyCanvasFields(dTarget, patch)
         if (durationChange !== undefined) { dTarget.duration_us = durationChange; dTarget.duration_pinned = true }
       }

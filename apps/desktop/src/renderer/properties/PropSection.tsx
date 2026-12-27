@@ -16,6 +16,12 @@ const collapseMemory = new Map<string, boolean>();
 /// share a key.
 const expandListeners = new Set<(key: string) => void>();
 
+/// Hear which section was asked for, so a tabbed panel can show its tab.
+export function onPropSectionRequest(listener: (key: string) => void): () => void {
+  expandListeners.add(listener);
+  return () => { expandListeners.delete(listener); };
+}
+
 /// Wipe the session memory. Exported for tests.
 export function clearPropSectionMemory(): void {
   collapseMemory.clear();

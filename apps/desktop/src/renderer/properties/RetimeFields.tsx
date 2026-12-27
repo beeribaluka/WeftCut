@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { retimeLayers, setPreservePitch, type LayerSummary } from '../ipc';
 import { useLinkOverride } from '../state/linkOverrideStore';
 import { AppInput } from '../components/AppInput';
+import { AppSlider } from '../components/AppSlider';
 import { AppTimecodeField } from '../components/AppTimecodeField';
 import { Button } from '@/components/ui/button';
 import { Field } from './Field';
@@ -142,7 +143,24 @@ export function RetimeFields({ layer, disabled, onMutated, fpsNum, fpsDen }: {
     if (value === rate) { setEditing(null); return; }
     commit('Rate', value);
   };
+  // The line runs on powers of two, so halving and doubling sit evenly around 1×.
+  const sliderRate = editing === 'Rate' ? rateInput : rate;
+  const sliderAt = Math.round(Math.min(2, Math.max(-2, Math.log2(sliderRate > 0 ? sliderRate : 1))) * 20);
+  const rateAt = (step: number) => Math.round(2 ** (step / 20) * 100) / 100;
   return <>
+    <div className="transform-slider prop-retime-slider">
+      <span className="transform-slider-label">{t('retime.rate')}</span>
+      <div dir="ltr" className="transform-slider-track">
+        <AppSlider ariaLabel={t('retime.slider')} min={-40} max={40} value={sliderAt} disabled={disabled || busy}
+          onValueChange={step => { setError(null); setRateInput(rateAt(step)); setEditing('Rate'); }}
+          onValueCommitted={step => {
+            const value = rateAt(step);
+            if (value === rate) { setEditing(null); return; }
+            commit('Rate', value);
+          }} />
+      </div>
+      <span className="transform-slider-value" dir="ltr">{Math.round(sliderRate * 100) / 100}×</span>
+    </div>
     <div className="prop-retime-row">
       <Field as="div" label={t('retime.title')} hint={t('retime.hint')}>
         <AppTimecodeField

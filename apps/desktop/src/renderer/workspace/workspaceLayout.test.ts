@@ -303,20 +303,20 @@ describe("createEditingLayout", () => {
       return node.data;
     };
 
-    expect(result).toMatchObject({ version: 4, empty: false });
+    expect(result).toMatchObject({ version: 5, empty: false });
     expect(dockview.grid).toMatchObject({ orientation: "VERTICAL", width: 1_000, height: 800 });
 
     const [editor, timeline] = kids(dockview.grid.root);
-    expect(editor).toMatchObject({ type: "branch", size: 384 });
-    expect(timeline).toMatchObject({ type: "leaf", size: 416 });
+    expect(editor).toMatchObject({ type: "branch", size: 424 });
+    expect(timeline).toMatchObject({ type: "leaf", size: 376 });
     expect(leaf(timeline!).views).toEqual(["timeline"]);
 
     const [library, preview, details] = kids(editor!);
-    expect(library).toMatchObject({ type: "leaf", size: 320 });
+    expect(library).toMatchObject({ type: "leaf", size: 290 });
     expect(leaf(library!)).toMatchObject({ views: [...LIBRARY_PANEL_KINDS], activeView: "media" });
-    expect(preview).toMatchObject({ type: "leaf", size: 440 });
+    expect(preview).toMatchObject({ type: "leaf", size: 420 });
     expect(leaf(preview!).views).toEqual(["preview"]);
-    expect(details).toMatchObject({ type: "leaf", size: 240 });
+    expect(details).toMatchObject({ type: "leaf", size: 290 });
     expect(leaf(details!)).toMatchObject({ views: ["attribute"], activeView: "attribute" });
 
     expect(Object.keys(dockview.panels).sort()).toEqual(

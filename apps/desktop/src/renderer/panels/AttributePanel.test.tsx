@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearInspectorTabMemory } from "../properties/InspectorTabs";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "../i18n";
@@ -100,6 +101,8 @@ function colorTrack(): TrackSummary {
   };
 }
 
+beforeEach(() => clearInspectorTabMemory());
+
 describe("AttributePanel boundary", () => {
   it("renders and edits kind-specific fields without owning the effect chain", async () => {
     const onMutated = vi.fn().mockResolvedValue(undefined);
@@ -190,7 +193,12 @@ function panel(): HTMLElement {
   return screen.getByRole("complementary", { name: "Properties" });
 }
 
+function openTab(name: string | RegExp): void {
+  fireEvent.click(screen.getByRole("tab", { name }));
+}
+
 function timingSection(): HTMLElement {
+  openTab(/^(Speed & timing|Timing)$/);
   return screen.getByRole("region", { name: "Timing" });
 }
 
@@ -591,10 +599,12 @@ describe("AttributePanel local disclosures", () => {
     expect(screen.getByLabelText("Speed")).toBeTruthy();
     expect(screen.getByLabelText("Label")).toHaveProperty("placeholder", "clip.mp4");
     expect(screen.getByRole("button", { name: "Flip horizontal" })).toBeTruthy();
+    openTab("Animation");
     const effects = screen.getByRole("region", { name: "Effects" });
     expect(within(effects).getByLabelText("Fade-in duration")).toBeTruthy();
     expect(within(effects).getByLabelText("Fade-out duration")).toBeTruthy();
     expect(screen.getByLabelText("Start")).toBeTruthy();
+    openTab("Video");
     const transform = screen.getByRole("region", { name: "Transform" });
     expect(within(transform).getByRole("button", { name: "Flip horizontal" })).toBeTruthy();
     expect(within(transform).getByRole("button", { name: "Flip vertical" })).toBeTruthy();
@@ -764,6 +774,7 @@ describe('direct retime duration editing', () => {
     const video = videoTrack();
     useProjectStore.getState().apply(summaryFixture({ root: { tracks: [video] } }));
     renderPanel(video, 'layer-v1');
+    openTab('Speed & timing');
     expect(screen.getByLabelText('Speed')).toHaveProperty('disabled', false);
     expect(screen.queryByRole('button', { name: 'Apply retime' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Retime to duration…' })).toBeNull();
@@ -822,6 +833,7 @@ describe('direct retime duration editing', () => {
     const video = videoTrack();
     useProjectStore.getState().apply(summaryFixture({ root: { tracks: [video] } }));
     renderPanel(video, 'layer-v1');
+    openTab('Speed & timing');
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Speed' }));
     await user.clear(screen.getByLabelText('Speed'));

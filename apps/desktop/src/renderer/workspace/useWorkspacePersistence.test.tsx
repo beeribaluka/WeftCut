@@ -55,7 +55,7 @@ vi.mock("../state/compositionAnchorStore", () => ({
   restoreCompositionTabs: tabs.restore,
 }));
 
-const WEFTCUT_LAYOUT_VERSION = 4;
+const WEFTCUT_LAYOUT_VERSION = 5;
 
 /** A layout snapshot whose one open Panel is `kind` — normalizes cleanly and is
  *  distinguishable after restore. */

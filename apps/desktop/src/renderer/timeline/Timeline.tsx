@@ -86,6 +86,7 @@ import {
   trackKeyframeProperties,
   visualOrderedTracks,
   type MeasuredTrackRow,
+  MAX_PX_PER_SEC,
 } from "./geometry";
 import { useUiScale } from "../settings/layoutTheme";
 import {
@@ -107,7 +108,9 @@ import { TimelineRuler } from "./TimelineRuler";
 import { TrackHeader } from "./TrackHeader";
 import { TrackHeightHandle } from "./TrackHeightHandle";
 import { useRowScale } from "./rowScaleStore";
-import { usePlayheadGrab } from "./hooks/usePlayheadGrab";
+import { publishViewControls } from "./viewControlStore";
+import { fitPxPerSec } from "./zoom";
+import { useClickSeek, usePlayheadGrab } from "./hooks/usePlayheadGrab";
 import { useShowMainTrack } from "./hooks/useShowMainTrack";
 import { useTrackReorder } from "./hooks/useTrackReorder";
 import { canReorderTrack } from "./trackReorder";
@@ -606,6 +609,9 @@ export const Timeline = memo(function Timeline({
   /// for a Shift+click that removed it. `LayerBlock` needs that answer because
   /// it seeds a drag from the same pointerdown, and a clip the user just
   /// deselected must not be the one that moves.
+  // A click that lands on the line still selects the clip under it: since a
+  // click sends the playhead to itself, that is where the next click often is.
+  const tapUnderPlayhead = useRef<(under: Element, event: PointerEvent) => void>(() => {});
   const selectFromClick = useCallback(
     (
       layerId: string,
@@ -624,6 +630,10 @@ export const Timeline = memo(function Timeline({
     },
     [linkByLayerId, links],
   );
+  tapUnderPlayhead.current = (under, event) => {
+    const id = under.closest("[data-layer-id]")?.getAttribute("data-layer-id");
+    if (id) selectFromClick(id, event);
+  };
 
   /// Handler for the link toggle (`ACTION_DEFS.toggleLinkSelected` owns the
   /// key and the why). It reads state via refs to avoid the stale-closure trap
@@ -771,6 +781,20 @@ export const Timeline = memo(function Timeline({
   // correct one — the anchor is where the playhead is when the key goes down.
   // Projected: the anchor is a position on THIS Panel's axis, so it is the
   // moment as this composition reads it, not as the film does.
+  // The toolbar's zoom slider and "back to the playhead" button.
+  useEffect(() => publishViewControls(compositionId, {
+    pxPerSec,
+    minPxPerSec: fitPxPerSec(viewportWidthPx, durationUs),
+    maxPxPerSec: MAX_PX_PER_SEC,
+    zoomTo: (target) => zoomBySteps(Math.log2(target / pxPerSec), playheadClockUs(compositionId)),
+    revealPlayhead: () => {
+      const root = rootRef.current;
+      if (!root) return;
+      const x = (playheadClockUs(compositionId) / 1_000_000) * pxPerSec;
+      root.scrollLeft = Math.max(0, x - viewportWidthPx / 2);
+    },
+  }), [compositionId, pxPerSec, viewportWidthPx, durationUs, zoomBySteps]);
+
   const handleZoomTimelineIn = useCallback(
     () => zoomBySteps(1, playheadClockUs(compositionId)),
     [compositionId, zoomBySteps],
@@ -1618,9 +1642,9 @@ export const Timeline = memo(function Timeline({
     return () => window.removeEventListener("keydown", onKey);
   }, [bladeMode]);
 
-  // Ruler-only seek: the time ruler is the SOLE surface that moves the
-  // playhead. Begins a drag-scrub from the ruler's pointerdown. Decoupled
-  // from selection — seeking never clears the selected clip.
+  // Drag-scrubbing: from the ruler's pointerdown or the playhead's own line (a
+  // plain click on the tracks seeks too, see `useClickSeek`). Decoupled from
+  // selection: seeking never clears the selected clip.
   const beginScrubGesture = usePointerGesture();
   const beginRulerScrub = useCallback(
     (event: { pointerId: number; clientX: number }) => {
@@ -1639,7 +1663,9 @@ export const Timeline = memo(function Timeline({
   );
   // The playhead's whole line drags it too, over the tracks as well as the
   // ruler. Not under the blade or an armed region pick, which own the press.
-  usePlayheadGrab(shellRef, beginRulerScrub, !bladeMode && armedRegion === null);
+  usePlayheadGrab(shellRef, beginRulerScrub, !bladeMode && armedRegion === null,
+    (under, event) => tapUnderPlayhead.current(under, event));
+  useClickSeek(shellRef, canvasRef, headerColPx, seekFromClientX, !bladeMode && armedRegion === null);
 
   // The primary at pointerdown, which `resolveMarqueeSelection` needs on every
   // move to keep a surviving primary. It lives on this side of the gesture's

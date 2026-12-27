@@ -279,6 +279,31 @@ export function computeLayerSlices(
   return slices;
 }
 
+/** Picture and sound that are one clip: linked, stacked in the same lane, on
+ *  the same edges. Returns both members' ids. */
+export function mergedPairs(
+  layers: readonly LayerSummary[],
+  linkByLayerId: ReadonlyMap<string, string>,
+): Set<string> {
+  const soundByKey = new Map<string, string>();
+  const key = (layer: LayerSummary, link: string) => `${link}:${layer.t_start_us}:${layer.t_end_us}`;
+  for (const layer of layers) {
+    const link = linkByLayerId.get(layer.id);
+    if (link !== undefined && layerOverlapClass(layer) === "audio") soundByKey.set(key(layer, link), layer.id);
+  }
+  const merged = new Set<string>();
+  for (const layer of layers) {
+    const link = linkByLayerId.get(layer.id);
+    if (link === undefined || layerOverlapClass(layer) === "audio") continue;
+    const sound = soundByKey.get(key(layer, link));
+    if (sound !== undefined) merged.add(layer.id).add(sound);
+  }
+  return merged;
+}
+
+/** The picture's share of a row it splits with sound. */
+const TOP_SLICE_SHARE = 0.62;
+
 /// A chip's vertical band inside its lane, in lane-local px. The chip renderer,
 /// the media-drop ghost, and the marquee's vertical hit-test all read this, so
 /// the padding and the midline gap have exactly one definition and what is drawn
@@ -296,12 +321,13 @@ export function layerSliceRect(
   const ROW_PADDING = 4;
   const interiorTop = ROW_PADDING;
   const interiorHeight = Math.max(8, laneHeight - 2 * ROW_PADDING);
-  const halfHeight = Math.max(8, Math.floor((interiorHeight - 1) / 2));
+  // The picture takes the larger share: its sound is a strip along the foot.
+  const topHeight = Math.max(8, Math.floor((interiorHeight - 1) * TOP_SLICE_SHARE));
   if (slice === "full") return { top: interiorTop, height: interiorHeight };
-  if (slice === "top") return { top: interiorTop, height: halfHeight };
+  if (slice === "top") return { top: interiorTop, height: topHeight };
   return {
-    top: interiorTop + halfHeight + 1,
-    height: interiorHeight - halfHeight - 1,
+    top: interiorTop + topHeight + 1,
+    height: interiorHeight - topHeight - 1,
   };
 }
 

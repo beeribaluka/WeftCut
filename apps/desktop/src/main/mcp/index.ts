@@ -320,7 +320,9 @@ export async function startMcpHost(backend: Backend, opts: McpHostOptions = {}):
         ? now - stream.changedAt > reaper.graceMs && idleMs > reaper.graceMs
         : stream.state === 'never' && idleMs > reaper.idleMs
       if (!gone) continue
-      emitLifecycle('info', { kind: 'System' }, 'MCP client gone: session closed', {
+      // A dropped stream is how a one-shot client (the chat's `claude -p` run)
+      // ordinarily ends, so it stays out of the status bar.
+      emitLifecycle(stream.state === 'closed' ? 'debug' : 'info', { kind: 'System' }, 'MCP client gone: session closed', {
         session_id: sid, client: connections.get(sid)?.client ?? null, reason: stream.state === 'closed' ? 'stream_closed' : 'idle', idle_ms: idleMs,
       })
       // Best-effort: a transport already half-closed must not stop the sweep.

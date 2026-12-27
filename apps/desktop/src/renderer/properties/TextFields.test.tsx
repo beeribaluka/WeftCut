@@ -9,7 +9,8 @@
 // Drives the real `AttributePanel` with a fixture track, the panel-test
 // convention in this folder, and the real `../i18n` — so a missing translation
 // surfaces as a raw `property_panel.*` key in a query instead of passing.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearInspectorTabMemory } from "./InspectorTabs";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "../i18n";
@@ -165,6 +166,8 @@ const pressed = (section: HTMLElement): string[] =>
   within(section)
     .getAllByRole("button", { pressed: true })
     .map((b) => b.textContent ?? "");
+
+beforeEach(() => clearInspectorTabMemory());
 
 describe("Text box resize mode", () => {
   it("derives its selection from the box fields, one mode per nullability", () => {
@@ -371,6 +374,7 @@ describe("Text block placement, leading and tracking", () => {
     // box-against-x/y over there, and never the same section.
     expect(within(section).queryByLabelText("Anchor X")).toBeNull();
     expect(within(section).queryByLabelText("Anchor Y")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Video" }));
     const transform = screen.getByRole("region", { name: "Transform" });
     expect(within(transform).queryByRole("combobox", { name: "Horizontal align" })).toBeNull();
     expect(within(transform).queryByRole("combobox", { name: "Vertical align" })).toBeNull();

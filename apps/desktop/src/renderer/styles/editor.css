@@ -2849,3 +2849,66 @@
 /* The playhead can be taken anywhere along its line. */
 .timeline-playhead-hover, .timeline-playhead-hover * { cursor: ew-resize !important; }
 .timeline-playhead-hover [data-testid="timeline-playhead"] { filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.9)); }
+
+.edit-toolbar-zoom { width: calc(150 * var(--ui-px)); flex: none; }
+.edit-toolbar-empty {
+  align-self: center;
+  padding: 0 calc(10 * var(--ui-px));
+  color: var(--muted-foreground);
+  font-size: var(--font-size-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── The details column's tabs ─────────────────────────────────────── */
+.inspector-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: calc(2 * var(--ui-px));
+  padding: calc(4 * var(--ui-px)) calc(6 * var(--ui-px));
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.inspector-tabs > button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: calc(6 * var(--ui-px)) calc(4 * var(--ui-px));
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.inspector-tabs > button:hover { background: var(--accent); color: var(--foreground); }
+.inspector-tabs > button[aria-selected="true"] { background: var(--accent); color: var(--primary); }
+.inspector-pane:not([hidden]) { display: flex; flex-direction: column; }
+
+/* Labelled lines to drag: name, line, value. */
+.transform-sliders,
+.adjust-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--ui-px));
+  padding: calc(10 * var(--ui-px)) calc(12 * var(--ui-px));
+}
+.transform-slider {
+  display: grid;
+  grid-template-columns: calc(84 * var(--ui-px)) 1fr calc(48 * var(--ui-px));
+  align-items: center;
+  gap: calc(8 * var(--ui-px));
+}
+.transform-slider-label { color: var(--muted-foreground); }
+.transform-slider-value { text-align: end; font-variant-numeric: tabular-nums; }
+.transform-slider-track { min-width: 0; display: flex; justify-content: center; }
+.transform-slider-track > .app-slider { width: 100%; }
+.transform-slider-track--vertical { height: calc(84 * var(--ui-px)); }
+.prop-retime-slider { padding: calc(6 * var(--ui-px)) calc(12 * var(--ui-px)); }
+.transform-slider-track--vertical > .app-slider { width: auto; height: 100%; }

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { MoonIcon, Redo2Icon, SettingsIcon, SparklesIcon, SunIcon, Undo2Icon, UploadIcon } from "lucide-react";
+import { LayoutDashboardIcon, MoonIcon, Redo2Icon, SettingsIcon, SparklesIcon, SunIcon, Undo2Icon, UploadIcon } from "lucide-react";
 import { commandRegistryVersion, getCommand, subscribeCommandRegistry } from "../commands/registry";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -133,6 +133,25 @@ function ThemeToggle() {
   );
 }
 
+/// Puts every panel back where it started. Always on screen, because a layout
+/// that was dragged apart is exactly when a menu is hard to find.
+function ResetLayoutButton({ onReset }: { onReset: (() => void) | null }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      className="header-reset"
+      data-testid="reset-layout-button"
+      title={t("header.reset_layout_hint")}
+      disabled={!onReset}
+      onClick={() => onReset?.()}
+    >
+      <AppIcon icon={LayoutDashboardIcon} size="title" aria-hidden />
+      <span>{t("header.reset_layout")}</span>
+    </button>
+  );
+}
+
 /// Opens and closes the Claude column beside the editor.
 function ClaudeButton({ controller, open }: { controller: DockWorkspaceController | null; open: boolean }) {
   const { t } = useTranslation();
@@ -252,6 +271,9 @@ export function AppMenuBar({
         )}
         <HeaderCommand id="undo" icon={Undo2Icon} label={t("edit_toolbar.undo")} />
         <HeaderCommand id="redo" icon={Redo2Icon} label={t("edit_toolbar.redo")} />
+        <ResetLayoutButton
+          onReset={workspaceProfiles?.onReset ?? (workspaceController ? () => workspaceController.resetWorkspace() : null)}
+        />
         <ThemeToggle />
         <HeaderCommand id="openSettings" icon={SettingsIcon} label={t("header.settings")} />
         <ClaudeButton controller={workspaceController} open={workspaceSnapshot.openKinds.has("chat")} />

@@ -13,6 +13,7 @@ import {
 } from "./layerDragStore";
 import {
   computeLayerSlices,
+  mergedPairs,
   layerSliceRect,
   type LayerSlice,
   type LinkTab,
@@ -310,6 +311,7 @@ export function TrackLane({
     ? [...placedLayers, ...duplicatePreviews.map(p => p.sliceLayer)]
     : placedLayers, [placedLayers, duplicatePreviews]);
   const slices = useMemo(() => computeLayerSlices(layoutLayers), [layoutLayers]);
+  const merged = useMemo(() => mergedPairs(layoutLayers, linkByLayerId), [layoutLayers, linkByLayerId]);
 
   const onDragOver = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
@@ -637,6 +639,7 @@ export function TrackLane({
                 pxPerSec={pxPerSec}
                 laneHeight={height}
                 slice={slices.get(id) ?? "full"}
+                merged={merged.has(id)}
                 previewOnly={previewOnly}
                 isPrimary={!previewOnly && selectedLayerId === id}
                 isSelected={!previewOnly && selectedLayerIds.has(id)}

@@ -1,6 +1,5 @@
 import {
   approxFrameDurUs,
-  formatTimecode,
   frameCount,
   frameIndexCeil,
   frameIndexFloor,
@@ -36,6 +35,15 @@ const NICE_STEPS_SEC = [
 const NICE_STEPS_FRAMES = [1, 2, 5, 10, 30] as const;
 const SUBDIVISIONS = 5;
 const US_PER_SEC = 1_000_000;
+
+/** Zoomed to single frames, the ruler reads in hundredths of a second. */
+export function formatFineLabel(tUs: number): string {
+  const cs = Math.floor(Math.max(0, tUs) / 10_000 + 0.001);
+  const mm = Math.floor(cs / 6000);
+  const ss = Math.floor(cs / 100) % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${mm}:${pad(ss)}.${pad(cs % 100)}`;
+}
 
 export type RulerMode = "second" | "frame";
 
@@ -159,7 +167,7 @@ export function computeRulerModel(input: RulerModelInput): RulerModel {
         xPx: (tUs / US_PER_SEC) * pxPerSec,
         tUs,
         isMajor,
-        ...(isMajor ? { label: formatTimecode(tUs, fpsNum, fpsDen) } : {}),
+        ...(isMajor ? { label: formatFineLabel(tUs) } : {}),
       });
     }
     return { mode: "frame", ticks, majorSec: 0, strideFrames: stride };

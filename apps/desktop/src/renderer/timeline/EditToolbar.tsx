@@ -15,8 +15,11 @@ import {
   ZoomOut, ArrowLeftToLine, ArrowRightToLine, AlignHorizontalJustifyStart,
   ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Diamond, LayoutGrid, Palette, Type,
   type LucideIcon,
+  LocateFixed,
 } from "lucide-react";
 import { AppIcon } from "@/components/AppIcon";
+import { AppSlider } from "../components/AppSlider";
+import { useTimelineViewControls, viewControlKey } from "./viewControlStore";
 import { AppPopoverPositioner } from "../components/PopupPositioner";
 import { canKeyframe, hasKeyframeAt, toggledKeyframes } from "../keyframe/toggleAtPlayhead";
 import { commandRegistryVersion, getCommand, subscribeCommandRegistry } from "../commands/registry";
@@ -114,12 +117,35 @@ function ScrollStrip({ children, back, forward }: { children: ReactNode; back: s
   );
 }
 
-export function EditToolbar({ fpsNum, fpsDen, locked, onMutated, openPanel }: {
+/** The slider runs on a log scale: each step magnifies by the same ratio. */
+const ZOOM_SLIDER_STEPS = 1000;
+
+function ZoomSlider({ compositionId, label }: { compositionId: string | null; label: string }) {
+  const view = useTimelineViewControls((s) => s[viewControlKey(compositionId)]);
+  if (!view) return null;
+  const span = Math.log(view.maxPxPerSec / view.minPxPerSec);
+  if (!(span > 0)) return null;
+  const at = Math.round((Math.log(view.pxPerSec / view.minPxPerSec) / span) * ZOOM_SLIDER_STEPS);
+  return (
+    <AppSlider
+      className="edit-toolbar-zoom"
+      ariaLabel={label}
+      min={0}
+      max={ZOOM_SLIDER_STEPS}
+      value={Math.min(ZOOM_SLIDER_STEPS, Math.max(0, at))}
+      onValueChange={(step) => view.zoomTo(view.minPxPerSec * Math.exp((step / ZOOM_SLIDER_STEPS) * span))}
+    />
+  );
+}
+
+export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMutated, openPanel }: {
   fpsNum: number;
   fpsDen: number;
   locked: boolean;
   onMutated: () => Promise<void>;
   openPanel: (kind: PanelKind) => void;
+  /** The timeline this toolbar sits on. */
+  compositionId?: string | null;
 }) {
   const { t } = useTranslation();
   useSyncExternalStore(subscribeCommandRegistry, commandRegistryVersion);
@@ -225,7 +251,23 @@ export function EditToolbar({ fpsNum, fpsDen, locked, onMutated, openPanel }: {
   const order = kind === "Audio"
     ? ["deleteStartToPlayhead", "deleteEndFromPlayhead", "speed", "beat", "autoCaptionSelected", "attributes", "extract", "crop", "editCrop", "mirror", "rotate", "freeze", "reverse"]
     : ["deleteStartToPlayhead", "deleteEndFromPlayhead", "speed", "editCrop", "mirror", "rotate", "freeze", "reverse", "extract", "autoCaptionSelected", "attributes", "beat"];
-  const scrolling = order.flatMap((id) => (clip[id] ? [clip[id]!] : []));
+  // A clip tool shows only once a clip it can work on is selected.
+  const hasClip = !!primary || selected.length > 0;
+  const applies: Record<string, boolean> = {
+    speed: retimable,
+    editCrop: flippable.length > 0,
+    mirror: flippable.length > 0,
+    rotate: framable.length > 0,
+    freeze: !!video,
+    reverse: !!video,
+    extract: !!video,
+    autoCaptionSelected: kind === "VideoClip" || kind === "Audio",
+    beat: kind === "Audio",
+  };
+  const shows = (tool: Tool) => hasClip && (applies[tool.id] ?? true);
+  const scrolling = order.flatMap((id) => (clip[id] && shows(clip[id]!) ? [clip[id]!] : []));
+  const canDelete = selectedIds.size > 0 || transitionId !== null || gap !== null;
+  const shownFixed = fixed.filter((tool) => tool.id !== "deleteSelected" || canDelete);
 
   const keyed = !!primary && hasKeyframeAt(primary, playheadUs);
   const switches: Tool[] = [
@@ -277,15 +319,22 @@ export function EditToolbar({ fpsNum, fpsDen, locked, onMutated, openPanel }: {
     <div className="edit-toolbar" role="toolbar" aria-label={L("label")}>
       <div className="edit-toolbar-row">
         <div className="edit-toolbar-pill">
-          {fixed.map((entry) => <ToolButton key={entry.id} {...entry} />)}
+          {shownFixed.map((entry) => <ToolButton key={entry.id} {...entry} />)}
         </div>
         <div className="edit-toolbar-pill edit-toolbar-pill--scroll">
-          <ScrollStrip back={L("scroll_back")} forward={L("scroll_forward")}>
-            {scrolling.map((entry) => <ToolButton key={entry.id} {...entry} />)}
-          </ScrollStrip>
+          {hasClip ? (
+            <ScrollStrip back={L("scroll_back")} forward={L("scroll_forward")}>
+              {scrolling.map((entry) => <ToolButton key={entry.id} {...entry} />)}
+            </ScrollStrip>
+          ) : (
+            <span className="edit-toolbar-empty">{L("pick_clip")}</span>
+          )}
         </div>
         <AllTools label={L("all_tools")}>
-          {(close) => sheet.map(([group, tools]) => (
+          {(close) => sheet
+            .map(([group, tools]): [string, Tool[]] => [group, tools.filter((tool) => !clip[tool.id] || shows(tool))])
+            .filter(([, tools]) => tools.length > 0)
+            .map(([group, tools]) => (
             <section key={group} className="tool-sheet-group">
               <h3>{L(`group.${group}`)}</h3>
               <div>
@@ -300,7 +349,16 @@ export function EditToolbar({ fpsNum, fpsDen, locked, onMutated, openPanel }: {
       <div className="edit-toolbar-row edit-toolbar-row--switches">
         {switches.map((entry) => <ToolButton key={entry.id} {...entry} />)}
         <span className="edit-toolbar-spacer" />
-        {zoom.map((entry) => <ToolButton key={entry.id} {...entry} />)}
+        <ToolButton
+          id="revealPlayhead"
+          icon={LocateFixed}
+          label={L("to_playhead")}
+          title={L("to_playhead_hint")}
+          onClick={() => useTimelineViewControls.getState()[viewControlKey(compositionId)]?.revealPlayhead()}
+        />
+        {zoom.slice(0, 3).map((entry) => <ToolButton key={entry.id} {...entry} />)}
+        <ZoomSlider compositionId={compositionId} label={L("zoom_slider")} />
+        {zoom.slice(3).map((entry) => <ToolButton key={entry.id} {...entry} />)}
       </div>
     </div>
   );
