@@ -33,7 +33,7 @@ test('a chat message edits the timeline and can be undone', async ({}, info) => 
     if (tools.includes('mcp__weftcut__add_layers') && !results.some((r) => r.includes('layer_id'))) {
       return { tool: { name: 'mcp__weftcut__add_layers', input: { layers: [{ t_start_us: 0, t_end_us: 3_000_000, content: { kind: 'text', content: 'שלום לכולם' } }] } } }
     }
-    return { text: 'הוספתי כותרת של שלוש שניות בתחילת הסרטון.' }
+    return { text: 'הוספתי כותרת של שלוש שניות בתחילת הסרטון.', delayMs: 6000 }
   })
   const { app, page } = await launchApp({
     locale: 'he-IL',
@@ -64,8 +64,14 @@ test('a chat message edits the timeline and can be undone', async ({}, info) => 
     await panel.locator('textarea').fill(REQUEST)
     await panel.locator('textarea').press('Enter')
     await expect.poll(async () => (await textLayers(page)).length, { timeout: 90_000 }).toBe(1)
+    // While Claude is still working: its orange pointer and the status bar.
+    await expect(page.getByTestId('claude-pointer')).toBeVisible()
+    await expect(page.getByTestId('claude-status')).toBeVisible()
+    await page.waitForTimeout(900)
+    await page.screenshot({ path: info.outputPath('chat-working.png') })
     await expect(panel.locator('.chat-change button')).toBeVisible({ timeout: 60_000 })
     await expect(panel.locator('.chat-fault')).toHaveCount(0)
+    await expect(page.getByTestId('claude-pointer')).toHaveCount(0)
     await page.waitForTimeout(1500)
     await page.screenshot({ path: info.outputPath('chat-done.png') })
     const asked = model.requests.filter((r) => r.tools.length)

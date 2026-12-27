@@ -6,6 +6,8 @@ import type { AddressInfo } from 'node:net'
 export interface ModelStep {
   text?: string
   tool?: { name: string; input: Record<string, unknown> }
+  /** Answer only after this long, to look at the editor while a run is going. */
+  delayMs?: number
 }
 
 export interface ModelRequest {
@@ -43,6 +45,7 @@ export async function startFakeModel(script: (request: ModelRequest) => ModelSte
       }
       requests.push(request)
       const step = script(request)
+      const answer = () => {
       const id = `msg_${++calls}`
       res.writeHead(200, { 'content-type': 'text/event-stream' })
       const send = (type: string, value: Record<string, unknown>) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`)
@@ -58,6 +61,8 @@ export async function startFakeModel(script: (request: ModelRequest) => ModelSte
       send('message_delta', { delta: { stop_reason: step.tool ? 'tool_use' : 'end_turn', stop_sequence: null }, usage: { output_tokens: 1 } })
       send('message_stop', {})
       res.end()
+      }
+      setTimeout(answer, step.delayMs ?? 0)
     })
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
