@@ -1,6 +1,6 @@
 // `claude -p --output-format stream-json` as chat events.
 
-import type { ChatErrorKind, ChatEvent, ChatFault } from '../../shared/chat.js'
+import type { ChatErrorKind, ChatEvent, ChatFault, ChatToolTarget } from '../../shared/chat.js'
 
 type Json = Record<string, unknown>
 
@@ -8,6 +8,20 @@ const record = (value: unknown): Json | null =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Json) : null
 
 const TOOL_PREFIX = /^mcp__[^_]+__/
+
+const firstString = (...values: unknown[]): string | undefined =>
+  values.find((value): value is string => typeof value === 'string' && value !== '')
+
+/** The layer or the time a tool's input names, so the editor can point at it. */
+export function toolTarget(input: unknown): ChatToolTarget | undefined {
+  const args = record(input)
+  if (!args) return undefined
+  const first = (value: unknown): unknown => (Array.isArray(value) ? value[0] : undefined)
+  const layerId = firstString(args.layer_id, args.layerId, first(args.layer_ids), record(first(args.layers))?.layer_id)
+  const time = [args.t_us, args.at_us, args.t_start_us].find((value): value is number => typeof value === 'number')
+  if (layerId === undefined && time === undefined) return undefined
+  return { ...(layerId !== undefined ? { layerId } : {}), ...(time !== undefined ? { timeUs: time } : {}) }
+}
 
 /** Which fault the CLI is reporting, from its error code or its own words. */
 export function faultKind(code: string | null, text: string): ChatErrorKind {
@@ -27,6 +41,7 @@ export class StreamParser {
   private buffer = ''
   private errorCode: string | null = null
   private wroteText = false
+  private model = ''
   private readonly openTools = new Set<string>()
 
   constructor(private readonly turn: string) {}
@@ -89,13 +104,20 @@ export class StreamParser {
         this.errorCode = data.error
         return []
       }
-      return blocks.flatMap((block): ChatEvent[] => {
+      const model = record(data.message)?.model
+      const ran: ChatEvent[] = []
+      if (typeof model === 'string' && model !== this.model) {
+        this.model = model
+        ran.push({ turn, type: 'ran', model })
+      }
+      return [...ran, ...blocks.flatMap((block): ChatEvent[] => {
         if (block?.type !== 'tool_use' || typeof block.id !== 'string' || typeof block.name !== 'string') return []
         // Looking a tool up is not a step of the edit.
         if (block.name === 'ToolSearch') return []
         this.openTools.add(block.id)
-        return [{ turn, type: 'tool', id: block.id, name: block.name.replace(TOOL_PREFIX, '') }]
-      })
+        const target = toolTarget(block.input)
+        return [{ turn, type: 'tool', id: block.id, name: block.name.replace(TOOL_PREFIX, ''), ...(target ? { target } : {}) }]
+      })]
     }
 
     if (data.type === 'user') {

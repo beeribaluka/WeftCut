@@ -26,6 +26,16 @@ describe('StreamParser', () => {
     expect(parser.fault).toBeNull()
   })
 
+  it('reports the model that answers and what a tool points at', () => {
+    const parser = new StreamParser('t1')
+    const call = (id: string, input: object) => ({ type: 'assistant', message: { model: 'claude-test-model', content: [{ type: 'tool_use', id, name: 'mcp__weftcut__split_layer', input }] } })
+    expect(parser.push(lines(call('c1', { layer_id: 'a', t_us: 5 }), call('c2', { layer_ids: ['b'] })))).toEqual([
+      { turn: 't1', type: 'ran', model: 'claude-test-model' },
+      { turn: 't1', type: 'tool', id: 'c1', name: 'split_layer', target: { layerId: 'a', timeUs: 5 } },
+      { turn: 't1', type: 'tool', id: 'c2', name: 'split_layer', target: { layerId: 'b' } },
+    ])
+  })
+
   it('reads a line that arrives in pieces', () => {
     const parser = new StreamParser('t1')
     const line = lines({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'hi' } } })

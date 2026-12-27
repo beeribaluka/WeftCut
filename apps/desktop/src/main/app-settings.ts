@@ -1,4 +1,4 @@
-import { isColorTheme, readColorTheme } from '../shared/color-themes'
+import { DEFAULT_COLOR_THEME, isColorTheme, readColorTheme } from '../shared/color-themes'
 import { changeExportPresets, readExportPresets, exportPresetLibrary, DEFAULT_EXPORT_PRESET_ID } from '../shared/export-presets';
 // App-level preferences persisted at <userData>/app_settings.json, owned by the
 // Electron main process. One value across every project (no per-project override).
@@ -25,6 +25,7 @@ import {
   DELTA_WINDOW_MIN_US, DELTA_WINDOW_MAX_US,
   TAIL_SNAP_STRENGTH_MIN_PX, TAIL_SNAP_STRENGTH_MAX_PX,
   PREVIEW_SNAP_STRENGTH_MIN_PX, PREVIEW_SNAP_STRENGTH_MAX_PX,
+  DESIGN_GENERATION,
   type AppSettings, type AppSettingsPatch,
 } from '../shared/app-settings'
 
@@ -117,7 +118,9 @@ export function createAppSettingsStore(deps: PerformanceEnvironment & { cores?: 
       release_notes_seen_version: typeof parsed.release_notes_seen_version === 'string' && parsed.release_notes_seen_version !== ''
         ? parsed.release_notes_seen_version : undefined,
       layout_theme: readLayoutTheme(parsed.layout_theme),
-      color_theme: readColorTheme(parsed.color_theme),
+      // The glass design replaces whatever theme the previous one saved, once.
+      color_theme: parsed.design_generation === DESIGN_GENERATION ? readColorTheme(parsed.color_theme) : DEFAULT_COLOR_THEME,
+      design_generation: DESIGN_GENERATION,
       resource_policy: readResourcePolicy(parsed.resource_policy),
       performance: budgets ? resolvePerformanceBudgets(budgets, calibration) : readPerformanceSettings(parsed.performance),
       performance_budget: budgets,

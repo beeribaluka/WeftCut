@@ -23,6 +23,17 @@ export interface ColorPalette {
 }
 
 export const COLOR_PALETTES = {
+  // Rounded translucent panels over a soft wash (renderer/styles/glass.css).
+  glass: {
+    light: true, gap: '#E7EBF6', panel: '#FFFFFF', raised: '#F5F6FB', soft: '#E6F0FF', line: '#ECEEF5', line2: '#D9DCE8',
+    accent: '#0A6CFF', accentDeep: '#0057D6', onAccent: '#FFFFFF', text: '#1D1D1F', muted: '#66666D', track: '#F1F2F8', stage: '#14161C',
+    clip: { video: '#525C86', audio: '#D5F0E4', wave: '#178A5E', image: '#7A5FB0', text: '#B9781A', motif: '#A8468C', group: '#5C6070' },
+  },
+  'glass-dark': {
+    light: false, gap: '#0F1015', panel: '#1B1D26', raised: '#23262F', soft: '#1D2B45', line: '#2A2D38', line2: '#383C4A',
+    accent: '#3B8BFF', accentDeep: '#8CBCFF', onAccent: '#FFFFFF', text: '#ECECF1', muted: '#9C9EAC', track: '#15161D', stage: '#050609',
+    clip: { video: '#343E69', audio: '#12352B', wave: '#46D39A', image: '#4A3A6E', text: '#7A5A1E', motif: '#5C2F52', group: '#343846' },
+  },
   classic: {
     light: true, gap: '#1F2A44', panel: '#FFFDF8', raised: '#F7F1E1', soft: '#F4EBD3', line: '#E4D9BE', line2: '#CDBB8E',
     accent: '#8A6A1E', accentDeep: '#6E5412', onAccent: '#FFFDF8', text: '#1F2A44', muted: '#6B6650', track: '#F4EDDB', stage: '#141B2E',
@@ -56,11 +67,16 @@ export const COLOR_PALETTES = {
 } as const satisfies Record<string, ColorPalette>
 
 export type ColorTheme = keyof typeof COLOR_PALETTES | 'dark'
-export const COLOR_THEME_IDS: readonly ColorTheme[] = ['classic', 'cream', 'modern', 'tech', 'soft', 'nature', 'dark']
-export const DEFAULT_COLOR_THEME: ColorTheme = 'classic'
+export const COLOR_THEME_IDS: readonly ColorTheme[] = ['glass', 'glass-dark', 'classic', 'cream', 'modern', 'tech', 'soft', 'nature', 'dark']
+export const DEFAULT_COLOR_THEME: ColorTheme = 'glass'
 
 export function isColorTheme(value: unknown): value is ColorTheme {
   return typeof value === 'string' && (COLOR_THEME_IDS as readonly string[]).includes(value)
+}
+
+/** Which side of the header's light/dark switch a theme is on. */
+export function isDarkTheme(theme: ColorTheme): boolean {
+  return theme === 'dark' || !COLOR_PALETTES[theme].light
 }
 
 export function readColorTheme(value: unknown): ColorTheme {

@@ -33,6 +33,9 @@ export type MediaPoolLayout = "large" | "grid" | "list";
 /// rather than introducing a third mapping to learn.
 export type TimelineWheelAxis = "horizontal" | "vertical";
 
+/** The current look of the editor (`design_generation`). */
+export const DESIGN_GENERATION = 2
+
 export interface AppSettings {
   export_presets?: import('./export-presets').ExportPreset[];
   default_export_preset_id?: string;
@@ -53,6 +56,8 @@ export interface AppSettings {
   layout_theme?: LayoutTheme;
   /// Interface colors; unset reads as the default (shared/color-themes.ts).
   color_theme?: ColorTheme;
+  /** Which redesign the file has adopted; an older file takes its theme once. */
+  design_generation?: number;
   resource_policy?: import('./resource-policy').ResourcePolicy;
   resource_allocation?: import('./resource-policy').ResourceAllocation;
   /** Machine-local resource budgets; absent in older settings files. */
@@ -239,6 +244,7 @@ export const APP_SETTINGS_DEFAULTS: AppSettings = {
   auto_install_updates_on_quit: true,
   layout_theme: DEFAULT_LAYOUT_THEME,
   color_theme: DEFAULT_COLOR_THEME,
+  design_generation: DESIGN_GENERATION,
   resource_policy: { ...DEFAULT_RESOURCE_POLICY },
   resource_allocation: resolveResourcePolicy(DEFAULT_RESOURCE_POLICY),
   performance: PERFORMANCE_DEFAULTS,

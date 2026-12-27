@@ -8,9 +8,10 @@ import {
 } from 'lucide-react'
 import { AppIcon } from '@/components/AppIcon'
 import { AppSelect } from '../components/AppSelect'
-import { CHAT_MODELS, type ChatAvailability, type ChatModel } from '../../shared/chat'
+import { CHAT_EFFORTS, CHAT_MODELS, type ChatAvailability, type ChatEffort, type ChatModel } from '../../shared/chat'
 import { useProjectStore } from '../state/projectStore'
 import { useChatStore, type ChatMessage } from './chatStore'
+import { modelName } from './modelName'
 import { stepKind } from './stepLabel'
 
 const SUGGESTIONS = ['pauses', 'captions', 'style', 'title'] as const
@@ -88,6 +89,11 @@ function Reply({ message }: { message: ChatMessage }) {
           {message.fault.detail && <small dir="ltr">{message.fault.detail}</small>}
         </div>
       )}
+      {message.ran?.model && (
+        <div className="chat-ran">
+          {t('chat.ran', { model: modelName(message.ran.model), effort: t(`chat.effort.${message.ran.effort}`) })}
+        </div>
+      )}
       {change && !message.running && (
         <div className="chat-change">
           {change.stale ? (
@@ -108,7 +114,7 @@ function Reply({ message }: { message: ChatMessage }) {
 export function ChatPanel({ onScreen }: { onScreen: boolean }) {
   const { t } = useTranslation()
   const projectId = useProjectStore((s) => s.summary?.project_id ?? null)
-  const { messages, running, model, availability, send, stop, newChat, setModel, checkStatus, openProject } = useChatStore()
+  const { messages, running, model, effort, availability, send, stop, newChat, setModel, setEffort, checkStatus, openProject } = useChatStore()
   const [draft, setDraft] = useState('')
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
@@ -140,6 +146,12 @@ export function ChatPanel({ onScreen }: { onScreen: boolean }) {
           options={CHAT_MODELS.map((value) => ({ value, label: t(`chat.model.${value}`) }))}
           ariaLabel={t('chat.model.label')}
         />
+        <AppSelect
+          value={effort}
+          onValueChange={(value) => setEffort(value as ChatEffort)}
+          options={CHAT_EFFORTS.map((value) => ({ value, label: t('chat.effort.option', { level: t(`chat.effort.${value}`) }) }))}
+          ariaLabel={t('chat.effort.label')}
+        />
         <button type="button" className="chat-new" disabled={messages.length === 0} onClick={newChat}>
           <AppIcon icon={MessageSquarePlus} size="body" aria-hidden />
           {t('chat.new')}
@@ -166,6 +178,8 @@ export function ChatPanel({ onScreen }: { onScreen: boolean }) {
           ? <div key={message.id} className="chat-message chat-message--user" dir="auto">{message.text}</div>
           : <Reply key={message.id} message={message} />)}
       </div>
+
+      <p className="chat-effort-hint">{t('chat.effort.hint')}</p>
 
       <div className="chat-compose">
         <textarea

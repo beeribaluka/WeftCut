@@ -3,6 +3,12 @@
 // UI word for a placed item is `clip` — never `layer`, which stays the model word in
 // code, commands and ADRs (CONTEXT.md **Layer**). zh-CN mirrors this as 片段.
 const enUS = {
+  header: {
+    ask_claude: "Ask Claude",
+    light: "Light mode",
+    dark: "Dark mode",
+    settings: "Settings",
+  },
   chat: {
     empty: "Tell me what to change, and watch it happen on the timeline.",
     placeholder: "What should I edit?",
@@ -17,9 +23,21 @@ const enUS = {
     undo_stale: "You edited since, so use the toolbar undo.",
     model: {
       label: "Claude model",
-      sonnet: "Sonnet · fast",
-      opus: "Opus · most capable",
+      sonnet: "Sonnet · fast, for most edits",
+      opus: "Opus · for complex jobs",
       haiku: "Haiku · lightest",
+      fable: "Fable · depends on your plan",
+    },
+    ran: "Ran with {{model}} · {{effort}} effort",
+    effort: {
+      label: "Effort level",
+      option: "Effort: {{level}}",
+      low: "low",
+      medium: "medium",
+      high: "high",
+      xhigh: "very high",
+      max: "maximum",
+      hint: "Higher effort thinks longer and uses more of your limits.",
     },
     suggestion: {
       pauses: "Remove the silences from the video",
@@ -2679,6 +2697,8 @@ const enUS = {
     color_theme: "Color theme",
     color_theme_hint: "Changes the interface only, never the exported video.",
     color_themes: {
+      glass: "Glass light",
+      "glass-dark": "Glass dark",
       classic: "Classic",
       cream: "Cream",
       modern: "Modern",

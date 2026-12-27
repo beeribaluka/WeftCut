@@ -7,7 +7,7 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
-import type { ChatAvailability, ChatModel } from '../../shared/chat.js'
+import type { ChatAvailability, ChatEffort, ChatModel } from '../../shared/chat.js'
 
 /** Server name the chat registers the editor under, so tools are `mcp__weftcut__*`. */
 export const CHAT_SERVER_NAME = 'weftcut'
@@ -56,6 +56,8 @@ export function chatEnv(base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEn
   delete env.ANTHROPIC_API_KEY
   delete env.ANTHROPIC_AUTH_TOKEN
   delete env.CLAUDECODE
+  // Would outrank the effort picked in the chat.
+  delete env.CLAUDE_CODE_EFFORT_LEVEL
   return {
     ...env,
     // Only the editor's tools: no claude.ai connectors, artifacts, memory or
@@ -77,6 +79,7 @@ export function chatArgs(options: {
   mcpConfigPath: string
   systemPromptPath: string
   model: ChatModel
+  effort: ChatEffort
   resume: string | null
 }): string[] {
   return [
@@ -98,6 +101,7 @@ export function chatArgs(options: {
     '--disable-slash-commands',
     '--system-prompt-file', options.systemPromptPath,
     '--model', options.model,
+    '--effort', options.effort,
     ...(options.resume ? ['--resume', options.resume] : []),
   ]
 }

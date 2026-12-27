@@ -4,6 +4,12 @@ import type { Resources } from "./en-US";
 // on a missing or extra key). A placed item is a "קליפ", a track a "ערוץ".
 // Prompts sent to an agent stay in English. Comments below are the source's.
 const heIL: Resources = {
+  header: {
+    ask_claude: "לבקש מ-Claude",
+    light: "מצב בהיר",
+    dark: "מצב כהה",
+    settings: "הגדרות",
+  },
   chat: {
     empty: "כתבו מה לשנות, וראו את זה קורה בציר הזמן.",
     placeholder: "מה לערוך?",
@@ -18,9 +24,21 @@ const heIL: Resources = {
     undo_stale: "ערכתם מאז, אז השתמשו בביטול שבסרגל.",
     model: {
       label: "מודל Claude",
-      sonnet: "Sonnet · מהיר",
-      opus: "Opus · החזק ביותר",
-      haiku: "Haiku · הקל ביותר",
+      sonnet: "Sonnet · מהיר, לרוב העריכות",
+      opus: "Opus · למשימות מסובכות",
+      haiku: "Haiku · הקל והזול ביותר",
+      fable: "Fable · תלוי בתוכנית שלך",
+    },
+    ran: "רץ עם {{model}} · מאמץ {{effort}}",
+    effort: {
+      label: "רמת מאמץ",
+      option: "מאמץ: {{level}}",
+      low: "נמוך",
+      medium: "בינוני",
+      high: "גבוה",
+      xhigh: "גבוה מאוד",
+      max: "מקסימלי",
+      hint: "מאמץ גבוה יותר חושב יותר זמן וצורך יותר מהמכסה שלך.",
     },
     suggestion: {
       pauses: "תוריד את השתיקות מהסרטון",
@@ -2680,6 +2698,8 @@ const heIL: Resources = {
     color_theme: "צבעי התצוגה",
     color_theme_hint: "משנה רק את צבעי התוכנה, לא את הסרטון המיוצא.",
     color_themes: {
+      glass: "זכוכית בהירה",
+      "glass-dark": "זכוכית כהה",
       classic: "קלאסי (שנהב, נייבי וזהב)",
       cream: "קרם",
       modern: "מודרני",

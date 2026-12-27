@@ -2,8 +2,8 @@
 // the panel loses nothing.
 
 import { create } from 'zustand'
-import type { ChatAvailability, ChatEvent, ChatFault, ChatModel } from '../../shared/chat'
-import { CHAT_MODELS } from '../../shared/chat'
+import type { ChatAvailability, ChatEffort, ChatEvent, ChatFault, ChatModel, ChatToolTarget } from '../../shared/chat'
+import { CHAT_EFFORTS, CHAT_MODELS } from '../../shared/chat'
 import { listen } from '../bridge/events'
 import { projectHistoryView, projectJumpTo, type HistoryStackView } from '../ipc'
 
@@ -27,15 +27,24 @@ export interface ChatMessage {
   stopped: boolean
   fault?: ChatFault
   change?: ChatChange
+  /** What this reply was run with: the effort passed to the CLI, and the model
+   *  the CLI reported once it answered. */
+  ran?: { effort: ChatEffort; model?: string }
 }
+
+/** The tool call the on-screen Claude pointer is showing. */
+export interface ChatActivity { name: string; target?: ChatToolTarget; count: number }
 
 interface ChatState {
   projectId: string | null
   messages: ChatMessage[]
   running: string | null
   model: ChatModel
+  effort: ChatEffort
+  activity: ChatActivity | null
   availability: ChatAvailability | null
   setModel(model: ChatModel): void
+  setEffort(effort: ChatEffort): void
   checkStatus(): Promise<void>
   openProject(projectId: string | null): void
   send(text: string): Promise<void>
@@ -50,6 +59,13 @@ const MODEL_KEY = 'weftcut.chat.model'
 function storedModel(): ChatModel {
   const value = globalThis.localStorage?.getItem(MODEL_KEY)
   return CHAT_MODELS.includes(value as ChatModel) ? (value as ChatModel) : 'sonnet'
+}
+
+const EFFORT_KEY = 'weftcut.chat.effort'
+
+function storedEffort(): ChatEffort {
+  const value = globalThis.localStorage?.getItem(EFFORT_KEY)
+  return CHAT_EFFORTS.includes(value as ChatEffort) ? (value as ChatEffort) : 'medium'
 }
 
 const currentOp = (view: HistoryStackView): string | null => view.ops[view.cursor - view.window_start]?.op_id ?? null
@@ -71,7 +87,7 @@ export const useChatStore = create<ChatState>((set, get) => {
     set((state) => ({ messages: state.messages.map((m) => (m.id === id ? change(m) : m)) }))
 
   const finish = async (turn: string, stopped: boolean, fault: ChatFault | undefined) => {
-    set((state) => (state.running === turn ? { running: null } : {}))
+    set((state) => (state.running === turn ? { running: null, activity: null } : {}))
     patch(turn, (m) => ({
       ...m,
       running: false,
@@ -92,9 +108,13 @@ export const useChatStore = create<ChatState>((set, get) => {
 
   const receive = (event: ChatEvent) => {
     if (event.type === 'done') return void finish(event.turn, event.stopped, event.fault)
+    if (event.type === 'tool' && event.turn === get().running) {
+      set((state) => ({ activity: { name: event.name, ...(event.target ? { target: event.target } : {}), count: (state.activity?.count ?? 0) + 1 } }))
+    }
     patch(event.turn, (m) => {
       if (event.type === 'text') return { ...m, text: m.text + event.delta }
       if (event.type === 'break') return { ...m, text: m.text && !m.text.endsWith('\n\n') ? `${m.text}\n\n` : m.text }
+      if (event.type === 'ran') return m.ran ? { ...m, ran: { ...m.ran, model: event.model } } : m
       if (event.type === 'tool') return { ...m, steps: [...m.steps, { id: event.id, name: event.name, ok: null }] }
       return { ...m, steps: m.steps.map((step) => (step.id === event.id ? { ...step, ok: event.ok } : step)) }
     })
@@ -119,11 +139,18 @@ export const useChatStore = create<ChatState>((set, get) => {
     messages: [],
     running: null,
     model: storedModel(),
+    effort: storedEffort(),
+    activity: null,
     availability: null,
 
     setModel(model) {
       globalThis.localStorage?.setItem(MODEL_KEY, model)
       set({ model })
+    },
+
+    setEffort(effort) {
+      globalThis.localStorage?.setItem(EFFORT_KEY, effort)
+      set({ effort })
     },
 
     async checkStatus() {
@@ -137,11 +164,11 @@ export const useChatStore = create<ChatState>((set, get) => {
     openProject(projectId) {
       if (projectId === get().projectId) return
       if (get().running) void window.api.chat.stop()
-      set({ projectId, messages: [], running: null })
+      set({ projectId, messages: [], running: null, activity: null })
     },
 
     async send(text) {
-      const { running, projectId, model } = get()
+      const { running, projectId, model, effort } = get()
       const body = text.trim()
       if (running || !projectId || !body) return
       listening ??= listen<ChatEvent>('chat:event', (event) => receive(event.payload))
@@ -150,15 +177,16 @@ export const useChatStore = create<ChatState>((set, get) => {
       const blank = { steps: [], running: false, stopped: false }
       set((state) => ({
         running: turn,
+        activity: null,
         messages: [
           ...state.messages,
           { ...blank, id: `${turn}:user`, role: 'user', text: body },
-          { ...blank, id: turn, role: 'assistant', text: '', running: true },
+          { ...blank, id: turn, role: 'assistant', text: '', running: true, ran: { effort } },
         ],
       }))
       startedAt.set(turn, await readCurrentOp())
       try {
-        await window.api.chat.send({ turn, text: body, model, projectId })
+        await window.api.chat.send({ turn, text: body, model, effort, projectId })
       } catch (error) {
         await finish(turn, false, { kind: 'failed', detail: String(error) })
       }
@@ -170,7 +198,7 @@ export const useChatStore = create<ChatState>((set, get) => {
 
     newChat() {
       void window.api.chat.reset()
-      set({ messages: [], running: null })
+      set({ messages: [], running: null, activity: null })
     },
 
     undo: (messageId) => jump(messageId, 'after', 'before', 'undone'),

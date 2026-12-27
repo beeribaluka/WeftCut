@@ -28,7 +28,7 @@ describe('chat runs', () => {
   })
 
   it('gives the model the editor tools and nothing else', () => {
-    const args = chatArgs({ mcpConfigPath: 'm.json', systemPromptPath: 's.txt', model: 'sonnet', resume: null })
+    const args = chatArgs({ mcpConfigPath: 'm.json', systemPromptPath: 's.txt', model: 'sonnet', effort: 'high', resume: null })
     const value = (flag: string) => args[args.indexOf(flag) + 1]
     expect(args).toContain('--strict-mcp-config')
     expect(value('--tools')).toBe('ToolSearch')
@@ -37,6 +37,14 @@ describe('chat runs', () => {
     expect(value('--disallowedTools')).toContain('mcp__weftcut__begin_agent_session')
     expect(args).not.toContain('--resume')
     expect(args).not.toContain('--dangerously-skip-permissions')
+  })
+
+  it('runs with the model and effort that were picked', () => {
+    const args = chatArgs({ mcpConfigPath: 'm.json', systemPromptPath: 's.txt', model: 'opus', effort: 'max', resume: null })
+    expect(args[args.indexOf('--model') + 1]).toBe('opus')
+    expect(args[args.indexOf('--effort') + 1]).toBe('max')
+    // The environment variable would override the flag.
+    expect(chatEnv({ CLAUDE_CODE_EFFORT_LEVEL: 'low' })).not.toHaveProperty('CLAUDE_CODE_EFFORT_LEVEL')
   })
 
   it('accepts a subscription sign-in and refuses an API account', () => {

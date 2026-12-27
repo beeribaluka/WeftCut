@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { UploadIcon } from "lucide-react";
+import { MoonIcon, Redo2Icon, SettingsIcon, SparklesIcon, SunIcon, Undo2Icon, UploadIcon } from "lucide-react";
 import { commandRegistryVersion, getCommand, subscribeCommandRegistry } from "../commands/registry";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,7 +16,10 @@ import {
   SUPPORTED_LOCALES,
   type Locale,
 } from "../i18n";
-import { setLocale } from "../settings/appSettingsStore";
+import { setAppSettings, setLocale, useColorTheme } from "../settings/appSettingsStore";
+import { isDarkTheme } from "../../shared/color-themes";
+import { panelIdOf } from "../workspace/panelRegistry";
+import type { ActionId } from "../../shared/shortcutDefs";
 import { ViewMenu, type ViewMenuWorkspaces } from "./ViewMenu";
 import { HelpMenu } from "./HelpMenu";
 import { openPerformanceMonitor } from "../render/performanceMonitorWindow";
@@ -88,6 +91,65 @@ function ExportButton() {
     >
       <AppIcon icon={UploadIcon} size="body" aria-hidden />
       <span>{t("edit_toolbar.export")}</span>
+    </button>
+  );
+}
+
+/// A menu command as an icon in the header.
+function HeaderCommand({ id, icon, label }: { id: ActionId; icon: typeof Undo2Icon; label: string }) {
+  useSyncExternalStore(subscribeCommandRegistry, commandRegistryVersion);
+  const command = getCommand(id);
+  return (
+    <button
+      type="button"
+      className="header-icon"
+      data-header-action={id}
+      title={label}
+      aria-label={label}
+      disabled={!command || command.enabled?.() === false}
+      onClick={() => void command?.run()}
+    >
+      <AppIcon icon={icon} size="title" aria-hidden />
+    </button>
+  );
+}
+
+/// Light and dark, one press apart. The other themes stay in Settings.
+function ThemeToggle() {
+  const { t } = useTranslation();
+  const dark = isDarkTheme(useColorTheme());
+  const label = t(dark ? "header.light" : "header.dark");
+  return (
+    <button
+      type="button"
+      className="header-icon"
+      data-header-action="toggleTheme"
+      title={label}
+      aria-label={label}
+      onClick={() => void setAppSettings({ color_theme: dark ? "glass" : "glass-dark" }).catch(console.warn)}
+    >
+      <AppIcon icon={dark ? SunIcon : MoonIcon} size="title" aria-hidden />
+    </button>
+  );
+}
+
+/// Opens and closes the Claude column beside the editor.
+function ClaudeButton({ controller, open }: { controller: DockWorkspaceController | null; open: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      className="header-claude"
+      data-testid="claude-button"
+      aria-pressed={open}
+      disabled={!controller}
+      onClick={() => {
+        if (open) controller?.closePanel(panelIdOf("chat"));
+        else controller?.openPanel("chat");
+      }}
+    >
+      <AppIcon icon={SparklesIcon} size="title" aria-hidden />
+      <span>{t("header.ask_claude")}</span>
     </button>
   );
 }
@@ -188,6 +250,11 @@ export function AppMenuBar({
             {t("app.core_error", { error: coreError })}
           </span>
         )}
+        <HeaderCommand id="undo" icon={Undo2Icon} label={t("edit_toolbar.undo")} />
+        <HeaderCommand id="redo" icon={Redo2Icon} label={t("edit_toolbar.redo")} />
+        <ThemeToggle />
+        <HeaderCommand id="openSettings" icon={SettingsIcon} label={t("header.settings")} />
+        <ClaudeButton controller={workspaceController} open={workspaceSnapshot.openKinds.has("chat")} />
         <ExportButton />
         <button
           type="button"

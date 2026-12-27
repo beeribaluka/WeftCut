@@ -12,6 +12,9 @@ export interface ModelRequest {
   tools: string[]
   system: string
   results: string[]
+  /** What the CLI asked the API to run. */
+  model: string
+  effort: string | undefined
 }
 
 export async function startFakeModel(script: (request: ModelRequest) => ModelStep) {
@@ -26,11 +29,15 @@ export async function startFakeModel(script: (request: ModelRequest) => ModelSte
         res.end(JSON.stringify({ input_tokens: 1 }))
         return
       }
-      const data = JSON.parse(body) as { tools?: Array<{ name: string }>; system?: unknown; messages: Array<{ content: unknown }> }
+      const data = JSON.parse(body) as {
+        model: string; output_config?: { effort?: string }; tools?: Array<{ name: string }>; system?: unknown; messages: Array<{ content: unknown }>
+      }
       const last = data.messages.filter((message) => Array.isArray(message.content))
       const request: ModelRequest = {
         tools: (data.tools ?? []).map((tool) => tool.name),
         system: JSON.stringify(data.system ?? ''),
+        model: data.model,
+        effort: data.output_config?.effort,
         results: last.flatMap((message) => (message.content as Array<{ type: string; content?: unknown }>)
           .filter((block) => block.type === 'tool_result').map((block) => JSON.stringify(block.content))),
       }
@@ -39,7 +46,7 @@ export async function startFakeModel(script: (request: ModelRequest) => ModelSte
       const id = `msg_${++calls}`
       res.writeHead(200, { 'content-type': 'text/event-stream' })
       const send = (type: string, value: Record<string, unknown>) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`)
-      send('message_start', { message: { id, type: 'message', role: 'assistant', model: 'claude-sonnet-fake', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } })
+      send('message_start', { message: { id, type: 'message', role: 'assistant', model: data.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } })
       if (step.tool) {
         send('content_block_start', { index: 0, content_block: { type: 'tool_use', id: `toolu_${calls}`, name: step.tool.name, input: {} } })
         send('content_block_delta', { index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify(step.tool.input) } })

@@ -217,8 +217,8 @@
 }
 
 /* Light themes turn the -300 text shades dark, so their dark fills turn light. */
-:root[data-color-theme]:not([data-color-theme="dark"]) .kind-video { background: #dbe4f5; }
-:root[data-color-theme]:not([data-color-theme="dark"]) .kind-audio { background: #dcefdd; }
-:root[data-color-theme]:not([data-color-theme="dark"]) .kind-image { background: #ecdff5; }
-:root[data-color-theme]:not([data-color-theme="dark"]) .kind-subtitle { background: #f6e7c4; }
-:root[data-color-theme]:not([data-color-theme="dark"]) .history-lock-badge { background: #f8ecd4; border-color: #e0c58c; }
+:root[data-color-theme]:not([data-color-theme="dark"]):not([data-color-theme="glass-dark"]) .kind-video { background: #dbe4f5; }
+:root[data-color-theme]:not([data-color-theme="dark"]):not([data-color-theme="glass-dark"]) .kind-audio { background: #dcefdd; }
+:root[data-color-theme]:not([data-color-theme="dark"]):not([data-color-theme="glass-dark"]) .kind-image { background: #ecdff5; }
+:root[data-color-theme]:not([data-color-theme="dark"]):not([data-color-theme="glass-dark"]) .kind-subtitle { background: #f6e7c4; }
+:root[data-color-theme]:not([data-color-theme="dark"]):not([data-color-theme="glass-dark"]) .history-lock-badge { background: #f8ecd4; border-color: #e0c58c; }

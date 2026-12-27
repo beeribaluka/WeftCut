@@ -5,6 +5,12 @@ import type { Resources } from "./en-US";
 // 术语：英文里的 layer 与 clip 在界面上一律写作「片段」，不写「图层」——图层在 NLE 里
 // 名不副实，还会被读成「轨道」的同义词。见 CONTEXT.md 的 Layer 词条。
 const zhCN: Resources = {
+  header: {
+    ask_claude: "问问 Claude",
+    light: "浅色模式",
+    dark: "深色模式",
+    settings: "设置",
+  },
   chat: {
     empty: "告诉我要改什么，时间线上即刻可见。",
     placeholder: "要剪辑什么？",
@@ -19,9 +25,21 @@ const zhCN: Resources = {
     undo_stale: "之后你又编辑过，请使用工具栏撤销。",
     model: {
       label: "Claude 模型",
-      sonnet: "Sonnet · 快速",
-      opus: "Opus · 最强",
+      sonnet: "Sonnet · 快速，适合大多数剪辑",
+      opus: "Opus · 适合复杂任务",
       haiku: "Haiku · 最轻量",
+      fable: "Fable · 取决于你的订阅",
+    },
+    ran: "实际运行：{{model}} · 强度{{effort}}",
+    effort: {
+      label: "思考强度",
+      option: "强度：{{level}}",
+      low: "低",
+      medium: "中",
+      high: "高",
+      xhigh: "很高",
+      max: "最高",
+      hint: "强度越高，思考越久，消耗的额度也越多。",
     },
     suggestion: {
       pauses: "删除视频中的静音",
@@ -2425,6 +2443,8 @@ const zhCN: Resources = {
     color_theme: "界面配色",
     color_theme_hint: "只改变界面颜色，不影响导出的视频。",
     color_themes: {
+      glass: "浅色玻璃",
+      "glass-dark": "深色玻璃",
       classic: "古典",
       cream: "奶油",
       modern: "现代",

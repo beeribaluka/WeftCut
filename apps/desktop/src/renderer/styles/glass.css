@@ -1,0 +1,113 @@
+/* The glass look: rounded translucent panels over a soft wash of color, and
+ * the header's Claude button. Colors come from the theme variables. */
+
+@font-face {
+  font-family: "Assistant";
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../../../assets/fonts/bundled/assistant/assistant-hebrew-wght-normal.woff2") format("woff2");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "Assistant";
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../../../assets/fonts/bundled/assistant/assistant-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193;
+}
+
+/* ── Header actions (every theme) ────────────────────────────────────── */
+.header-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px; /* fixed-px: window chrome */
+  height: 30px; /* fixed-px: window chrome */
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+.header-icon:hover:not(:disabled) { background: var(--hover-neutral-strong); }
+.header-icon:disabled { opacity: 0.35; cursor: default; }
+.header-claude {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px; /* fixed-px: window chrome */
+  height: 36px; /* fixed-px: window chrome */
+  padding: 0 22px; /* fixed-px: window chrome */
+  border: 0;
+  border-radius: 999px; /* fixed-px: window chrome */
+  background: linear-gradient(100deg, #8b5cf6, #ec6ba8);
+  color: #fff;
+  font: inherit;
+  font-size: var(--font-size-title);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(160, 90, 220, 0.35);
+  -webkit-app-region: no-drag;
+}
+.header-claude:hover:not(:disabled) { filter: brightness(1.07); }
+.header-claude[aria-pressed="true"] { box-shadow: 0 0 0 3px color-mix(in srgb, #b470d8 45%, transparent); }
+.header-claude:disabled { opacity: 0.5; cursor: default; }
+
+/* ── Glass ───────────────────────────────────────────────────────────── */
+:root[data-color-theme^="glass"],
+:root[data-color-theme^="glass"] body {
+  font-family: "Assistant", "Heebo", system-ui, sans-serif;
+}
+:root[data-color-theme^="glass"] {
+  --glass-wash:
+    radial-gradient(60% 70% at 8% 4%, #dcd3fb 0%, transparent 62%),
+    radial-gradient(55% 65% at 96% 10%, #cfe6fd 0%, transparent 60%),
+    radial-gradient(60% 70% at 78% 100%, #fbdcea 0%, transparent 62%),
+    radial-gradient(55% 60% at 10% 96%, #d6f1ea 0%, transparent 60%),
+    #e9ecf6;
+  --glass-panel: rgba(255, 255, 255, 0.76);
+  --glass-edge: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 8px 28px rgba(60, 70, 120, 0.12);
+}
+:root[data-color-theme="glass-dark"] {
+  --glass-wash:
+    radial-gradient(60% 70% at 8% 4%, #252044 0%, transparent 62%),
+    radial-gradient(55% 65% at 96% 10%, #16293f 0%, transparent 60%),
+    radial-gradient(60% 70% at 78% 100%, #331d31 0%, transparent 62%),
+    radial-gradient(55% 60% at 10% 96%, #12302c 0%, transparent 60%),
+    #0f1015;
+  --glass-panel: rgba(27, 29, 38, 0.86);
+  --glass-edge: rgba(255, 255, 255, 0.07);
+  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+:root[data-color-theme^="glass"] .app { background: var(--glass-wash); }
+:root[data-color-theme^="glass"] .app-header { border-bottom: 0; }
+:root[data-color-theme^="glass"] .app-main { padding: 0 var(--app-chrome-inset); }
+:root[data-color-theme^="glass"] .dock-workspace,
+:root[data-color-theme^="glass"] .dock-workspace .dv-dockview,
+:root[data-color-theme^="glass"] .dock-workspace .dv-shell { background: transparent; }
+:root[data-color-theme^="glass"] .dock-workspace .weft-dockview {
+  --dv-background-color: transparent;
+  --dv-group-view-background-color: var(--glass-panel);
+  --dv-tabs-and-actions-container-background-color: var(--glass-panel);
+  --dv-activegroup-visiblepanel-tab-background-color: transparent;
+  --dv-inactivegroup-visiblepanel-tab-background-color: transparent;
+  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+}
+:root[data-color-theme^="glass"] .weft-dockview .dv-groupview {
+  border-radius: 16px; /* fixed-px: corner radius */
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+}
+:root[data-color-theme^="glass"] .status-bar { background: transparent; border-top: 0; }
+:root[data-color-theme^="glass"] .header-search,
+:root[data-color-theme^="glass"] .locale-toggle { border-radius: 999px; /* fixed-px: pill */ background: var(--glass-panel); }
+:root[data-color-theme^="glass"] .header-export { height: 36px; /* fixed-px: window chrome */ border-radius: 999px; /* fixed-px: pill */ padding: 0 20px; /* fixed-px: window chrome */ }
+:root[data-color-theme="glass-dark"] .kind-video { background: #232c4a; }
+:root[data-color-theme="glass-dark"] .kind-audio { background: #153429; }
+:root[data-color-theme="glass-dark"] .kind-image { background: #33264c; }
+:root[data-color-theme="glass-dark"] .kind-subtitle { background: #3f3217; }
+:root[data-color-theme="glass-dark"] .history-lock-badge { background: #3a3020; border-color: #6d5a30; }

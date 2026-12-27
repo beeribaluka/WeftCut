@@ -92,11 +92,11 @@ export class ChatSession {
     await writeFile(systemPromptPath, CHAT_SYSTEM_PROMPT)
 
     const resume = this.conversation
-    const outcome = await this.spawnOnce(run, bin, env, chatArgs({ mcpConfigPath, systemPromptPath, model: request.model, resume }), request.text)
+    const outcome = await this.spawnOnce(run, bin, env, chatArgs({ mcpConfigPath, systemPromptPath, model: request.model, effort: request.effort, resume }), request.text)
     // A conversation the CLI no longer has starts over instead of failing.
     if (resume && outcome.fault && /no conversation found/i.test(outcome.fault.detail) && !run.stopped) {
       this.conversation = null
-      const again = await this.spawnOnce(run, bin, env, chatArgs({ mcpConfigPath, systemPromptPath, model: request.model, resume: null }), request.text)
+      const again = await this.spawnOnce(run, bin, env, chatArgs({ mcpConfigPath, systemPromptPath, model: request.model, effort: request.effort, resume: null }), request.text)
       return this.finish(run, again.fault)
     }
     this.finish(run, outcome.fault)

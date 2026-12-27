@@ -10,6 +10,10 @@
   padding: calc(6 * var(--ui-px)) calc(8 * var(--ui-px));
   border-bottom: 1px solid var(--border-soft);
 }
+.chat-head { flex-wrap: wrap; justify-content: flex-start; }
+.chat-head .chat-new { margin-inline-start: auto; }
+.chat-ran { font-size: var(--font-size-micro); color: var(--muted-foreground); }
+.chat-effort-hint { margin: 0; padding: 0 calc(10 * var(--ui-px)) calc(4 * var(--ui-px)); font-size: var(--font-size-micro); color: var(--muted-foreground); text-align: center; }
 .chat-new, .chat-retry, .chat-change button {
   display: inline-flex;
   align-items: center;
