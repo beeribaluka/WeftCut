@@ -1,3 +1,4 @@
+import { uiPixels } from "../settings/layoutTheme";
 import { wirePanelConstraints } from './panelConstraints';
 import {
   type DockviewApi,
@@ -129,6 +130,9 @@ export const EMPTY_DOCK_WORKSPACE_SNAPSHOT: DockWorkspaceSnapshot = {
   maximizedPanel: null,
   empty: true,
 };
+
+/** The Claude column's opening width, in baseline units. */
+const CHAT_COLUMN_WIDTH = 380;
 
 function positiveSize(value: number, fallback: number): number {
   return Number.isFinite(value) && value > 0 ? value : fallback;
@@ -340,10 +344,6 @@ export class DockWorkspaceAdapter implements DockWorkspaceController {
     const details = this.addPanel("attribute", {
       position: { referencePanel: "preview", direction: "right" },
       initialWidth: detailsWidth,
-    });
-    this.addPanel("chat", {
-      position: { referencePanel: "attribute", direction: "within" },
-      inactive: true,
     });
     const timeline = this.addPanel("timeline", {
       position: { direction: "below" },
@@ -931,6 +931,12 @@ export class DockWorkspaceAdapter implements DockWorkspaceController {
       return;
     }
 
+    if (kind === "chat") {
+      // Claude is a column of its own, full height, on the right of the editor.
+      this.addPanel(kind, { position: { direction: "right" }, initialWidth: uiPixels(CHAT_COLUMN_WIDTH) });
+      return;
+    }
+
     // Tool Panels tab into the details column, never into the library's tabs.
     const contextual = firstOpen(
       "attribute", "playhead", "marker", "history", "agent", "shots",
@@ -954,7 +960,7 @@ export class DockWorkspaceAdapter implements DockWorkspaceController {
         // Root-relative: splits the whole grid rather than one Panel's cell.
         // `below` gives the full-width Timeline row; `left` gives the
         // full-height Quick Actions edge strip.
-        | { direction: "below" | "left" }
+        | { direction: "below" | "left" | "right" }
         | {
             referencePanel: string;
             direction: "left" | "right" | "above" | "below" | "within";

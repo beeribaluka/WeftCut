@@ -303,7 +303,7 @@ describe("createEditingLayout", () => {
       return node.data;
     };
 
-    expect(result).toMatchObject({ version: 3, empty: false });
+    expect(result).toMatchObject({ version: 4, empty: false });
     expect(dockview.grid).toMatchObject({ orientation: "VERTICAL", width: 1_000, height: 800 });
 
     const [editor, timeline] = kids(dockview.grid.root);
@@ -317,10 +317,10 @@ describe("createEditingLayout", () => {
     expect(preview).toMatchObject({ type: "leaf", size: 440 });
     expect(leaf(preview!).views).toEqual(["preview"]);
     expect(details).toMatchObject({ type: "leaf", size: 240 });
-    expect(leaf(details!)).toMatchObject({ views: ["attribute", "chat"], activeView: "attribute" });
+    expect(leaf(details!)).toMatchObject({ views: ["attribute"], activeView: "attribute" });
 
     expect(Object.keys(dockview.panels).sort()).toEqual(
-      [...LIBRARY_PANEL_KINDS, "attribute", "chat", "preview", "timeline"].sort(),
+      [...LIBRARY_PANEL_KINDS, "attribute", "preview", "timeline"].sort(),
     );
     expect(result.placements.effect).toEqual({ siblings: [...LIBRARY_PANEL_KINDS], index: 3 });
   });

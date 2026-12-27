@@ -386,7 +386,6 @@ describe("DockWorkspaceAdapter", () => {
       ...LIBRARY_PANEL_KINDS,
       "preview",
       "attribute",
-      "chat",
       "timeline",
     ]);
 
@@ -857,7 +856,7 @@ describe("DockWorkspaceAdapter", () => {
 
     const snapshot = adapter.serialize();
     expect(snapshot.empty).toBe(false);
-    expect(snapshot.version).toBe(3);
+    expect(snapshot.version).toBe(4);
     expect(Object.keys((snapshot.dockview as { panels: object }).panels).sort()).toEqual(
       [...EDITING_OPEN_PANEL_KINDS].sort(),
     );
@@ -872,7 +871,7 @@ describe("DockWorkspaceAdapter", () => {
     for (const kind of EDITING_OPEN_PANEL_KINDS) adapter.closePanel(kind);
 
     const snapshot = adapter.serialize();
-    expect(snapshot).toMatchObject({ version: 3, empty: true, dockview: null });
+    expect(snapshot).toMatchObject({ version: 4, empty: true, dockview: null });
     // Closed Panels keep their last placement so they reopen deterministically.
     expect(Object.keys(snapshot.placements).sort()).toEqual(
       [...EDITING_OPEN_PANEL_KINDS].sort(),
@@ -900,7 +899,7 @@ describe("DockWorkspaceAdapter", () => {
     adapter.initializeEditingLayout();
 
     expect(
-      adapter.restore({ version: 3, empty: true, dockview: null, placements: {} }),
+      adapter.restore({ version: 4, empty: true, dockview: null, placements: {} }),
     ).toBe(true);
     expect(dock.rawApi.clear).toHaveBeenCalledOnce();
     expect(dock.rawApi.fromJSON).not.toHaveBeenCalled();
@@ -943,7 +942,7 @@ describe("DockWorkspaceAdapter", () => {
 
     expect(
       adapter.restore({
-        version: 3,
+        version: 4,
         empty: false,
         dockview: { grid: { root: {} } } as never,
         placements: {},
