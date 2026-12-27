@@ -114,13 +114,13 @@ const zhCN: Resources = {
     scroll_back: "前面的工具",
     scroll_forward: "更多工具",
     add_text: "文字",
-    add_color: "颜色层",
+    add_color: "纯色",
     needs_clip_under_playhead: "选择片段并把播放头放在上面",
     group: {
       cut: "剪切",
       picture: "画面",
       time: "时间和声音",
-      layers: "文字和图层",
+      layers: "文字和颜色",
       arrange: "整理",
       mark: "标记和视图",
     },
@@ -1350,6 +1350,8 @@ const zhCN: Resources = {
     renderer_feature_separator: "、",
   },
   timeline: {
+    volume_line: "音量 {{volume}} · 上下拖动",
+    volume_silent: "静音",
     // 审阅行（ReviewLane.tsx）的表头名称：批注芯片所在的行。
     review_lane: "批注",
     empty_placeholder: "时间线（导入片段或选择 Motif 开始）",

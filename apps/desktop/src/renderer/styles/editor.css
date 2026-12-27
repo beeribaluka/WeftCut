@@ -2788,3 +2788,39 @@
 }
 
 .prop-bake-status.is-paused, .prop-bake-status.is-retrying { color: var(--warning); }
+
+/* ── A sound clip's volume line and fade dots ───────────────────────── */
+.audio-controls { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.audio-controls svg { display: block; overflow: visible; }
+.audio-fade { fill: color-mix(in srgb, var(--track-lane, #000) 72%, transparent); }
+.audio-fade-edge { stroke: var(--primary); stroke-width: 1.5; }
+.audio-level { fill: none; stroke: #ffb020; stroke-width: 1.5; }
+.audio-level-grab { fill: none; stroke: transparent; stroke-width: 9; pointer-events: stroke; cursor: ns-resize; }
+.audio-level-grab[data-locked] { cursor: default; }
+.audio-controls:has(.audio-level-grab:hover) .audio-level,
+.audio-controls[data-dragging] .audio-level { stroke-width: 2.5; }
+.audio-fade-dot {
+  position: absolute;
+  top: 1px;
+  width: 9px; /* fixed-px: a grab dot */
+  height: 9px; /* fixed-px: a grab dot */
+  margin-left: -4.5px; /* fixed-px: centred on its time */
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  background: #fff;
+  pointer-events: auto;
+  cursor: ew-resize;
+}
+.audio-fade-dot::before { content: ""; position: absolute; inset: calc(-5 * var(--ui-px)); }
+.audio-fade-dot:hover { transform: scale(1.3); }
+.audio-readout {
+  position: absolute;
+  right: 6px; /* fixed-px: inside the clip */
+  bottom: 2px; /* fixed-px: inside the clip */
+  padding: 0 6px; /* fixed-px: badge */
+  border-radius: 999px; /* fixed-px: pill */
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: var(--font-size-micro);
+  white-space: nowrap;
+}

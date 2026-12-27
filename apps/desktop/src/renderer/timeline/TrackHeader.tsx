@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { tryMutate } from "../errors/tryMutate";
-import { ChevronDown, ChevronRight, Eye, EyeOff, GripVertical, Lock, LockOpen, Music } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, EyeOff, GripVertical, Lock, LockOpen, Music, Volume2, VolumeX } from "lucide-react";
 import { deleteTrack, renameTrack, updateTrackFlags, type TrackSummary } from "../ipc";
 import { AppInput } from "../components/AppInput";
 import { trackDisplayName } from "../lib/trackName";
@@ -216,7 +216,12 @@ export function TrackHeader({ compositionId, track, height, isRevealed, isExpand
               label={t(silencedBySolo ? "timeline.track_silenced_hint" : "timeline.track_mute_hint", { name })}
               onToggle={() => toggle({ muted: !track.muted })}
             >
-              <span className={silencedBySolo ? "text-red-300/70" : undefined}>M</span>
+              <AppIcon
+                icon={track.muted || silencedBySolo ? VolumeX : Volume2}
+                size="caption"
+                aria-hidden
+                className={silencedBySolo ? "text-red-300/70" : undefined}
+              />
             </FlagButton>
             <FlagButton
               active={track.solo}

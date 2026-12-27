@@ -1513,6 +1513,8 @@ const heIL: Resources = {
     renderer_feature_separator: ",",
   },
   timeline: {
+    volume_line: "עוצמה {{volume}} · גררו למעלה או למטה",
+    volume_silent: "שקט",
     // The Review lane's header cell (ReviewLane.tsx): the row of tack chips.
     review_lane: "הערות נעץ",
     empty_placeholder: "ציר זמן (ייבאו קליפ או בחרו מוטיב כדי להתחיל)",

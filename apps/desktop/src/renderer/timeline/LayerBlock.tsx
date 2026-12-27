@@ -35,6 +35,7 @@ import {
   type LayerSlice,
   type LinkTab as LinkTabInfo,
 } from "./geometry";
+import { AudioClipControls } from "./AudioClipControls";
 import { AudioRegionBand } from "./AudioRegionBand";
 import { PauseBands } from "./PauseBands";
 import { ComputeJobBands } from "./ComputeJobBands";
@@ -1045,6 +1046,20 @@ export function LayerBlock({
           blockLoUs={liveStart}
           blockHiUs={liveEnd}
           heightPx={sliceHeight}
+        />
+      )}
+      {/* Volume line and fade dots. Not while the blade or a region pick owns
+          the press, and not on an in-flight duplicate's ghost. */}
+      {layer.params.kind === "Audio" && !previewOnly && !bladeMode && !armedHere && (
+        <AudioClipControls
+          layer={layer}
+          width={layerWidthPx}
+          height={sliceHeight}
+          pxPerSec={pxPerSec}
+          locked={locked}
+          fpsNum={fpsNum}
+          fpsDen={fpsDen}
+          onSelect={(event) => { onSelectFromClick(layer.id, { altKey: event.altKey, shiftKey: event.shiftKey, metaKey: event.metaKey }); }}
         />
       )}
       {regionBandCard && (

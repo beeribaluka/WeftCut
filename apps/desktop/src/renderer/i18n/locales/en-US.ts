@@ -112,13 +112,13 @@ const enUS = {
     scroll_back: "Previous tools",
     scroll_forward: "More tools",
     add_text: "Text",
-    add_color: "Color layer",
+    add_color: "Color fill",
     needs_clip_under_playhead: "select a clip and put the playhead on it",
     group: {
       cut: "Cutting",
       picture: "Picture",
       time: "Time and sound",
-      layers: "Text and layers",
+      layers: "Text and color",
       arrange: "Arrange",
       mark: "Marking and view",
     },
@@ -1512,6 +1512,8 @@ const enUS = {
     renderer_feature_separator: ", ",
   },
   timeline: {
+    volume_line: "Volume {{volume}} · drag up or down",
+    volume_silent: "Silent",
     // The Review lane's header cell (ReviewLane.tsx): the row of tack chips.
     review_lane: "Tacks",
     empty_placeholder: "timeline (import a clip or pick a motif to populate)",
