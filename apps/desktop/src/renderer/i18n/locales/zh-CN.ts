@@ -12,6 +12,8 @@ const zhCN: Resources = {
     settings: "设置",
   },
   chat: {
+    live: "Claude {{step}}",
+    live_count: "第 {{number}} 步",
     empty: "告诉我要改什么，时间线上即刻可见。",
     placeholder: "要剪辑什么？",
     send: "发送",

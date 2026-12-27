@@ -89,6 +89,7 @@ import { type PreviewSurfaceHandle } from "./preview/PreviewSurface";
 import { SearchPalette } from "./search/SearchPalette";
 
 import { AppMenuBar } from "./app/AppMenuBar";
+import { ClaudePointer } from "./chat/ClaudePointer";
 import { useAppWiring, useWindowTitle } from "./app/useAppWiring";
 import { useExportFlow } from "./app/useExportFlow";
 import { useImportReadiness } from "./app/useImportReadiness";
@@ -1156,6 +1157,8 @@ export function App({ onCloseProject, onWorkspaceReady, onProjectReplaced }: App
           onMotifColdStart={runMotifColdStart}
         />
       </div>
+
+      <ClaudePointer />
 
       <main className="app-main">
         <DockWorkspace

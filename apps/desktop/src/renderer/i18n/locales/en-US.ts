@@ -10,6 +10,8 @@ const enUS = {
     settings: "Settings",
   },
   chat: {
+    live: "Claude: {{step}}",
+    live_count: "Step {{number}}",
     empty: "Tell me what to change, and watch it happen on the timeline.",
     placeholder: "What should I edit?",
     send: "Send",

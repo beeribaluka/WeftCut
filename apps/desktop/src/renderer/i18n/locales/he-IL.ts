@@ -11,6 +11,8 @@ const heIL: Resources = {
     settings: "הגדרות",
   },
   chat: {
+    live: "Claude {{step}}",
+    live_count: "פעולה {{number}}",
     empty: "כתבו מה לשנות, וראו את זה קורה בציר הזמן.",
     placeholder: "מה לערוך?",
     send: "שליחה",
