@@ -312,7 +312,7 @@ function AllTools({ label, children }: { label: string; children: (close: () => 
         <span>{label}</span>
       </Popover.Trigger>
       <Popover.Portal>
-        <AppPopoverPositioner side="top" align="center" sideOffset={8} className="tool-sheet-positioner">
+        <AppPopoverPositioner side="top" align="center" sideOffset={8} className="app-popup-positioner">
           <Popover.Popup className="tool-sheet" data-testid="tool-sheet">
             {children(() => setOpen(false))}
           </Popover.Popup>

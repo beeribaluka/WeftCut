@@ -216,7 +216,6 @@
 .edit-toolbar-spacer { flex: 1; }
 
 /* Every tool at once. */
-.tool-sheet-positioner { z-index: 50; }
 .tool-sheet {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

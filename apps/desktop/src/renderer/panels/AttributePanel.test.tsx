@@ -22,7 +22,7 @@ import { retimeLayers, updateLayer, updateLayerParams, moveLayer, trimLayer, set
 import { useProjectStore } from "../state/projectStore";
 import { clearLayerSelection, setLayerSelection } from "../state/selectionStore";
 import { setLayerBakeStatuses } from "../timeline/motifBakeStatusStore";
-import { clearPropSectionMemory } from "../properties/PropSection";
+import { clearPropSectionMemory, requestPropSectionExpand } from "../properties/PropSection";
 
 // Mock AppSwitch to a plain button so jsdom never hits Base UI's PointerEvent
 // constructor (which jsdom doesn't implement) — same convention as
@@ -57,6 +57,8 @@ afterEach(() => {
   useProjectStore.getState().apply(null);
   clearLayerSelection();
   clearPropSectionMemory();
+  // Timing opens folded; most of these tests read its fields.
+  for (const kind of ["VideoClip", "ImageOverlay", "Text", "Motif", "Audio", "Color", "CompositionRef"]) requestPropSectionExpand(kind, "timing");
   setLayerBakeStatuses({});
 });
 
