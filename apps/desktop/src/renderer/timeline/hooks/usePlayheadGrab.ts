@@ -2,12 +2,14 @@ import { useEffect, useRef } from "react";
 
 /** How far either side of the playhead's line still takes hold of it. */
 export const PLAYHEAD_GRAB_PX = 6;
-/** Over a trim grip only the line itself does, so the grip stays usable when
- *  the playhead stands on a clip's edge. */
+/** Over a trim grip or a row's height edge only the line itself does, so both
+ *  stay usable beside it. */
 const PLAYHEAD_LINE_PX = 3;
 
 /** What keeps its own press even on the line: controls and the track headers. */
-const OWN_PRESS = 'button, input, textarea, select, [role="slider"], [data-height-handle], [data-testid="track-header"]';
+const OWN_PRESS = 'button, input, textarea, select, [role="slider"], [data-testid="track-header"]';
+/** Full-width or clip-edge handles the line crosses. */
+const SHARED_PRESS = ".clip-trim-grip, [data-height-handle]";
 
 function onPlayhead(shell: HTMLElement, event: PointerEvent): boolean {
   const line = shell.querySelector<HTMLElement>('[data-testid="timeline-playhead"]');
@@ -15,7 +17,7 @@ function onPlayhead(shell: HTMLElement, event: PointerEvent): boolean {
   // No height: hidden, or nothing is laid out.
   if (!rect || rect.height === 0) return false;
   const target = event.target as Element | null;
-  const reach = target?.closest?.(".clip-trim-grip") ? PLAYHEAD_LINE_PX : PLAYHEAD_GRAB_PX;
+  const reach = target?.closest?.(SHARED_PRESS) ? PLAYHEAD_LINE_PX : PLAYHEAD_GRAB_PX;
   if (Math.abs(event.clientX - (rect.left + rect.width / 2)) > reach) return false;
   return !target?.closest?.(OWN_PRESS);
 }

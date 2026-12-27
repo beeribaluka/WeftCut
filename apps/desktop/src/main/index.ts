@@ -133,6 +133,8 @@ import { ModelManager } from './model-manager.js'
 import { MODEL_EVENTS, isCloudBackend, speechModelLanguages, type ModelUseRequest, type ModelFamily } from '../shared/inference-models.js'
 import { stalledEncoderLimitMs } from './exportE2EStall.js'
 import { parseChatSend } from './chat/request.js'
+import { transcribeDictation } from './chat/dictation.js'
+import { beginModelUse } from './model-usage.js'
 
 const require_ = createRequire(import.meta.url)
 const { Backend, jobsConfigureQuickProxies, guardProcess, releaseProcess } = require_('@weftcut/core') as typeof import('@weftcut/core')
@@ -1605,6 +1607,16 @@ void app.whenReady().then(async () => {
   app.once('will-quit', () => chat.stop())
   ipcMain.handle('chat:status', () => chat.status())
   ipcMain.handle('chat:send', (_e, request: unknown) => chat.send(parseChatSend(request)))
+  ipcMain.handle('chat:dictation-ready', () => getSpeech().preferred !== null)
+  ipcMain.handle('chat:transcribe', (_e, wav: unknown, language: unknown) => transcribeDictation({
+    dir: path.join(app.getPath('userData'), 'chat'),
+    speech: getSpeech,
+    run: async (argsJson) => {
+      const release = beginModelUse()
+      try { return await backend!.transcribeDictation(argsJson) }
+      finally { release() }
+    },
+  }, wav, language))
   ipcMain.handle('chat:stop', () => chat.stop())
   ipcMain.handle('chat:reset', () => chat.reset())
   tsHost?.agent.attachMcpHost({ connected: (id) => mcpHost.connected(id), tacksChanged: () => mcpHost.tacksChanged() })

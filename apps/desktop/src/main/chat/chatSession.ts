@@ -7,7 +7,7 @@ import path from 'node:path'
 import type { ChatAvailability, ChatEvent, ChatFault, ChatSendRequest } from '../../shared/chat.js'
 import { CHAT_SERVER_NAME, chatArgs, chatEnv, findClaude, readAvailability } from './claudeCli.js'
 import { faultKind, StreamParser } from './streamParser.js'
-import { CHAT_SYSTEM_PROMPT } from './systemPrompt.js'
+import { CHAT_SYSTEM_PROMPT, SPOKEN_PROMPT } from './systemPrompt.js'
 
 export interface ChatSessionDeps {
   /** A folder of the app's own, where runs start and their config is written. */
@@ -89,7 +89,7 @@ export class ChatSession {
     await writeFile(mcpConfigPath, JSON.stringify({
       mcpServers: { [CHAT_SERVER_NAME]: { type: 'http', url, headers: { Authorization: `Bearer ${bearer_token}` } } },
     }), { mode: 0o600 })
-    await writeFile(systemPromptPath, CHAT_SYSTEM_PROMPT)
+    await writeFile(systemPromptPath, request.spoken ? `${CHAT_SYSTEM_PROMPT}\n\n${SPOKEN_PROMPT}` : CHAT_SYSTEM_PROMPT)
 
     const resume = this.conversation
     const outcome = await this.spawnOnce(run, bin, env, chatArgs({ mcpConfigPath, systemPromptPath, model: request.model, effort: request.effort, resume }), request.text)

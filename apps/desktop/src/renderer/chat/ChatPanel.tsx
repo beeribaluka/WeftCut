@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  ArrowUp, Check, Copy, LoaderCircle, MessageSquarePlus, RefreshCw, RotateCcw, RotateCw, Sparkles, Square, X,
+  ArrowUp, AudioLines, Check, Copy, LoaderCircle, MessageSquarePlus, Mic, RefreshCw, RotateCcw, RotateCw, Sparkles, Square, X,
 } from 'lucide-react'
 import { AppIcon } from '@/components/AppIcon'
 import { AppSelect } from '../components/AppSelect'
@@ -13,6 +13,8 @@ import { useProjectStore } from '../state/projectStore'
 import { useChatStore, type ChatMessage } from './chatStore'
 import { modelName } from './modelName'
 import { stepKind } from './stepLabel'
+import { Dictating, Talking, VoiceProblemNote } from './VoiceControls'
+import { useVoiceStore } from './voiceStore'
 
 const SUGGESTIONS = ['pauses', 'captions', 'style', 'title'] as const
 
@@ -120,11 +122,19 @@ export function ChatPanel({ onScreen }: { onScreen: boolean }) {
   const input = useRef<HTMLTextAreaElement>(null)
   /** Whether new text should keep the list scrolled to its end. */
   const follow = useRef(true)
+  const voiceMode = useVoiceStore((s) => s.mode)
+  const voiceProblem = useVoiceStore((s) => s.problem)
+  const { startDictation, startTalk, stop: stopVoice } = useVoiceStore.getState()
 
   useEffect(() => openProject(projectId), [projectId, openProject])
   useEffect(() => {
     if (onScreen && availability === null) void checkStatus()
   }, [onScreen, availability, checkStatus])
+  // The microphone never stays open behind a hidden panel or another project.
+  useEffect(() => {
+    if (!onScreen) stopVoice()
+    return stopVoice
+  }, [onScreen, projectId, stopVoice])
   useLayoutEffect(() => {
     if (follow.current && list.current) list.current.scrollTop = list.current.scrollHeight
   }, [messages, onScreen])
@@ -181,7 +191,9 @@ export function ChatPanel({ onScreen }: { onScreen: boolean }) {
 
       <p className="chat-effort-hint">{t('chat.effort.hint')}</p>
 
-      <div className="chat-compose">
+      {voiceProblem && <VoiceProblemNote problem={voiceProblem} />}
+
+      {voiceMode === 'dictation' ? <Dictating /> : voiceMode === 'talk' ? <Talking /> : <div className="chat-compose">
         <textarea
           ref={input}
           value={draft}
@@ -199,17 +211,29 @@ export function ChatPanel({ onScreen }: { onScreen: boolean }) {
             }
           }}
         />
+        <button type="button" className="chat-round" disabled={!projectId} title={t('chat.voice.dictate')} aria-label={t('chat.voice.dictate')}
+          onClick={() => void startDictation((text) => {
+            setDraft((current) => (current.trim() ? `${current.trimEnd()} ${text}` : text))
+            requestAnimationFrame(() => input.current?.focus())
+          })}>
+          <AppIcon icon={Mic} size="body" aria-hidden />
+        </button>
         {running ? (
           <button type="button" className="chat-send chat-send--stop" onClick={stop} title={t('chat.stop')} aria-label={t('chat.stop')}>
             <AppIcon icon={Square} size="body" aria-hidden />
           </button>
-        ) : (
-          <button type="button" className="chat-send" disabled={!draft.trim() || !projectId} onClick={() => submit(draft)}
+        ) : draft.trim() ? (
+          <button type="button" className="chat-send" disabled={!projectId} onClick={() => submit(draft)}
             title={t('chat.send')} aria-label={t('chat.send')}>
             <AppIcon icon={ArrowUp} size="body" aria-hidden />
           </button>
+        ) : (
+          <button type="button" className="chat-send chat-send--talk" disabled={!projectId} onClick={() => void startTalk()}
+            title={t('chat.voice.talk')} aria-label={t('chat.voice.talk')}>
+            <AppIcon icon={AudioLines} size="body" aria-hidden />
+          </button>
         )}
-      </div>
+      </div>}
     </div>
   )
 }

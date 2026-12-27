@@ -2338,6 +2338,81 @@ fn map_speech_error(e: speech::SpeechError) -> McpToolError {
     }
 }
 
+/// Dictation: speech the person just recorded in the app, not a clip on a
+/// timeline. The host writes the WAV and injects the Settings selection, as it
+/// does for `transcribe_clip`.
+#[cfg(feature = "speech")]
+#[derive(Deserialize)]
+pub(crate) struct DictationArgs {
+    /// Mono 16 kHz WAV.
+    pub audio_path: std::path::PathBuf,
+    /// The language to expect, when the selected model covers it.
+    #[serde(default)]
+    pub language: Option<String>,
+    #[serde(default)]
+    pub preferred_backend: Option<String>,
+    #[serde(default)]
+    pub model_languages: speech::ModelLanguages,
+    #[serde(default)]
+    pub speech_config: std::collections::HashMap<String, speech::config::BackendConfig>,
+}
+
+/// `{ ok: true, text }`, or `{ ok: false, reason: "no_model" | "failed", detail }`.
+#[cfg(feature = "speech")]
+pub(crate) async fn transcribe_dictation(args: DictationArgs) -> serde_json::Value {
+    let failed = |reason: &str, detail: String| serde_json::json!({ "ok": false, "reason": reason, "detail": detail });
+    let preferred =
+        match engine_choice::<speech::SpeechBackend>(None, args.preferred_backend.as_deref()) {
+            Ok((_, preferred)) => preferred,
+            Err(e) => return failed("failed", e.message.to_string()),
+        };
+    let (used, transcriber) =
+        match speech::resolve_selected_transcriber(preferred, &args.speech_config) {
+            Ok(found) => found,
+            Err(detail) => return failed("no_model", detail),
+        };
+    let hint = args
+        .language
+        .as_deref()
+        .and_then(speech::primary_language)
+        .filter(|lang| speech::covers_language(&args.model_languages, used, lang));
+    let request = speech::TranscribeRequest {
+        audio_path: args.audio_path,
+        language: hint.or_else(|| speech::only_language(&args.model_languages, used)),
+        want_word_timing: false,
+    };
+    let transcript = match transcriber.transcribe(request).await {
+        Ok(raw) => speech::parse_raw(raw),
+        Err(e) => Err(e),
+    };
+    match transcript {
+        Ok(transcript) => {
+            serde_json::json!({ "ok": true, "text": spoken_text(&transcript.segments) })
+        }
+        Err(e) => failed("failed", e.to_string()),
+    }
+}
+
+/// The words of a transcript as one line. Engines mark silence and noises with
+/// a bracketed segment of its own ("[BLANK_AUDIO]", "(music)"); those are not
+/// something the person said.
+#[cfg(feature = "speech")]
+fn spoken_text(segments: &[speech::Segment]) -> String {
+    segments
+        .iter()
+        .map(|segment| segment.text.trim())
+        .filter(|text| {
+            !((text.starts_with('[') && text.ends_with(']'))
+                || (text.starts_with('(') && text.ends_with(')'))
+                || (text.starts_with('*') && text.ends_with('*')))
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// JSON envelope `transcribe_clip` returns: the normalized transcript
 /// (`segments` with per-word spans, detected `language`, `word_timing`
 /// provenance), the `backend` tag that actually served the request (so a
@@ -3793,5 +3868,27 @@ mod voiceover_placement_tests {
             "{}",
             err.message
         );
+    }
+}
+
+#[cfg(all(test, feature = "speech"))]
+mod dictation_tests {
+    use super::*;
+
+    #[test]
+    fn spoken_text_joins_segments_and_drops_noise_marks() {
+        let segment = |text: &str| speech::Segment {
+            t_start_us: 0,
+            t_end_us: 1,
+            text: text.to_string(),
+            words: Vec::new(),
+        };
+        let segments = [
+            segment(" תחתוך את  ההתחלה "),
+            segment("[BLANK_AUDIO]"),
+            segment("(music)"),
+            segment("ותוסיף כותרת"),
+        ];
+        assert_eq!(spoken_text(&segments), "תחתוך את ההתחלה ותוסיף כותרת");
     }
 }

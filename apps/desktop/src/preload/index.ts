@@ -299,6 +299,8 @@ const api: WeftcutApi = {
   chat: {
     status: () => ipcRenderer.invoke('chat:status'),
     send: request => ipcRenderer.invoke('chat:send', request),
+    dictationReady: () => ipcRenderer.invoke('chat:dictation-ready'),
+    transcribe: (wav, language) => ipcRenderer.invoke('chat:transcribe', wav, language),
     stop: () => ipcRenderer.invoke('chat:stop'),
     reset: () => ipcRenderer.invoke('chat:reset'),
   },

@@ -134,6 +134,14 @@ test('the glass layout, the toolbar, sound clips, Claude and the color themes', 
     await page.mouse.up()
     await expect.poll(playheadX).toBeGreaterThan(from + 200)
     expect(await clipStarts()).toBe(unmoved)
+    // On the edge between two rows, where the row-height handle runs across.
+    const edge = (await page.getByTestId('track-height-handle').first().boundingBox())!
+    const onEdge = await playheadX()
+    await page.mouse.move(onEdge + 1, edge.y + edge.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(onEdge + 41, edge.y + edge.height / 2, { steps: 4 })
+    await page.mouse.up()
+    await expect.poll(playheadX).toBeGreaterThan(onEdge + 30)
     // And back to the start, grabbed from above the clips this time.
     await page.mouse.move(await playheadX(), view.y + 6)
     await page.mouse.down()

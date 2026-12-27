@@ -61,11 +61,22 @@ export interface ChatSendRequest {
   effort: ChatEffort
   /** The open project; a different one starts a new conversation. */
   projectId: string
+  /** Said by voice, and the answer will be read aloud. */
+  spoken?: boolean
 }
+
+/** What a dictation came to. `no_model`: no transcription model can run. */
+export type DictationResult =
+  | { ok: true; text: string }
+  | { ok: false; reason: 'no_model' | 'failed'; detail: string }
 
 export interface ChatApi {
   status(): Promise<ChatAvailability>
   send(request: ChatSendRequest): Promise<void>
+  /** Whether a transcription model is chosen, asked before recording. */
+  dictationReady(): Promise<boolean>
+  /** Speech to text, on the model chosen in Settings. `wav` is 16 kHz mono. */
+  transcribe(wav: Uint8Array, language: string): Promise<DictationResult>
   stop(): Promise<void>
   /** Forget the conversation so the next message starts a new one. */
   reset(): Promise<void>

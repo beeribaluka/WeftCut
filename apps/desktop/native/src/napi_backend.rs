@@ -727,6 +727,17 @@ impl Backend {
         .map_err(|e| Error::from_reason(e.to_string()))
     }
 
+    /// The chat's dictation: `{ audio_path, language?, speech_config,
+    /// preferred_backend, model_languages }` in, `{ ok, text }` or
+    /// `{ ok: false, reason, detail }` out.
+    #[napi]
+    pub async fn transcribe_dictation(&self, args_json: String) -> napi::Result<String> {
+        let args: crate::mcp::DictationArgs =
+            serde_json::from_str(&args_json).map_err(|e| Error::from_reason(e.to_string()))?;
+        serde_json::to_string(&crate::mcp::transcribe_dictation(args).await)
+            .map_err(|e| Error::from_reason(e.to_string()))
+    }
+
     /// The Voiceover dialog's read of the selected provider: the same args
     /// (`{ speech_config, voiceover_backend, voiceover_model }`) and JSON as the
     /// `list_voices` tool — `{ provider, model, max_chars, format, voices: [{

@@ -47,7 +47,8 @@ interface ChatState {
   setEffort(effort: ChatEffort): void
   checkStatus(): Promise<void>
   openProject(projectId: string | null): void
-  send(text: string): Promise<void>
+  /** Resolves to the turn's id once it is on its way, or `null` when nothing was sent. */
+  send(text: string, options?: { spoken?: boolean }): Promise<string | null>
   stop(): void
   newChat(): void
   undo(messageId: string): Promise<void>
@@ -167,10 +168,10 @@ export const useChatStore = create<ChatState>((set, get) => {
       set({ projectId, messages: [], running: null, activity: null })
     },
 
-    async send(text) {
+    async send(text, options) {
       const { running, projectId, model, effort } = get()
       const body = text.trim()
-      if (running || !projectId || !body) return
+      if (running || !projectId || !body) return null
       listening ??= listen<ChatEvent>('chat:event', (event) => receive(event.payload))
       await listening
       const turn = crypto.randomUUID()
@@ -186,10 +187,11 @@ export const useChatStore = create<ChatState>((set, get) => {
       }))
       startedAt.set(turn, await readCurrentOp())
       try {
-        await window.api.chat.send({ turn, text: body, model, effort, projectId })
+        await window.api.chat.send({ turn, text: body, model, effort, projectId, ...(options?.spoken ? { spoken: true } : {}) })
       } catch (error) {
         await finish(turn, false, { kind: 'failed', detail: String(error) })
       }
+      return turn
     },
 
     stop() {
