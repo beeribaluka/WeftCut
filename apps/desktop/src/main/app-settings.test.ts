@@ -675,16 +675,21 @@ describe('app-settings store', () => {
     expect([kept.display_mode, kept.media_pool_layout]).toEqual(['AbRoll', 'large'])
   })
 
-  it('timeline_wheel_axis defaults to horizontal on a file written before the field existed', () => {
+  it('timeline_wheel_axis defaults to up and down between the rows, adopted once by older files', () => {
     // Same additive-field trap once more, with a sharper failure: the renderer's
     // wheel handler switches on this value, so `undefined` would take neither
     // branch and the timeline would stop scrolling entirely.
-    expect(store({ [PATH]: '{ "display_mode": "AllTracks" }' }).get().timeline_wheel_axis).toBe('horizontal')
-    expect(store().get().timeline_wheel_axis).toBe('horizontal')
-    expect(store().apply({ timeline_wheel_axis: 'vertical' }).timeline_wheel_axis).toBe('vertical')
-    // Hand-edited / wrong-typed values degrade the same way.
-    expect(store({ [PATH]: '{ "timeline_wheel_axis": "diagonal" }' }).get().timeline_wheel_axis).toBe('horizontal')
-    expect(store({ [PATH]: '{ "timeline_wheel_axis": 1 }' }).get().timeline_wheel_axis).toBe('horizontal')
+    expect(store({ [PATH]: '{ "display_mode": "AllTracks" }' }).get().timeline_wheel_axis).toBe('vertical')
+    expect(store().get().timeline_wheel_axis).toBe('vertical')
+    expect(store().apply({ timeline_wheel_axis: 'horizontal' }).timeline_wheel_axis).toBe('horizontal')
+    // A file from design 2 saved the old default: it moves to the new one, and
+    // keeps its color theme. A later choice stays.
+    const before = store({ [PATH]: '{ "design_generation": 2, "color_theme": "glass-dark", "timeline_wheel_axis": "horizontal" }' }).get()
+    expect([before.timeline_wheel_axis, before.color_theme]).toEqual(['vertical', 'glass-dark'])
+    expect(store({ [PATH]: '{ "design_generation": 3, "timeline_wheel_axis": "horizontal" }' }).get().timeline_wheel_axis).toBe('horizontal')
+    // Hand-edited / wrong-typed values degrade to the default.
+    expect(store({ [PATH]: '{ "design_generation": 3, "timeline_wheel_axis": "diagonal" }' }).get().timeline_wheel_axis).toBe('vertical')
+    expect(store({ [PATH]: '{ "design_generation": 3, "timeline_wheel_axis": 1 }' }).get().timeline_wheel_axis).toBe('vertical')
   })
 
   it('timeline_follow_playhead defaults to ON on a file written before the field existed', () => {

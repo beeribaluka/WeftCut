@@ -14,7 +14,7 @@ const MIN_WIDTH = 28;
 const MIN_HEIGHT = 16;
 const PAD = 3;
 /** Keeps the fade dots clear of the trim edges. */
-const DOT_INSET = 10;
+const DOT_INSET = 18;
 
 type Drag =
   | { kind: "gain"; startY: number; startDb: number; db: number; moved: boolean }

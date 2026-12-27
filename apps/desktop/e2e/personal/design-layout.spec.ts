@@ -119,6 +119,44 @@ test('the glass layout, the toolbar, sound clips, Claude and the color themes', 
     await page.waitForTimeout(800)
     await page.screenshot({ path: path.join(shots, 'sound.png') })
 
+    // The playhead is taken by its line, down over the clips, and dragged along;
+    // no clip moves with it.
+    const playheadX = async () => (await page.getByTestId('timeline-playhead').boundingBox())!.x
+    const clipStarts = async () => (await summary(page)).tracks.flatMap((t) => t.layers).map((l) => `${l.id}:${l.t_start_us}-${l.t_end_us}`).sort().join()
+    const unmoved = await clipStarts()
+    const viewport = page.getByTestId('timeline-track-viewport')
+    const view = (await viewport.boundingBox())!
+    const from = await playheadX()
+    await page.mouse.move(from + 1, view.y + view.height - 20)
+    await page.mouse.down()
+    await page.mouse.move(from + 240, view.y + view.height - 20, { steps: 8 })
+    await page.screenshot({ path: path.join(shots, 'playhead-drag.png') })
+    await page.mouse.up()
+    await expect.poll(playheadX).toBeGreaterThan(from + 200)
+    expect(await clipStarts()).toBe(unmoved)
+    // And back to the start, grabbed from above the clips this time.
+    await page.mouse.move(await playheadX(), view.y + 6)
+    await page.mouse.down()
+    await page.mouse.move(from - 60, view.y + 6, { steps: 8 })
+    await page.mouse.up()
+    await expect.poll(playheadX).toBeLessThan(from + 2)
+
+    // Up and down on the wheel moves between the rows, never along the time.
+    await page.locator('[data-toolbar-action="rowsTaller"]').click()
+    await page.locator('[data-toolbar-action="rowsTaller"]').click()
+    const scrolled = () => viewport.evaluate((e) => ({ top: e.scrollTop, left: e.scrollLeft, room: e.scrollHeight - e.clientHeight }))
+    await viewport.evaluate((e) => { e.scrollTop = 0 })
+    expect((await scrolled()).room).toBeGreaterThan(20)
+    await page.mouse.move(view.x + view.width / 2, view.y + view.height / 2)
+    await page.mouse.wheel(0, 400)
+    await expect.poll(async () => (await scrolled()).top).toBeGreaterThan(20)
+    expect((await scrolled()).left).toBe(0)
+    await page.screenshot({ path: path.join(shots, 'rows-taller.png') })
+    await page.mouse.wheel(0, -2000)
+    await expect.poll(async () => (await scrolled()).top).toBe(0)
+    await page.locator('[data-toolbar-action="rowsShorter"]').click()
+    await page.locator('[data-toolbar-action="rowsShorter"]').click()
+
     // The clip at the start, where the playhead stands.
     const opening = (await summary(page)).tracks.flatMap((t) => t.layers).find((l) => l.kind === 'VideoClip' && l.t_start_us === 0)!.id
     const keyed = async () => ((await summary(page)).tracks.flatMap((t) => t.layers).find((l) => l.id === opening)!.params as { opacity: { mode: string } }).opacity.mode

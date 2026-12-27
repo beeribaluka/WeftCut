@@ -44,12 +44,15 @@ export const UI_METRICS = {
     /** Sticky track-header column. */
     headerColumn: 160,
     /** Track row height; per-track drags are persisted in baseline units. */
-    trackHeight: { default: 60, min: 24, max: 200 },
+    trackHeight: { default: 60, min: 24, max: 240 },
+    /** A row nobody resized starts at a height for what it holds: a picture
+     * with its sound gets room for both, a title only a slim row. */
+    trackRow: { pictureAndSound: 116, sound: 84, picture: 72, slim: 44, empty: 36 },
     /** Pointer distance from a layer's left/right edge that trims instead of moves. */
-    trimEdgeZone: 6,
+    trimEdgeZone: 8,
     /** Narrowest layer chip whose edges trim: two edge zones and a move grip
      * as wide as either. Narrower, the whole chip moves; zoom in to trim. */
-    layerTrimMin: 18,
+    layerTrimMin: 24,
     /** Below this a layer chip is a sliver: a mark of where the clip sits, with
      * no border, padding or content that could spill past its time span. */
     layerSliverMax: 6,

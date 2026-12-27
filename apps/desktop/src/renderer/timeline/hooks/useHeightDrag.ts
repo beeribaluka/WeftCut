@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { usePointerGesture } from "../../hooks/usePointerGesture";
-import { trackHeightBaseline, trackHeightPx } from "../geometry";
+import { trackHeightBaseline } from "../geometry";
+import { useRowScale } from "../rowScaleStore";
 
 interface HeightDragState {
   trackId: string;
@@ -15,11 +16,13 @@ interface HeightDragState {
 export function useHeightDrag(opts: {
   trackHeightsRef: React.MutableRefObject<Record<string, number>>;
   setTrackHeights: React.Dispatch<React.SetStateAction<Record<string, number>>>;
+  /** The CSS height the row is drawn at now. */
+  drawnPx: (trackId: string) => number;
 }): {
   heightDrag: { trackId: string; startY: number; startHeight: number } | null;
   beginHeightDrag: (trackId: string) => (e: React.PointerEvent) => void;
 } {
-  const { trackHeightsRef, setTrackHeights } = opts;
+  const { trackHeightsRef, setTrackHeights, drawnPx } = opts;
   const [heightDrag, setHeightDrag] = useState<HeightDragState | null>(null);
   const beginGesture = usePointerGesture();
 
@@ -31,12 +34,14 @@ export function useHeightDrag(opts: {
       // A height drag must not also start the lane's selection marquee.
       e.stopPropagation();
       e.preventDefault();
-      const current = trackHeightPx(trackHeightsRef.current[trackId]);
+      const current = drawnPx(trackId);
+      // The saved height is the row's own, before the taller/shorter switch.
+      const scale = useRowScale.getState().scale;
       const startY = e.clientY;
       const previous = trackHeightsRef.current[trackId];
       beginGesture(e.pointerId, {
         move: (event) => {
-          const next = trackHeightBaseline(current + event.clientY - startY);
+          const next = trackHeightBaseline((current + event.clientY - startY) / scale);
           setTrackHeights((prev) => prev[trackId] === next ? prev : { ...prev, [trackId]: next });
         },
         release: () => setHeightDrag(null),
@@ -52,7 +57,7 @@ export function useHeightDrag(opts: {
       });
       setHeightDrag({ trackId, startY, startHeight: current });
     },
-    [trackHeightsRef, setTrackHeights, beginGesture],
+    [trackHeightsRef, setTrackHeights, beginGesture, drawnPx],
   );
 
   return { heightDrag, beginHeightDrag };

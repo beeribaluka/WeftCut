@@ -118,8 +118,8 @@ export function createAppSettingsStore(deps: PerformanceEnvironment & { cores?: 
       release_notes_seen_version: typeof parsed.release_notes_seen_version === 'string' && parsed.release_notes_seen_version !== ''
         ? parsed.release_notes_seen_version : undefined,
       layout_theme: readLayoutTheme(parsed.layout_theme),
-      // The glass design replaces whatever theme the previous one saved, once.
-      color_theme: parsed.design_generation === DESIGN_GENERATION ? readColorTheme(parsed.color_theme) : DEFAULT_COLOR_THEME,
+      // The glass design (2) replaces whatever theme the one before it saved, once.
+      color_theme: Number(parsed.design_generation) >= 2 ? readColorTheme(parsed.color_theme) : DEFAULT_COLOR_THEME,
       design_generation: DESIGN_GENERATION,
       resource_policy: readResourcePolicy(parsed.resource_policy),
       performance: budgets ? resolvePerformanceBudgets(budgets, calibration) : readPerformanceSettings(parsed.performance),
@@ -179,8 +179,10 @@ export function createAppSettingsStore(deps: PerformanceEnvironment & { cores?: 
       // default ('horizontal'). The renderer feeds it to a <select> AND to the
       // wheel handler's axis switch, where `undefined` would take neither
       // branch and leave the wheel dead.
+      // Up and down moves between the rows from design 3 on; a file from before
+      // it takes that once.
       timeline_wheel_axis:
-        parsed.timeline_wheel_axis === 'horizontal' || parsed.timeline_wheel_axis === 'vertical'
+        parsed.design_generation === DESIGN_GENERATION && (parsed.timeline_wheel_axis === 'horizontal' || parsed.timeline_wheel_axis === 'vertical')
           ? parsed.timeline_wheel_axis
           : d.timeline_wheel_axis,
       // Additive booleans defaulting TRUE — the one shape where "absent" and

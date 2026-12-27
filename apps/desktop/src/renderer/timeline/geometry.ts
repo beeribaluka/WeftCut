@@ -51,6 +51,28 @@ export function trackHeightPx(baseline: number = TRACK_HEIGHT.default): number {
   return uiPixels(baseline);
 }
 
+/// The baseline height of a row nobody resized, by what it holds.
+export function trackDefaultBaseline(track: { layers: readonly LayerSummary[] } | undefined): number {
+  const rows = UI_METRICS.timeline.trackRow;
+  const kinds = new Set(track?.layers.map((l) => l.params.kind));
+  if (kinds.size === 0) return rows.empty;
+  const sound = kinds.delete("Audio");
+  const picture = [...kinds].some((kind) => kind !== "Text" && kind !== "Color");
+  if (sound) return picture ? rows.pictureAndSound : rows.sound;
+  return picture ? rows.picture : rows.slim;
+}
+
+/// CSS-pixel height a row is drawn at: its own saved height or the default for
+/// its content, times the taller/shorter switch (`rowScaleStore`).
+export function trackRowPx(
+  track: { layers: readonly LayerSummary[] } | undefined,
+  saved: number | undefined,
+  scale: number,
+): number {
+  const baseline = (saved ?? trackDefaultBaseline(track)) * scale;
+  return uiPixels(Math.max(TRACK_HEIGHT.min, baseline));
+}
+
 /// The smallest row a drag can produce, in CSS pixels.
 export const minTrackHeightPx = (): number => uiPixels(TRACK_HEIGHT.min);
 

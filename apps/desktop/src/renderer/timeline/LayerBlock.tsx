@@ -1007,6 +1007,13 @@ export function LayerBlock({
           <AppIcon icon={Lock} size="micro" className="max-h-full max-w-full shrink-0" aria-hidden="true" />
         </span>
       )}
+      {/* The selected clip's two trim grips, inside the edge zones that trim. */}
+      {isPrimary && !locked && !bladeMode && !previewOnly && !dragIsInvalid && detail.trimEdgePx > 0 && (
+        <>
+          <span className="clip-trim-grip clip-trim-grip--start" aria-hidden="true" />
+          <span className="clip-trim-grip clip-trim-grip--end" aria-hidden="true" />
+        </>
+      )}
       {isSelected && !dragIsInvalid && !previewOnly && (
         <span
           data-testid="layer-selection-outline"

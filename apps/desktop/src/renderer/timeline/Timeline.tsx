@@ -79,7 +79,7 @@ import {
   DROP_STRIP_SEAM_OVERLAP_PX,
   headerColumnPx,
   RULER_HEIGHT_PX,
-  trackHeightPx,
+  trackRowPx,
   computeTimelineExtent,
   indexLinks,
   indexLinkTabs,
@@ -106,6 +106,9 @@ import { onRecordingPlaced } from "../recording/recordingStore";
 import { TimelineRuler } from "./TimelineRuler";
 import { TrackHeader } from "./TrackHeader";
 import { TrackHeightHandle } from "./TrackHeightHandle";
+import { useRowScale } from "./rowScaleStore";
+import { usePlayheadGrab } from "./hooks/usePlayheadGrab";
+import { useShowMainTrack } from "./hooks/useShowMainTrack";
 import { useTrackReorder } from "./hooks/useTrackReorder";
 import { canReorderTrack } from "./trackReorder";
 import { trackDisplayName } from "../lib/trackName";
@@ -903,9 +906,16 @@ export const Timeline = memo(function Timeline({
   });
   useScrollTimelineRange(shellRef, rootRef, trackReorder.containerRef);
 
+  const rowScale = useRowScale((s) => s.scale);
+  const drawnPx = useCallback(
+    (trackId: string) => trackRowPx(tracks.find((track) => track.id === trackId), trackHeightsRef.current[trackId], useRowScale.getState().scale),
+    [tracks, trackHeightsRef],
+  );
+  useShowMainTrack(rootRef, laneElsRef, tracks.find((track) => track.role === "a-roll"), trackHeights, rowScale);
   const { heightDrag, beginHeightDrag } = useHeightDrag({
     trackHeightsRef,
     setTrackHeights,
+    drawnPx,
   });
 
   // A spawned lane carries no role, so the A/B Roll filter above would hide the clip
@@ -1613,7 +1623,7 @@ export const Timeline = memo(function Timeline({
   // from selection — seeking never clears the selected clip.
   const beginScrubGesture = usePointerGesture();
   const beginRulerScrub = useCallback(
-    (event: React.PointerEvent) => {
+    (event: { pointerId: number; clientX: number }) => {
       // Hold the view still for the length of the drag: the user is aiming at a
       // point they can see, and a follow-page mid-gesture would move the target
       // out from under the pointer (see `useFollowPlayhead`).
@@ -1627,6 +1637,9 @@ export const Timeline = memo(function Timeline({
     },
     [seekFromClientX, setFollowScrubbing, beginScrubGesture],
   );
+  // The playhead's whole line drags it too, over the tracks as well as the
+  // ruler. Not under the blade or an armed region pick, which own the press.
+  usePlayheadGrab(shellRef, beginRulerScrub, !bladeMode && armedRegion === null);
 
   // The primary at pointerdown, which `resolveMarqueeSelection` needs on every
   // move to keep a surviving primary. It lives on this side of the gesture's
@@ -1942,7 +1955,7 @@ export const Timeline = memo(function Timeline({
                         onDragStart: (e) => { if (canReorderTrack(track)) trackReorder.startDrag(index, e); },
                         onMove: (move) => trackReorder.move(track.id, move),
                       } : undefined}
-                      height={trackHeightPx(trackHeights[track.id])}
+                      height={trackRowPx(track, trackHeights[track.id], rowScale)}
                       isRevealed={displayMode === "AbRoll" && track.id === (revealedTrackId ?? null)}
                       isExpanded={expandedTracks.has(track.id)}
                       hasKeyframes={trackKeyframeProperties(track).length > 0}
@@ -1954,7 +1967,7 @@ export const Timeline = memo(function Timeline({
                     compositionId={compositionId}
                     registerLaneEl={registerLaneEl}
                     pxPerSec={pxPerSec}
-                    height={trackHeightPx(trackHeights[track.id])}
+                    height={trackRowPx(track, trackHeights[track.id], rowScale)}
                     isExpanded={expandedTracks.has(track.id)}
                     selectedLayerId={primaryLayerId}
                     selectedLayerIds={selectedLayerIds}

@@ -13,7 +13,7 @@ import {
   Gauge, Link2, Magnet, Maximize2, Mic, MousePointer2, Redo2, Rewind, RotateCw,
   Scissors, Snowflake, Sparkles, SquareSplitHorizontal, Trash2, Undo2, ZoomIn,
   ZoomOut, ArrowLeftToLine, ArrowRightToLine, AlignHorizontalJustifyStart,
-  ChevronLeft, ChevronRight, Diamond, LayoutGrid, Palette, Type,
+  ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Diamond, LayoutGrid, Palette, Type,
   type LucideIcon,
 } from "lucide-react";
 import { AppIcon } from "@/components/AppIcon";
@@ -32,6 +32,7 @@ import { useOpenComposition, useProjectStore } from "../state/projectStore";
 import { useFocusedPlayheadUsThrottled, focusedPlayheadUs } from "../state/playheadProjection";
 import { useSelectedGap, useSelectedLayerIds, useSelectedTransitionId, usePrimaryLayerId } from "../state/selectionStore";
 import { useActiveTool } from "../state/toolStore";
+import { ROW_SCALES, stepRowScale, useRowScale } from "./rowScaleStore";
 import { setKeyframeFocus } from "../keyframe/focusStore";
 import type { PanelKind } from "../workspace/panelRegistry";
 
@@ -137,6 +138,7 @@ export function EditToolbar({ fpsNum, fpsDen, locked, onMutated, openPanel }: {
   const canCrop = useCanEditCrop();
   const playheadUs = useFocusedPlayheadUsThrottled(200, true);
   const [busy, setBusy] = useState(false);
+  const rowScale = useRowScale((s) => s.scale);
 
   const layers: LayerSummary[] = comp?.tracks.flatMap((track) => track.layers) ?? [];
   const primary = layers.find((l) => l.id === primaryId) ?? null;
@@ -245,6 +247,8 @@ export function EditToolbar({ fpsNum, fpsDen, locked, onMutated, openPanel }: {
       }) },
   ];
   const zoom: Tool[] = [
+    { id: "rowsShorter", icon: ChevronsDownUp, label: L("rows_shorter"), disabled: rowScale === ROW_SCALES[0], onClick: () => stepRowScale(-1) },
+    { id: "rowsTaller", icon: ChevronsUpDown, label: L("rows_taller"), disabled: rowScale === ROW_SCALES[ROW_SCALES.length - 1], onClick: () => stepRowScale(1) },
     { ...command("zoomTimelineOut"), icon: ZoomOut, label: L("zoom_out") },
     { ...command("zoomTimelineIn"), icon: ZoomIn, label: L("zoom_in") },
     { ...command("zoomTimelineFit"), icon: Maximize2, label: L("zoom_fit") },

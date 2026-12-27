@@ -108,6 +108,8 @@ const zhCN: Resources = {
     no_motion: "无",
   },
   edit_toolbar: {
+    rows_shorter: "降低轨道",
+    rows_taller: "加高轨道",
     keyframe: "关键帧",
     keyframe_hint: "在此处固定位置、大小和不透明度（或音量）",
     all_tools: "全部工具",

@@ -107,6 +107,8 @@ const heIL: Resources = {
     no_motion: "ללא",
   },
   edit_toolbar: {
+    rows_shorter: "שורות נמוכות",
+    rows_taller: "שורות גבוהות",
     keyframe: "קייפריים",
     keyframe_hint: "נועל את המיקום, הגודל והשקיפות (או העוצמה) בנקודה הזו",
     all_tools: "כל הכלים",

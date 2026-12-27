@@ -2794,17 +2794,17 @@
 .audio-controls svg { display: block; overflow: visible; }
 .audio-fade { fill: color-mix(in srgb, var(--track-lane, #000) 72%, transparent); }
 .audio-fade-edge { stroke: var(--primary); stroke-width: 1.5; }
-.audio-level { fill: none; stroke: #ffb020; stroke-width: 1.5; }
-.audio-level-grab { fill: none; stroke: transparent; stroke-width: 9; pointer-events: stroke; cursor: ns-resize; }
+.audio-level { fill: none; stroke: #ffb020; stroke-width: 2; }
+.audio-level-grab { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: ns-resize; }
 .audio-level-grab[data-locked] { cursor: default; }
 .audio-controls:has(.audio-level-grab:hover) .audio-level,
-.audio-controls[data-dragging] .audio-level { stroke-width: 2.5; }
+.audio-controls[data-dragging] .audio-level { stroke-width: 3.5; }
 .audio-fade-dot {
   position: absolute;
-  top: 1px;
-  width: 9px; /* fixed-px: a grab dot */
-  height: 9px; /* fixed-px: a grab dot */
-  margin-left: -4.5px; /* fixed-px: centred on its time */
+  top: 2px; /* fixed-px: inside the clip's top edge */
+  width: 14px; /* fixed-px: a grab dot */
+  height: 14px; /* fixed-px: a grab dot */
+  margin-left: -7px; /* fixed-px: centred on its time */
   border: 2px solid var(--primary);
   border-radius: 50%;
   background: #fff;
@@ -2824,3 +2824,28 @@
   font-size: var(--font-size-micro);
   white-space: nowrap;
 }
+
+/* The selected clip's trim grips: something to see and take hold of. */
+.clip-trim-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  width: calc(8 * var(--ui-px));
+  cursor: ew-resize;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+.clip-trim-grip::after {
+  content: "";
+  position: absolute;
+  inset: 30% calc(3 * var(--ui-px));
+  border-radius: 999px; /* fixed-px: pill */
+  background: #555a66;
+}
+.clip-trim-grip--start { left: 0; border-radius: inherit; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.clip-trim-grip--end { right: 0; border-radius: inherit; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+
+/* The playhead can be taken anywhere along its line. */
+.timeline-playhead-hover, .timeline-playhead-hover * { cursor: ew-resize !important; }
+.timeline-playhead-hover [data-testid="timeline-playhead"] { filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.9)); }

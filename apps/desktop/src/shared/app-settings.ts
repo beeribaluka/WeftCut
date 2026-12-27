@@ -34,7 +34,7 @@ export type MediaPoolLayout = "large" | "grid" | "list";
 export type TimelineWheelAxis = "horizontal" | "vertical";
 
 /** The current look of the editor (`design_generation`). */
-export const DESIGN_GENERATION = 2
+export const DESIGN_GENERATION = 3
 
 export interface AppSettings {
   export_presets?: import('./export-presets').ExportPreset[];
@@ -281,7 +281,7 @@ export const APP_SETTINGS_DEFAULTS: AppSettings = {
   // modifier reads as jammed (the same discovery problem `useHorizontalWheel`
   // solves for the Quick Actions strip). `vertical` is here for the
   // track-count-first habit After Effects and Media Composer teach.
-  timeline_wheel_axis: "horizontal",
+  timeline_wheel_axis: "vertical",
   // On, like every mainstream NLE ships it: a playhead that walks off-screen
   // mid-playback is the surprising state, not the followed one.
   timeline_follow_playhead: true,

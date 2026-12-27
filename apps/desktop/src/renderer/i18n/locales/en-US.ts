@@ -106,6 +106,8 @@ const enUS = {
     no_motion: "None",
   },
   edit_toolbar: {
+    rows_shorter: "Shorter rows",
+    rows_taller: "Taller rows",
     keyframe: "Keyframe",
     keyframe_hint: "Pin position, size and opacity (or volume) at this point",
     all_tools: "All tools",
