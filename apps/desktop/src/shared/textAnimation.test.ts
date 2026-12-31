@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TEXT_ANIM_US, textAnimationAt } from './textAnimation'
+import { splitApplies, TEXT_ANIM_US, textAnimationAt, textAnimationSpans, textPartAt } from './textAnimation'
 
 const S = 1_000_000
 
@@ -57,5 +57,34 @@ describe('textAnimationAt', () => {
     const slow = { intro_us: 2 * S, intro_easing: 'Linear' as const, outro_us: S, outro_easing: 'Linear' as const }
     expect(textAnimationAt('FadeIn', 'FadeOut', S, 4 * S, 72, 5, slow).opacity).toBe(0.5)
     expect(textAnimationAt('FadeIn', 'FadeOut', 3.5 * S, 4 * S, 72, 5, slow).opacity).toBe(0.5)
+  })
+})
+
+describe('a text in parts', () => {
+  const S = 1_000_000
+  const timing = { split: { count: 4, spread: 0.5 } }
+  const at = (t: number, part: number) => textPartAt('SlideUp', 'FadeOut', t, 4 * S, 100, timing, part)
+
+  it('takes longer than the whole text would, and starts part after part', () => {
+    const spans = textAnimationSpans('SlideUp', 'FadeOut', 4 * S, 0, timing)
+    expect(spans).toEqual({ intro: 1 * S, outro: 1 * S })
+    expect([0, 1, 2, 3].map((part) => at(0.3 * S, part).opacity > 0)).toEqual([true, true, false, false])
+    expect([0, 1, 2, 3].every((part) => at(1 * S, part).opacity === 1 && at(1 * S, part).dy === 0)).toBe(true)
+  })
+
+  it('leaves in the same order, and is gone by the end', () => {
+    const late = 3.4 * S
+    expect(at(late, 0).opacity).toBeLessThan(at(late, 1).opacity)
+    expect(at(late, 3).opacity).toBe(1)
+    expect([0, 1, 2, 3].map((part) => at(4 * S, part).opacity)).toEqual([0, 0, 0, 0])
+  })
+
+  it('keeps a length that was set, shared by the parts', () => {
+    expect(textAnimationSpans('Pop', null, 4 * S, 0, { ...timing, intro_us: 2 * S }).intro).toBe(2 * S)
+    expect(textPartAt('Pop', null, 1.9 * S, 4 * S, 100, { ...timing, intro_us: 2 * S }, 3).opacity).toBe(1)
+  })
+
+  it('leaves an entrance that has parts of its own', () => {
+    expect([splitApplies('Typewriter', null), splitApplies('Typewriter', 'FadeOut'), splitApplies('Pop', null), splitApplies(null, null)]).toEqual([false, true, true, false])
   })
 })

@@ -5,6 +5,7 @@
 // are offline bakes (`src/shared/audioEffects`, ADR 0063) and a visual layer's
 // are realtime Pixi filters. Two lifecycles, one card surface.
 
+import { isOffChainKind } from "../../shared/effects/families";
 import { isMaskKind } from "../../shared/effects/mask";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,6 +27,10 @@ export interface EffectPanelProps {
   currentTimeUs: number;
   onMutated: () => Promise<void>;
 }
+
+/** Kinds with an editor of their own in the other tabs: the many-part color
+ *  tools, backdrops and clip animations. */
+const EDITED_ELSEWHERE = (kind: string) => ["hsl", "curves", "color_wheels"].includes(kind) || isOffChainKind(kind);
 
 export function EffectPanel({
   tracks,
@@ -67,8 +72,8 @@ export function EffectPanel({
       <EffectsSection
         layer={layer}
         catalog={layer.params.kind === "Audio" ? audioCatalogForUi
-          : layer.params.kind === "VideoClip" || layer.params.kind === "ImageOverlay" ? listEffects()
-          : listEffects().filter((d) => !isMaskKind(d.kind))}
+          : layer.params.kind === "VideoClip" || layer.params.kind === "ImageOverlay" ? listEffects().filter((d) => !EDITED_ELSEWHERE(d.kind))
+          : listEffects().filter((d) => !isMaskKind(d.kind) && !EDITED_ELSEWHERE(d.kind))}
         tInLayerUs={tInLayerUs}
         playheadInSpan={playheadInSpan}
         onMutated={onMutated}

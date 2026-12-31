@@ -1,4 +1,5 @@
-// Quick framing of a visual layer: fit, fill, center, rotate 90°, reset.
+// Quick framing of a visual layer: fit, fill, center, rotate 90°, reset, and
+// one edge or centre line put on the frame's.
 // The footprint math matches the preview's (crop and mirrors included, rotation
 // about the anchor). A keyframed channel is offset, never flattened.
 import type { Animated, Layer, Project, Uuid } from '../model'
@@ -6,7 +7,8 @@ import { CommandFailure } from '../errors'
 import { requireLayer } from './helpers'
 import { mediaExtent } from './media'
 
-export const FRAME_ACTIONS = ['fit', 'fill', 'center', 'rotate_90', 'reset'] as const
+export const FRAME_ACTIONS = ['fit', 'fill', 'center', 'rotate_90', 'reset',
+  'align_left', 'align_center_x', 'align_right', 'align_top', 'align_center_y', 'align_bottom'] as const
 export type FrameAction = typeof FRAME_ACTIONS[number]
 
 function refuse(field: string, detail: string): never {
@@ -74,11 +76,18 @@ function frameOne(p: Project, id: Uuid, action: FrameAction): void {
     t.scale_x = stat(sx)
     t.scale_y = stat(sy)
   }
-  // Put the centre of the visible source rect on the centre of the frame.
+  // Put the centre of the visible source rect where the action wants it.
   const lx = (crop.x + crop.w / 2 - first(t.anchor_x)) * size.width * sx * (media?.flip_h ? -1 : 1)
   const ly = (crop.y + crop.h / 2 - first(t.anchor_y)) * size.height * sy * (media?.flip_v ? -1 : 1)
-  const x = composition.width / 2 - (lx * cos - ly * sin)
-  const y = composition.height / 2 - (lx * sin + ly * cos)
+  // Half the box the turned picture takes up on screen.
+  const halfW = (size.width * crop.w * Math.abs(sx) * Math.abs(cos) + size.height * crop.h * Math.abs(sy) * Math.abs(sin)) / 2
+  const halfH = (size.width * crop.w * Math.abs(sx) * Math.abs(sin) + size.height * crop.h * Math.abs(sy) * Math.abs(cos)) / 2
+  const centreX = action === 'align_left' ? halfW : action === 'align_right' ? composition.width - halfW : composition.width / 2
+  const centreY = action === 'align_top' ? halfH : action === 'align_bottom' ? composition.height - halfH : composition.height / 2
+  const movesX = !['align_top', 'align_center_y', 'align_bottom'].includes(action)
+  const movesY = !['align_left', 'align_center_x', 'align_right'].includes(action)
+  const x = movesX ? centreX - (lx * cos - ly * sin) : first(t.position.x)
+  const y = movesY ? centreY - (lx * sin + ly * cos) : first(t.position.y)
   t.position = { mode: 'XY', x: offset(t.position.x, x - first(t.position.x)), y: offset(t.position.y, y - first(t.position.y)) }
 }
 

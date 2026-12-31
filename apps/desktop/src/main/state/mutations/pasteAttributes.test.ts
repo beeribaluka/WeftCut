@@ -64,7 +64,7 @@ describe('paste attributes', () => {
   it('color and effects replace their own group only', () => {
     const { p, gen } = project()
     applyPasteAttributes(p, gen, 'a', ['b'], ['color'])
-    expect(kinds(p, 'b')).toEqual(['sharpen', 'brightness'])
+    expect(kinds(p, 'b')).toEqual(['brightness'])
     applyPasteAttributes(p, gen, 'a', ['b'], ['effects'])
     expect(kinds(p, 'b')).toEqual(['brightness', 'blur'])
   })

@@ -46,6 +46,22 @@ describe('applyFrameLayers', () => {
     expect(scale(p)).toBeCloseTo(Math.max(1920 / 500, 1080 / 1000))
   })
 
+  it('aligns one side at a time, by the box the turned picture takes up', () => {
+    const p = project()
+    applyFrameLayers(p, ['a'], 'center')
+    applyFrameLayers(p, ['a'], 'align_left')
+    expect(xy(p)).toEqual([500, 540])
+    applyFrameLayers(p, ['a'], 'align_bottom')
+    expect(xy(p)).toEqual([500, 830])
+    applyFrameLayers(p, ['a'], 'rotate_90')
+    applyFrameLayers(p, ['a'], 'align_right')
+    expect(xy(p)[0]).toBeCloseTo(1920 - 250)
+    expect(xy(p)[1]).toBeCloseTo(830)
+    applyFrameLayers(p, ['a'], 'align_center_x')
+    applyFrameLayers(p, ['a'], 'align_center_y')
+    expect(xy(p).map(Math.round)).toEqual([960, 540])
+  })
+
   it('center puts the visible crop in the middle, mirrors included', () => {
     const p = project()
     params(p).crop = { x: 0, y: 0, w: 0.5, h: 1 }

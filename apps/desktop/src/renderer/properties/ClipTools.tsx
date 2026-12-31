@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 import { AppTimecodeField } from "../components/AppTimecodeField";
 import { save as saveDialog } from "@/bridge/dialog";
 import { addEffect, extractAudio, freezeFrame, removeEffect, reverseClip, saveClipAudio, setLayersEnabled, type LayerSummary } from "../ipc";
-import { isMaskKind, maskKind, MASK_SHAPES } from "../../shared/effects/mask";
+import { isMaskKind, maskKind, MASK_SHAPES, type MaskShape } from "../../shared/effects/mask";
 import { beginMaskEdit, endMaskEdit, useMaskEditingStore } from "../state/maskEditingStore";
-import { useOpenComposition } from "../state/projectStore";
+import { useMediaById, useOpenComposition } from "../state/projectStore";
 import { setLayerSelection } from "../state/selectionStore";
 import { snapFrameRound } from "../frames";
 import { focusedPlayheadUs } from "../state/playheadProjection";
@@ -33,9 +33,17 @@ export function ClipTools({ layer, fpsNum, fpsDen, currentTimeUs, onMutated }: {
   const mediaId = layer.params.kind === "VideoClip" ? layer.params.media_id : null;
   const audio = comp?.tracks.flatMap((tr) => tr.layers)
     .find((l) => members.includes(l.id) && l.params.kind === "Audio" && l.params.media_id === mediaId) ?? null;
+  const picture = useMediaById("media_id" in layer.params ? layer.params.media_id : null);
   const masks = (layer.effects ?? []).filter((e) => isMaskKind(e.kind));
   const editingMask = useMaskEditingStore((s) => s.effectId);
   const video = layer.params.kind === "VideoClip";
+  /** A star or a heart starts as wide as it is tall on the picture. */
+  const evenSides = (shape: MaskShape) => {
+    if ((shape !== "star" && shape !== "heart") || !picture?.width || !picture.height) return undefined;
+    const side = Math.min(picture.width, picture.height) * 0.7;
+    const part = (of: number) => ({ mode: "Static" as const, value: Math.round(side / of * 100) / 100 });
+    return { width: part(picture.width), height: part(picture.height) };
+  };
   const act = async (work: () => Promise<unknown>) => {
     setBusy(true);
     try {
@@ -55,7 +63,7 @@ export function ClipTools({ layer, fpsNum, fpsDen, currentTimeUs, onMutated }: {
         <div className="prop-flags">
           {MASK_SHAPES.map((shape) => (
             <Button key={shape} size="xs" variant="ghost" className="prop-flag" disabled={busy} onClick={() => void act(async () => {
-              beginMaskEdit(layer.id, await addEffect(layer.id, maskKind(shape)));
+              beginMaskEdit(layer.id, await addEffect(layer.id, maskKind(shape), evenSides(shape)));
             })}>{t(`clip_tools.mask_${shape}`)}</Button>
           ))}
         </div>

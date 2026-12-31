@@ -6,9 +6,11 @@ import { TEXT_INTROS, TEXT_OUTROS, TEXT_EASINGS, TEXT_ANIM_MAX_US } from '../../
 import { CAPTION_STYLE_IDS } from '../../shared/captionStyles'
 import { validateTimeFraction } from '../../renderer/layerTiming'
 import { readExactTime } from '../../renderer/timeMapping'
+import { BLEND_MODES } from '../../shared/blendModes'
 import { cropProblem } from '../../shared/crop'
 import { FRAME_ACTIONS } from './mutations/frame'
 import { AUDIO_SAVE_FORMATS } from './clipAudio'
+import { EFFECT_FAMILY_NAMES } from '../../shared/effects/families'
 import { PASTE_ATTRIBUTES } from './mutations/pasteAttributes'
 import { FREEZE_DEFAULT_US, FREEZE_MAX_US, FREEZE_MODES } from './mutations/freeze'
 import { BUILTIN_GRAPHIC_ROLES, GRAPHIC_ROLE_PATTERN, graphicRoleProblem } from '../../shared/graphicRole'
@@ -501,12 +503,12 @@ type PatchKeysOf<K extends LayerParamsPatch['kind']> = Exclude<keyof Extract<Lay
 const keysOf = <K extends LayerParamsPatch['kind']>(_kind: K, table: Record<PatchKeysOf<K>, true>): readonly string[] => Object.keys(table).filter((k) => k !== 'src_out_us')
 export const LAYER_PARAMS_KEYS: Readonly<Record<string, readonly string[]>> = {
   Text: keysOf('Text', { content: true, font_family: true, font_size_px: true, font_weight: true, italic: true, color: true, x: true, y: true, opacity: true, rotation_deg: true, anchor_x: true, anchor_y: true, align: true, valign: true, box_w: true, box_h: true, line_height: true, letter_spacing: true, outline_width: true, outline_color: true, shadow: true, graphic_role: true, intro: true, outro: true, intro_us: true, outro_us: true, intro_easing: true, outro_easing: true, highlight_color: true, highlight_bg: true, background: true, words_per_line: true, highlight_scale: true }),
-  VideoClip: keysOf('VideoClip', { media_id: true, crop: true, src_in_us: true, src_out_us: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, flip_h: true, flip_v: true, fade_in_us: true, fade_out_us: true }),
-  ImageOverlay: keysOf('ImageOverlay', { media_id: true, crop: true, flip_h: true, flip_v: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, fade_in_us: true, fade_out_us: true, graphic_role: true }),
+  VideoClip: keysOf('VideoClip', { blend_mode: true, media_id: true, crop: true, src_in_us: true, src_out_us: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, flip_h: true, flip_v: true, fade_in_us: true, fade_out_us: true }),
+  ImageOverlay: keysOf('ImageOverlay', { blend_mode: true, media_id: true, crop: true, flip_h: true, flip_v: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, fade_in_us: true, fade_out_us: true, graphic_role: true }),
   Motif: keysOf('Motif', { x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, src_in_us: true, motif_id: true, props: true, graphic_role: true }),
   Color: keysOf('Color', { color: true, width: true, height: true }),
   Audio: keysOf('Audio', { media_id: true, src_in_us: true, src_out_us: true, gain_db: true, pan: true, fade_in_us: true, fade_out_us: true, mute: true, role: true }),
-  CompositionRef: keysOf('CompositionRef', { src_in_us: true, src_out_us: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true }),
+  CompositionRef: keysOf('CompositionRef', { blend_mode: true, src_in_us: true, src_out_us: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true }),
 }
 export const LAYER_PARAM_KINDS: readonly string[] = Object.keys(LAYER_PARAMS_KEYS)
 /** The kinds whose patch writes `scale_x`/`scale_y` also take `scale_linked`,
@@ -560,6 +562,7 @@ function parseLayerParamValue(k: string, v: unknown): unknown {
     case 'flip_h': case 'flip_v': case 'mute': case 'scale_linked': return parseBool(v, field)
     case 'align': return parseOneOf(v, TEXT_ALIGN_OPTIONS, field)
     case 'valign': return parseOneOf(v, VALIGN_OPTIONS, field)
+    case 'blend_mode': return parseOneOf(v, BLEND_MODES, field)
     case 'role': return parseRole(v)
     case 'props': return parseObj(v, field)
     case 'src_in_us': case 'src_out_us': case 'fade_in_us': case 'fade_out_us': return parseIntNum(v, field)
@@ -590,7 +593,7 @@ export function parseLayerParamsPatch(v: unknown): LayerParamsPatch & { scale_li
     const hint = kind === 'Text' && k.startsWith('scale_') ? ` (${TEXT_SCALE_RULE})`
       : k in LAYER_ENVELOPE_OWNER ? ` (${LAYER_ENVELOPE_OWNER[k]})`
       : k === 'src_out_us' ? ' (the window end follows src_in_us, which slips it at its length; trim_layer changes the length)'
-      : k === 'blend_mode' ? ' (no layer takes a blend mode yet: every layer composites Normal)'
+      : k === 'blend_mode' ? ' (video, image and Group layers take one)'
       : elsewhere.length > 0 ? ` ('${k}' belongs to ${elsewhere.join(', ')})` : ''
     throw new McpArgError(`invalid patch: '${k}' is not a ${kind} param — a ${kind} patch writes ${allowed.join(', ')}${hint}`, 'patch')
   }
@@ -1645,6 +1648,7 @@ const LAYER_PARAM_FIELD_SCHEMAS: Readonly<Record<string, Record<string, unknown>
   anchor_x: { type: 'number', description: 'Anchor (pivot), fraction of the width: 0 left, 0.5 centre (default), 1 right.' },
   anchor_y: { type: 'number', description: 'Anchor (pivot), fraction of the height: 0 top, 0.5 centre (default), 1 bottom.' },
   crop: { type: ['object', 'null'], description: 'Static retained source rectangle in normalized 0..1 coordinates, before transform. x/y are top-left; w/h positive, contained in source. Null resets. Does not change scale or position.', properties: { x: { type: 'number', minimum: 0, maximum: 1, description: 'Left.' }, y: { type: 'number', minimum: 0, maximum: 1, description: 'Top.' }, w: { type: 'number', exclusiveMinimum: 0, maximum: 1, description: 'Width.' }, h: { type: 'number', exclusiveMinimum: 0, maximum: 1, description: 'Height.' } }, required: ['x', 'y', 'w', 'h'], additionalProperties: false },
+  blend_mode: { type: 'string', enum: [...BLEND_MODES], description: 'How the picture mixes with what is under it.' },
   flip_h: { type: 'boolean', description: 'Mirror horizontally.' },
   flip_v: { type: 'boolean', description: 'Mirror vertically.' },
   fade_in_us: US_SCHEMA('Fade-in length'),
@@ -1827,7 +1831,7 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
   // beside `rename_track` + `set_track_flags`. Both strict — a time or a param
   // key is refused naming the tool that writes it.
   { name: 'frame_layers', exec: 'table', annotations: ANN_WRITE,
-    description: "Frame video, image or Group layers against their composition in one edit. `fit` shows the whole visible source, `fill` covers the frame, both centred; `center` only moves; `rotate_90` turns clockwise; `reset` clears scale, rotation, crop and mirrors and centres. Keyframes are offset, not removed (`reset` removes them; fit/fill refuse an animated scale).",
+    description: "Frame video, image or Group layers against their composition in one edit. `fit` shows the whole visible source, `fill` covers the frame, both centred; `center` only moves; `rotate_90` turns clockwise; `reset` clears scale, rotation, crop and mirrors and centres; `align_*` puts one edge or centre line on the frame's. Keyframes are offset, not removed (`reset` removes them; fit/fill refuse an animated scale).",
     inputSchema: { type: 'object', properties: {
       layer_ids: LAYER_IDS_SCHEMA('The layers to frame.'),
       action: { type: 'string', enum: [...FRAME_ACTIONS], description: 'What to do.' },
@@ -1836,6 +1840,22 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
       refuseUnknownArgs(a, ['layer_ids', 'action'], 'frame_layers', {})
       if (!(FRAME_ACTIONS as readonly unknown[]).includes(a.action)) throw new McpArgError(`action must be one of ${FRAME_ACTIONS.join(', ')}`, 'action')
       return { op: 'frame_layers', args: { layers: asNonEmptyArray(a.layer_ids, 'layer_ids', 'name at least one layer').map((s) => parseUuid(s, 'layer_ids')), action: a.action } }
+    } },
+  { name: 'apply_effect_set', exec: 'table', annotations: ANN_WRITE,
+    description: "Put one family of effects on layers in one undo step, replacing what they had of that family and nothing else; empty `steps` takes it off. `grade`: a look, any color kinds in order. `backdrop`: what fills the frame behind a clip that does not cover it, one of its kinds. `motion_in`, `motion_out`, `motion_loop`: the clip animation of that name. Params: effects://catalog.",
+    inputSchema: { type: 'object', properties: {
+      layer_ids: LAYER_IDS_SCHEMA('Layers to change.'),
+      family: { type: 'string', enum: [...EFFECT_FAMILY_NAMES], description: 'What to replace.' },
+      steps: { type: 'array', description: 'Effects in order.', items: { type: 'object', properties: {
+        kind: { type: 'string', description: 'A kind of the family.' },
+        params: { type: 'object', description: 'Param key → number; omitted keys take the default.', additionalProperties: { type: 'number', description: 'A static value.' } },
+      }, required: ['kind'], additionalProperties: false } },
+    }, required: ['layer_ids', 'family', 'steps'] },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['layer_ids', 'family', 'steps'], 'apply_effect_set', {})
+      if (!(EFFECT_FAMILY_NAMES as readonly unknown[]).includes(a.family)) throw new McpArgError(`family must be one of ${EFFECT_FAMILY_NAMES.join(', ')}`, 'family')
+      if (!Array.isArray(a.steps)) throw new McpArgError('steps must be a list of { kind, params }; an empty list takes the family off', 'steps')
+      return { op: 'apply_effect_set', args: { layers: asNonEmptyArray(a.layer_ids, 'layer_ids', 'name at least one layer').map((s) => parseUuid(s, 'layer_ids')), family: a.family, steps: a.steps } }
     } },
   { name: 'paste_attributes', exec: 'table', annotations: ANN_WRITE,
     description: "Copy chosen attributes of one layer onto others, one undo step. `transform` includes mirrors and keyframes; `color` replaces brightness to tint effects, `effects` all the others; `volume` and `speed` follow linked audio. Returns `{ layer_ids, skipped }`.",
@@ -2351,6 +2371,35 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
         music_layer_id: parseUuid(a.music_layer_id, 'music_layer_id'), every_beats: every, sensitivity,
         layer_ids: a.layer_ids === undefined || a.layer_ids === null ? null : asArray(a.layer_ids, 'layer_ids').map((s) => parseUuid(s, 'layer_ids')),
       }
+    } },
+  { name: 'normalize_loudness', exec: 'dedicated', annotations: ANN_WRITE,
+    description: "Set the volume of audio layers (or of the sound linked to video layers) so each plays at `target_lufs`, without passing -1 dBFS, as one recorded edit. Returns `{ layers: [{ layer_id, measured_lufs, gain_db, limited }] }`: `limited` true stopped at the peak, null values are silent clips.",
+    inputSchema: { type: 'object', properties: {
+      layer_ids: LAYER_IDS_SCHEMA('Clips to even out.'),
+      target_lufs: { type: 'number', minimum: -40, maximum: -5, description: 'Integrated loudness; default -14, what the video sites play at.' },
+    }, required: ['layer_ids'] },
+    parseDedicated: (a) => {
+      refuseUnknownArgs(a, ['layer_ids', 'target_lufs'], 'normalize_loudness', {})
+      const target = a.target_lufs === undefined || a.target_lufs === null ? -14 : parseNum(a.target_lufs, 'target_lufs')
+      if (target < -40 || target > -5) throw new McpArgError(`target_lufs must be in -40..-5, got ${target}`, 'target_lufs')
+      return { target_lufs: target, layer_ids: asNonEmptyArray(a.layer_ids, 'layer_ids', 'name at least one layer').map((s) => parseUuid(s, 'layer_ids')) }
+    } },
+  { name: 'duck_music', exec: 'dedicated', annotations: ANN_WRITE,
+    description: "Lower music while someone speaks: volume keys on the music layers, down by `amount_db` under every stretch of speech and back between them, as one recorded edit. Omitted, the music is every layer with the `music` role and the speech every one with `dialogue` or `voiceover`. Run again to redo it from the music's loudest level. Returns `{ layer_ids, speech: [{ t_start_us, t_end_us }] }`.",
+    inputSchema: { type: 'object', properties: {
+      music_layer_ids: LAYER_IDS_SCHEMA('The music.'),
+      voice_layer_ids: LAYER_IDS_SCHEMA('Who speaks.'),
+      amount_db: { type: 'number', minimum: 1, maximum: 40, description: 'How far down; default 12.' },
+      fade_us: { type: 'integer', minimum: 0, maximum: 3000000, description: 'Length of each slope, µs; default 300000.' },
+    } },
+    parseDedicated: (a) => {
+      refuseUnknownArgs(a, ['music_layer_ids', 'voice_layer_ids', 'amount_db', 'fade_us'], 'duck_music', {})
+      const amount = a.amount_db === undefined || a.amount_db === null ? 12 : parseNum(a.amount_db, 'amount_db')
+      if (amount < 1 || amount > 40) throw new McpArgError(`amount_db must be in 1..40, got ${amount}`, 'amount_db')
+      const fade = a.fade_us === undefined || a.fade_us === null ? 300_000 : parseIntNum(a.fade_us, 'fade_us')
+      if (fade < 0 || fade > 3_000_000) throw new McpArgError(`fade_us must be in 0..3000000, got ${fade}`, 'fade_us')
+      const ids = (field: string) => a[field] === undefined || a[field] === null ? null : asNonEmptyArray(a[field], field, 'name at least one layer').map((s) => parseUuid(s, field))
+      return { music_layer_ids: ids('music_layer_ids'), voice_layer_ids: ids('voice_layer_ids'), amount_db: amount, fade_us: fade }
     } },
   { name: 'apply_transcripts', exec: 'dedicated', annotations: ANN_WRITE,
     description: "Lay transcripts on the caption tracks of `composition_id` (root by default), keeping per-word timing. Pass `transcribe_clip`'s `transcripts` as is, or your own cues with `word_timing: 'none'`, unsplit: cues are built to the style's caption limits (lines broken, long segments split). A transcript whose `source` clip changed since it was transcribed (trimmed, cut, moved) is refused: transcribe it again. Cues pack into the existing caption tracks, opening a lane only when all collide, and snap to frames. Returns `{ caption_track_id, cue_layer_ids }`, cues in time order. At most 1000 transcripts. One recorded edit.",

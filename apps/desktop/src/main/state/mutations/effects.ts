@@ -1,4 +1,5 @@
 import { isMaskKind } from '../../../shared/effects/mask'
+import { isTextKind } from '../../../shared/effects/textLook'
 import type { Animated, Effect, Project, Uuid } from '../model'
 import { checkLayerEditable } from './helpers'
 import type { IdGen } from '../ids'
@@ -59,6 +60,9 @@ export function applyAddEffect(p: Project, idGen: IdGen, layerId: Uuid, kind: st
   // A mask is cut in the source picture's coordinates, which only video and
   // image layers have.
   if (isMaskKind(kind) && layerKind !== 'VideoClip' && layerKind !== 'ImageOverlay') {
+    throw new CommandFailure({ error: 'EffectKindNotApplicable', kind, layer_kind: layerKind })
+  }
+  if (isTextKind(kind) && layerKind !== 'Text') {
     throw new CommandFailure({ error: 'EffectKindNotApplicable', kind, layer_kind: layerKind })
   }
   if (isAudioKind(kind) !== (layerKind === 'Audio')) {

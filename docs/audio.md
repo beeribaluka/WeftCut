@@ -223,12 +223,25 @@ open dB readout only closes the readout. A role silenced by another's solo
 dims off the same `roleAudible` predicate the audio pass uses. The Panel holds the meter lease only while
 visible.
 
+## Levels worked out for the user
+
+`main/state/soundLevels.ts` measures and writes ordinary `gain_db` values, so
+nothing new plays them. `normalize_loudness` moves each clip to a loudness
+target and stops where the peak would pass -1 dBFS. `duck_music` finds the
+stretches where dialogue or voice-over is heard and puts volume keys on the
+music, down under each stretch and back after it. Both run beside the actor and
+land as one `apply_gain_tracks` edit.
+
 ## Clip effects (baked)
 
 An Audio layer's `audio.*` effects (in `Layer.effects`) are rendered once by
 ffmpeg from the media conform into a sibling conform that both mixers read. The
-only kind is `audio.denoise` (`afftdn` with a user-sampled noise profile). The
-command layer refuses an `audio.*` kind on a non-Audio layer and a visual kind
+kinds are one module each under `shared/audioEffects/`: `audio.denoise`
+(`afftdn` with a user-sampled noise profile), `audio.voice` (rumble and noise
+down, speech up and more even), `audio.tone` (three bands and two cuts),
+`audio.pitch`, `audio.channels` (which side of a stereo recording is heard) and
+`audio.echo`. Every graph keeps the length and the channel count of what it is
+given. The command layer refuses an `audio.*` kind on a non-Audio layer and a visual kind
 on an Audio layer (`EffectKindNotApplicable`), and refuses keyframes on audio
 params (`AudioEffectParamStatic`).
 

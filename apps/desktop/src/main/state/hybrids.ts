@@ -11,7 +11,7 @@ import type { TimingFields } from '../../shared/timeMapping'
 // shared dispatcher both the renderer router (router.ts `{kind:'hybrid'}`)
 // and the MCP handler (server.ts) call via the host's `hybridDeps`. One arm
 // per hybrid tool.
-import type { AudioParams, Composition, Layer, MediaItem, Rgba, VideoClipParams } from './model'
+import type { Animated, AudioParams, Composition, Layer, MediaItem, Project, Rgba, VideoClipParams } from './model'
 import { eachLayer, rootComposition } from './model'
 import { McpArgError, mcpDef, parseReviewedPauses } from './mcp-commands'
 import nodeFs from 'node:fs'
@@ -22,6 +22,9 @@ import { outputProblem, writeClipAudio, type AudioSaveFormat } from './clipAudio
 import { renderReversed, reverseWindow, type ReverseRequest } from './reverseRender'
 import { playedWindow, reverseRecord, reverseTargets, type ReverseAudio } from './mutations/reverse'
 import { layerRateNumber, sourceIn, sourceOut } from '../../renderer/layerTiming'
+import { duckTrack, gainFor, joinSpans, levelTrack, measureLoudness, speechOf, type Loudness, type LoudnessRequest, type Span } from './soundLevels'
+import { linkedAudioPartner } from './mutations/links'
+import { uuidV7Gen } from './ids'
 import { beatCuts, gridFromStart, onsetThresholdDb } from '../../shared/beatCuts'
 import type { MediaImporter } from './mediaImport'
 import { locateLayer } from './mutations/helpers'
@@ -127,6 +130,7 @@ export type HybridDeps = MediaImportDeps & {
   /** The host's importer, for arms that make a media file of their own. */
   mediaImporter?: MediaImporter
   grabStill?: (request: StillRequest) => Promise<void>
+  measureLoudness?: (request: LoudnessRequest) => Promise<Loudness | null>
   renderReversed?: (request: ReverseRequest) => Promise<void>
   /** Tells the window how far a long job has got. */
   reportProgress?: (event: string, payload: unknown) => void
@@ -196,6 +200,68 @@ async function cutToBeat(args: Record<string, unknown>, deps: HybridDeps): Promi
   const result = deps.actor.dispatch('apply_cut_to_beat', { layers: ids, start_us: Math.min(...starts), cuts_us: cuts, least_us: least })
   if (!result.ok) throw new Error(JSON.stringify(result.error))
   return JSON.stringify({ ...(result.value as object), rhythm: rhythm.rhythm, ...(rhythm.tempo ? { bpm: rhythm.tempo.bpm } : {}), t_cuts_us: cuts })
+}
+
+/** The sound layer a caller means: itself, or the one linked to a video. */
+function soundLayer(snapshot: Project, id: string, field: string): Layer {
+  const found = locateLayer(snapshot, id)
+  const layer = found && (found.layer.params.kind === 'Audio' ? found.layer : linkedAudioPartner(found.comp, found.layer))
+  if (!layer) refuseArg(field, `layer ${id} plays no sound`)
+  return layer
+}
+
+async function normalizeLoudness(args: Record<string, unknown>, deps: HybridDeps): Promise<string> {
+  const p = mcpDef('normalize_loudness').parseDedicated!(args) as { layer_ids: string[]; target_lufs: number }
+  const snapshot = deps.actor.snapshot()
+  const layers = [...new Map(p.layer_ids.map((id) => soundLayer(snapshot, id, 'layer_ids')).map((l) => [l.id, l])).values()]
+  const out: { layer_id: string; measured_lufs: number | null; gain_db: number | null; limited: boolean }[] = []
+  const entries: [string, Animated<number>][] = []
+  for (const layer of layers) {
+    const params = layer.params as AudioParams
+    const source = snapshot.media_pool[params.media]
+    if (!source?.path_abs) refuseArg('layer_ids', `the media file of ${layer.id} is not available`)
+    const startUs = Math.max(0, Math.round(approximateTime(sourceIn(params))))
+    const endUs = Math.round(approximateTime(sourceOut(layer)))
+    const heard = await (deps.measureLoudness ?? measureLoudness)({ input: source.path_abs, startUs, durationUs: endUs - startUs })
+    if (!heard) { out.push({ layer_id: layer.id, measured_lufs: null, gain_db: null, limited: false }); continue }
+    const { gain_db, limited } = gainFor(heard, p.target_lufs)
+    entries.push([layer.id, levelTrack(params.gain_db, gain_db)])
+    out.push({ layer_id: layer.id, measured_lufs: heard.lufs, gain_db, limited })
+  }
+  if (entries.length === 0) refuseArg('layer_ids', 'these clips are silent')
+  const done = deps.actor.dispatch('apply_gain_tracks', { reason: 'normalize', entries })
+  if (!done.ok) throw new Error(JSON.stringify(done.error))
+  return JSON.stringify({ target_lufs: p.target_lufs, layers: out })
+}
+
+async function duckMusic(args: Record<string, unknown>, deps: HybridDeps): Promise<string> {
+  const p = mcpDef('duck_music').parseDedicated!(args) as { music_layer_ids: string[] | null; voice_layer_ids: string[] | null; amount_db: number; fade_us: number }
+  const snapshot = deps.actor.snapshot()
+  const named = (ids: string[], field: string) => ids.map((id) => soundLayer(snapshot, id, field))
+  const comp = p.music_layer_ids?.[0] || p.voice_layer_ids?.[0]
+    ? locateLayer(snapshot, (p.music_layer_ids?.[0] ?? p.voice_layer_ids![0])!)?.comp ?? rootComposition(snapshot) : rootComposition(snapshot)
+  const heard = comp.tracks.filter((t) => t.enabled).flatMap((t) => t.layers).filter((l) => l.enabled && l.params.kind === 'Audio' && !(l.params as AudioParams).mute)
+  const music = p.music_layer_ids ? named(p.music_layer_ids, 'music_layer_ids') : heard.filter((l) => (l.params as AudioParams).role === 'music')
+  const voices = p.voice_layer_ids ? named(p.voice_layer_ids, 'voice_layer_ids') : heard.filter((l) => ['dialogue', 'voiceover'].includes((l.params as AudioParams).role))
+  if (music.length === 0) refuseArg('music_layer_ids', 'no clip has the music role; name the music')
+  if (voices.length === 0) refuseArg('voice_layer_ids', 'no clip has the dialogue or voiceover role; name who speaks')
+  const detect = deps.compute.detectPauses
+  if (!detect) throw new Error('duck music: speech detection is not available in this build')
+  const spans: Span[] = []
+  for (const voice of voices) {
+    if (!music.some((m) => m.t_start_us < voice.t_end_us && voice.t_start_us < m.t_end_us)) continue
+    spans.push(...speechOf(voice, (await detect({ layer_id: voice.id, min_pause_us: 300_000 })).pauses))
+  }
+  const idGen = uuidV7Gen()
+  const speech = joinSpans(spans, 2 * p.fade_us + 300_000)
+  const entries = music.flatMap((m): [string, Animated<number>][] => {
+    const track = duckTrack(m, (m.params as AudioParams).gain_db, speech, p.amount_db, p.fade_us, idGen)
+    return track ? [[m.id, track]] : []
+  })
+  if (entries.length === 0) return JSON.stringify({ layer_ids: [], speech: [] })
+  const done = deps.actor.dispatch('apply_gain_tracks', { reason: 'duck', entries })
+  if (!done.ok) throw new Error(JSON.stringify(done.error))
+  return JSON.stringify({ layer_ids: entries.map(([id]) => id), speech: speech.map((s) => ({ t_start_us: s.startUs, t_end_us: s.endUs })) })
 }
 
 /** The name of a file made from `source`: its own name, so it is recognised in
@@ -926,6 +992,10 @@ export async function runHybrid(tool: string, args: Record<string, unknown>, dep
     }
     case 'cut_to_beat':
       return cutToBeat(args, deps)
+    case 'normalize_loudness':
+      return normalizeLoudness(args, deps)
+    case 'duck_music':
+      return duckMusic(args, deps)
     // The beats of a whole sound file, for the timeline to draw and snap to.
     case 'music_beats': {
       const source = deps.actor.snapshot().media_pool[String(args.mediaId ?? '')]

@@ -44,7 +44,15 @@ export interface TextAnimTiming {
   outro_us?: number | null
   intro_easing?: TextEasing | null
   outro_easing?: TextEasing | null
+  /** The text comes and goes in `count` parts, each starting `spread` of a
+   *  part's own length after the one before it. */
+  split?: { count: number; spread: number } | null
 }
+
+/** Entrances that already come a part at a time; a split leaves them alone. */
+const OWN_PARTS: readonly string[] = ['Typewriter', 'WordReveal']
+/** Parts a split adds to the length of an entrance or exit left to itself. */
+const splitLength = (split: { count: number; spread: number }) => 1 + (split.count - 1) * split.spread
 
 export interface TextAnimationFrame {
   /** Multiplies the layer's own opacity. */
@@ -99,12 +107,13 @@ export function textAnimationSpans(intro: string | null | undefined, outro: stri
   if (!(durUs > 0)) return { intro: 0, outro: 0 }
   const span = Math.min(TEXT_ANIM_US, durUs / 3)
   const set = (us: number | null | undefined, fallback: number) => (us != null && us > 0 ? Math.min(us, durUs) : fallback)
+  const parts = timing.split ? Math.min(span * splitLength(timing.split), durUs * 0.6) : span
   return {
     intro: !intro ? 0 : set(timing.intro_us,
       intro === 'Typewriter' ? Math.min(chars * TYPE_US_PER_CHAR, durUs / 2)
         : intro === 'WordReveal' ? Math.min(words * WORD_US, durUs * 0.6)
-        : span),
-    outro: isOutro(outro) ? set(timing.outro_us, span) : 0,
+        : parts),
+    outro: isOutro(outro) ? set(timing.outro_us, parts) : 0,
   }
 }
 
@@ -155,4 +164,25 @@ export function textAnimationAt(intro: string | null | undefined, outro: string 
     else if (outro === 'BlurOut') frame.blur = Math.max(frame.blur, (1 - clamp01(q)) * BLUR_EM * fontSizePx)
   }
   return frame
+}
+
+/** Whether a split changes how this entrance or exit plays. */
+export const splitApplies = (intro: string | null | undefined, outro: string | null | undefined): boolean =>
+  (!!intro && !OWN_PARTS.includes(intro)) || isOutro(outro)
+
+/** One part of a split text. The first part comes first and leaves first. */
+export function textPartAt(intro: string | null | undefined, outro: string | null | undefined, tUs: number, durUs: number, fontSizePx: number, timing: TextAnimTiming, part: number): TextAnimationFrame {
+  const split = timing.split ?? { count: 1, spread: 0 }
+  const spans = textAnimationSpans(intro, outro, durUs, 0, timing)
+  const own = (span: number) => span / splitLength(split)
+  const entering = intro && !OWN_PARTS.includes(intro)
+  const inUs = own(spans.intro), outUs = own(spans.outro)
+  // Each end is played as if the part were alone with it.
+  const a = textAnimationAt(entering ? intro : null, null, tUs - part * split.spread * inUs, durUs, fontSizePx, 0, { ...timing, intro_us: inUs })
+  const leaves = durUs - spans.outro + part * split.spread * outUs + outUs
+  const b = spans.outro > 0 ? textAnimationAt(null, outro, tUs, leaves, fontSizePx, 0, { ...timing, outro_us: outUs }) : null
+  return !b ? a : {
+    ...a, opacity: a.opacity * b.opacity, dx: a.dx + b.dx, dy: a.dy + b.dy,
+    rotation: a.rotation + b.rotation, scale: a.scale * b.scale, blur: Math.max(a.blur, b.blur),
+  }
 }

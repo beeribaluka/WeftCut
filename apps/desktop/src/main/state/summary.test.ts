@@ -389,3 +389,17 @@ describe('Motif view media_keys', () => {
     expect(view({ photo: '', label: 'gone' })).not.toHaveProperty('media_keys')
   })
 })
+
+describe('the color behind the clips', () => {
+  it('is an edit of its own, seen by the interface and undone in one step', () => {
+    const idGen = seededGen(); const initial = blankProject(idGen, 'ground')
+    const actor = createActor({ initial, idGen, clock: () => '<TS>' })
+    const shown = () => { const s = buildProjectSummary(actor.snapshot(), actor.historyStatus(), NEVER); return s.compositions[s.root_id]!.background }
+    expect(shown()).toBeUndefined()
+    const blue = { r: 10, g: 40, b: 200, a: 255 }
+    expect(actor.dispatch('set_composition', { background: blue }).ok).toBe(true)
+    expect(shown()).toEqual(blue)
+    actor.dispatch('undo', {})
+    expect(shown()).toBeUndefined()
+  })
+})

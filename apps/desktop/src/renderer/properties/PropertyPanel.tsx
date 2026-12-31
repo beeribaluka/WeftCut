@@ -1,7 +1,7 @@
 import { RetimeFields } from './RetimeFields';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { Lock, LockOpen, Power, Tag } from "lucide-react";
+import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical, Lock, LockOpen, Power, Tag } from "lucide-react";
 import { formatTimecode, parseTimecode } from "../frames";
 import { AppColorField, hexToRgba, rgbaToHex } from "../components/AppColorField";
 import { AppInput } from "../components/AppInput";
@@ -81,7 +81,13 @@ import { TextAnimationFields } from "./TextAnimationFields";
 import { FadeFields } from "./FadeFields";
 import { InspectorTabs, type InspectorTab } from "./InspectorTabs";
 import { TransformSliders } from "./TransformSliders";
-import { AdjustSliders } from "./AdjustSliders";
+import { AdjustPanel } from "./AdjustPanel";
+import { BackdropFields } from "./BackdropFields";
+import { MultiFields } from "./MultiFields";
+import { SoundTools } from "./SoundTools";
+import { TextLookFields } from "./TextLookFields";
+import { BlendField } from "./BlendField";
+import { ClipMotionFields } from "./ClipMotionFields";
 import { ClipTools } from "./ClipTools";
 import { CutToBeatFields } from "./CutToBeatFields";
 import { PasteAttributes } from "./PasteAttributes";
@@ -407,7 +413,8 @@ function LayerPanel({
         </PropSection>
       </>
     );
-    const adjust = <AdjustSliders layer={layer} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />;
+    const adjust = <AdjustPanel layer={layer} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />;
+    const motion = <ClipMotionFields key={`motion:${layer.id}`} layer={layer} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />;
     const pauses = <PausesSection layer={layer} />;
     switch (params.kind) {
       case "VideoClip":
@@ -415,10 +422,11 @@ function LayerPanel({
         const video: InspectorTab = { id: "video", content: (
           <>
             {transform}
+            <BackdropFields key={`backdrop:${layer.id}`} layer={layer} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
             <ClipTools key={layer.id} layer={layer} fpsNum={fpsNum} fpsDen={fpsDen} currentTimeUs={currentTimeUs} onMutated={onMutated} />
           </>
         ) };
-        const animation: InspectorTab = { id: "animation", content: kindFields };
+        const animation: InspectorTab = { id: "animation", content: <>{motion}{kindFields}</> };
         if (params.kind === "ImageOverlay") {
           return [video, animation, { id: "adjust", content: adjust }, { id: "details", content: timing }];
         }
@@ -441,6 +449,7 @@ function LayerPanel({
         return [
           { id: "text", content: kindFields },
           { id: "video", content: transform },
+          { id: "animation", content: <><TextAnimationFields layer={layer} v={params} commit={(patch) => void commitLayerParams(layer.id, onMutated)({ kind: "Text", ...patch })} onMutated={onMutated} />{motion}</> },
           { id: "details", content: timing },
         ];
       case "Audio":
@@ -450,13 +459,15 @@ function LayerPanel({
         ];
       case "CompositionRef":
         return [
-          { id: "video", content: <>{transform}{kindFields}</> },
+          { id: "video", content: <>{transform}<BackdropFields key={`backdrop:${layer.id}`} layer={layer} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />{kindFields}</> },
+          { id: "animation", content: motion },
           { id: "speed", content: timing },
           { id: "adjust", content: adjust },
         ];
       default:
         return [
           { id: "video", content: <>{kindFields}{transform}</> },
+          ...("scale_x" in params ? [{ id: "animation" as const, content: motion }] : []),
           { id: "details", content: timing },
         ];
     }
@@ -516,9 +527,12 @@ function LayerPanel({
         {track?.locked ? <p className="prop-hint">{t("property_panel.track_locked_hint")}</p> : null}
       </div>
       {selectionCount > 1 && !ownPairOnly ? (
-        <p className="prop-primary-note">
-          {t("property_panel.multi_primary", { count: selectionCount })}
-        </p>
+        <>
+          <MultiFields layerIds={selectedIds} currentTimeUs={currentTimeUs} onMutated={onMutated} />
+          <p className="prop-primary-note">
+            {t("property_panel.multi_primary", { count: selectionCount })}
+          </p>
+        </>
       ) : null}
       <InspectorTabs
         layerKind={layer.kind}
@@ -728,6 +742,7 @@ function KindFields({
       return (
         <>
           <AudioFields layer={layer} v={layer.params} commit={commit} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
+          <SoundTools key={`sound-${layer.id}`} layer={layer} onMutated={onMutated} />
           <CutToBeatFields key={`beat-${layer.id}`} layer={layer} onMutated={onMutated} />
           <PropSection layerKind={layer.kind} sectionId="effects" title={t("property_panel.effects")}>
             <FadeFields key={layer.id} v={layer.params} commit={commit} fpsNum={fpsNum} fpsDen={fpsDen} />
@@ -846,6 +861,7 @@ function TransformFields({
       <ScaleFields layer={layer} scaleLinked={scaleLinked} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
       <InspectorAnimField layer={layer} desc={ROTATION} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
       <InspectorAnimField layer={layer} desc={OPACITY} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
+      <BlendField layer={layer} onMutated={onMutated} />
       {media ? <InspectorRow label={t("property_panel.flip")} reserveStopwatch>
         <div className="prop-flags">
           <Button size="xs" variant="ghost" className="prop-flag" aria-label={t("property_panel.flip_h")} aria-pressed={media.flip_h ?? false} onClick={() => void commit({ kind: media.kind, flip_h: !media.flip_h })}>{t("property_panel.horizontal")}</Button>
@@ -859,9 +875,24 @@ function TransformFields({
           ))}
         </div>
       </InspectorRow> : null}
+      {media || layer.params.kind === "CompositionRef" ? <InspectorRow label={t("property_panel.align_frame")} reserveStopwatch>
+        <div className="prop-flags" dir="ltr">
+          {ALIGN.map(([action, icon]) => (
+            <Button key={action} size="icon-xs" variant="ghost" className="prop-flag" aria-label={t(`property_panel.framing_${action}`)} title={t(`property_panel.framing_${action}`)}
+              onClick={() => void tryMutate(() => frameLayers([layer.id], action).then(onMutated), "Align clip")}>
+              <AppIcon icon={icon} size="body" aria-hidden />
+            </Button>
+          ))}
+        </div>
+      </InspectorRow> : null}
     </PropSection>
   );
 }
+
+const ALIGN = [
+  ["align_left", AlignStartVertical], ["align_center_x", AlignCenterVertical], ["align_right", AlignEndVertical],
+  ["align_top", AlignStartHorizontal], ["align_center_y", AlignCenterHorizontal], ["align_bottom", AlignEndHorizontal],
+] as const;
 
 /// The Text section's box block: the three-way resize control, then the two box
 /// extents.
@@ -1190,7 +1221,7 @@ function TextFields({
           </Field>
         )}
       </PropSection>
-      <TextAnimationFields layer={layer} v={v} commit={(patch) => commit({ kind: "Text", ...patch })} />
+      <TextLookFields layer={layer} tInLayerUs={tInLayerUs} playheadInSpan={playheadInSpan} onMutated={onMutated} />
     </PropSection>
   );
 }

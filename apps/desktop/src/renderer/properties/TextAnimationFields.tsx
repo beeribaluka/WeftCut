@@ -14,12 +14,18 @@ import {
 } from "../../shared/textAnimation";
 import { AppNumberField } from "../components/AppNumberField";
 import { AppSelect } from "../components/AppSelect";
+import { TEXT_UNITS } from "../../shared/effects/textLook";
+import { splitApplies } from "../../shared/textAnimation";
 import type { LayerSummary, TextPatch } from "../ipc";
+import { letterCount } from "../render/text/letters";
+import { AdjustRow } from "./AdjustRow";
+import { useEffectEdit } from "./useEffectEdit";
 import { Field } from "./Field";
 import { PropSection } from "./PropSection";
 
 const NONE = "none";
 const DEFAULT = "default";
+const WHOLE = "whole";
 
 function SecondsField({ us, ariaLabel, onCommit }: { us: number; ariaLabel: string; onCommit: (us: number) => void }) {
   const [seconds, setSeconds] = useState(Math.round(us / 10_000) / 100);
@@ -44,15 +50,21 @@ export function TextAnimationFields({
   layer,
   v,
   commit,
+  onMutated,
 }: {
   layer: LayerSummary;
   v: Extract<LayerSummary["params"], { kind: "Text" }>;
   commit: (patch: TextPatch) => void;
+  onMutated: () => Promise<void>;
 }) {
   const { t } = useTranslation();
+  const split = useEffectEdit(layer, "text_split", 0, true, onMutated);
+  const unit = split.effect ? TEXT_UNITS[Math.round(split.value("unit"))]! : WHOLE;
+  const parts = unit === "letter" ? letterCount(v.content) : unit === "word" ? textWords(v.content).length : v.content.split("\n").length;
   // What plays now, so the duration field shows a number even on the default.
   const spans = textAnimationSpans(
-    v.intro, v.outro, layer.t_end_us - layer.t_start_us, [...v.content].length, v, textWords(v.content).length,
+    v.intro, v.outro, layer.t_end_us - layer.t_start_us, [...v.content].length,
+    unit === WHOLE ? v : { ...v, split: { count: Math.max(1, parts), spread: split.value("spread") / 100 } }, textWords(v.content).length,
   );
   const edges = [
     { edge: "intro", title: t("property_panel.text_intro"), presets: TEXT_INTROS, preset: v.intro, easing: v.intro_easing, us: spans.intro },
@@ -60,7 +72,7 @@ export function TextAnimationFields({
   ] as const;
 
   return (
-    <PropSection layerKind={layer.kind} sectionId="text_animation" title={t("property_panel.text_animation")} defaultCollapsed={!v.intro && !v.outro}>
+    <PropSection layerKind={layer.kind} sectionId="text_animation" title={t("property_panel.text_animation")}>
       {edges.map(({ edge, title, presets, preset, easing, us }) => (
         <div key={edge} data-testid={`text-anim-${edge}`}>
           <Field label={title}>
@@ -93,6 +105,19 @@ export function TextAnimationFields({
           ) : null}
         </div>
       ))}
+      {splitApplies(v.intro, v.outro) && (
+        <div data-testid="text-anim-split">
+          <Field label={t("effects.text_split.name")}>
+            <AppSelect
+              value={unit}
+              ariaLabel={t("effects.text_split.name")}
+              onValueChange={(next) => void (next === WHOLE ? split.reset() : split.commit({ unit: TEXT_UNITS.indexOf(next as typeof TEXT_UNITS[number]) }))}
+              options={[WHOLE, ...TEXT_UNITS].map((u) => ({ value: u, label: t(`text_look.by_${u}`) }))}
+            />
+          </Field>
+          {split.effect && <AdjustRow edit={split} kind="text_split" param="spread" label={t("effects.text_split.params.spread")} layerId={layer.id} canKey={false} />}
+        </div>
+      )}
     </PropSection>
   );
 }

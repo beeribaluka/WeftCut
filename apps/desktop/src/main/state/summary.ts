@@ -6,10 +6,11 @@ import { addTime, approximateTime, exactTime, compareTime, ZERO_TIME } from '../
 import { layerRateNumber } from '../../renderer/layerTiming'
 import type { TimingFields } from '../../shared/timeMapping'
 import type { CropRect } from '../../shared/crop'
+import type { BlendMode } from '../../shared/blendModes'
 import { positionView, type PositionAnimation } from '../../shared/position'
 import { mediaPictureKey, parseMediaRef } from '../../shared/motifs/mediaProp'
 // apps/desktop/src/main/state/summary.ts
-import type { TextParams, Animated, Composition, Effect, Link, Layer, LayerParams, Marker, MarkerAnchor, MediaItem, Outline, Project, Rational, Rgba, RoleMixSettings, Shadow, TextAlign, TextAnimPreset, Track, TransitionKind, Uuid, VAlign } from './model'
+import type { TextParams, Animated, ColorSpace, Composition, Effect, Link, Layer, LayerParams, Marker, MarkerAnchor, MediaItem, Outline, Project, Rational, Rgba, RoleMixSettings, Shadow, TextAlign, TextAnimPreset, Track, TransitionKind, Uuid, VAlign } from './model'
 import type { HistoryStatus } from './history'
 import type { MediaFiles } from './poolFiles'
 import { hasSourceWindow } from './mutations/helpers'
@@ -22,10 +23,10 @@ export interface VideoClipView extends TimingFields {
   kind: 'VideoClip'; media_id: string; media_label: string; src_in_us: number; src_out_us: number
   position?: PositionAnimation; path_progress?: Animated<number>; x: Animated<number>; y: Animated<number>; scale_x: Animated<number>; scale_y: Animated<number>; scale_linked: boolean; rotation_deg: Animated<number>; opacity: Animated<number>
   anchor_x: Animated<number>; anchor_y: Animated<number>
-  crop: CropRect | null; speed: number; flip_h: boolean; flip_v: boolean; fade_in_us: number; fade_out_us: number
+  crop: CropRect | null; speed: number; blend_mode: BlendMode; flip_h: boolean; flip_v: boolean; fade_in_us: number; fade_out_us: number
 }
 export interface ImageOverlayView extends TimingFields {
-  kind: 'ImageOverlay'; media_id: string; media_label: string; crop: CropRect | null; flip_h: boolean; flip_v: boolean
+  kind: 'ImageOverlay'; media_id: string; media_label: string; crop: CropRect | null; blend_mode: BlendMode; flip_h: boolean; flip_v: boolean
   position?: PositionAnimation; path_progress?: Animated<number>; x: Animated<number>; y: Animated<number>; scale_x: Animated<number>; scale_y: Animated<number>; scale_linked: boolean; rotation_deg: Animated<number>; opacity: Animated<number>
   anchor_x: Animated<number>; anchor_y: Animated<number>
   fade_in_us: number; fade_out_us: number
@@ -70,7 +71,7 @@ export interface MotifView extends TimingFields {
 /** A Group layer's projection. `composition_label` is the referenced
  *  composition's own label (null → the renderer derives "Group N"). */
 export interface CompositionRefView extends TimingFields {
-  kind: 'CompositionRef'; composition_id: string; composition_label: string | null
+  kind: 'CompositionRef'; blend_mode: BlendMode; composition_id: string; composition_label: string | null
   src_in_us: number; src_out_us: number
   position?: PositionAnimation; path_progress?: Animated<number>; x: Animated<number>; y: Animated<number>; scale_x: Animated<number>; scale_y: Animated<number>; scale_linked: boolean; rotation_deg: Animated<number>; opacity: Animated<number>
   anchor_x: Animated<number>; anchor_y: Animated<number>
@@ -305,13 +306,13 @@ export function layerParamsView(params: LayerParams, pool: Record<Uuid, MediaIte
       return { ...timingView(params), kind: 'VideoClip', media_id: params.media, media_label: mediaLabelFor(params.media, pool),
         src_in_us: params.src_in_us, src_out_us: params.src_out_us, ...positionView(t.position), scale_x: t.scale_x, scale_y: t.scale_y, scale_linked: t.scale_linked, rotation_deg: t.rotation_deg,
         anchor_x: t.anchor_x, anchor_y: t.anchor_y,
-        crop: params.crop ?? null, opacity: params.opacity, speed: layerRateNumber(params), flip_h: params.flip_h, flip_v: params.flip_v,
+        crop: params.crop ?? null, opacity: params.opacity, speed: layerRateNumber(params), blend_mode: params.blend_mode ?? 'Normal', flip_h: params.flip_h, flip_v: params.flip_v,
         fade_in_us: params.fade_in_us, fade_out_us: params.fade_out_us }
     }
     case 'ImageOverlay': {
       const t = params.transform
       return { ...timingView(params), kind: 'ImageOverlay', media_id: params.media, media_label: mediaLabelFor(params.media, pool),
-        crop: params.crop ?? null, flip_h: params.flip_h, flip_v: params.flip_v,
+        crop: params.crop ?? null, blend_mode: params.blend_mode ?? 'Normal', flip_h: params.flip_h, flip_v: params.flip_v,
         ...positionView(t.position), scale_x: t.scale_x, scale_y: t.scale_y, scale_linked: t.scale_linked, rotation_deg: t.rotation_deg, opacity: params.opacity,
         anchor_x: t.anchor_x, anchor_y: t.anchor_y,
         fade_in_us: params.fade_in_us, fade_out_us: params.fade_out_us, graphic_role: params.graphic_role }
@@ -347,7 +348,7 @@ export function layerParamsView(params: LayerParams, pool: Record<Uuid, MediaIte
     }
     case 'CompositionRef': {
       const t = params.transform
-      return { ...timingView(params), kind: 'CompositionRef', composition_id: params.composition, composition_label: compositions[params.composition]?.label ?? null,
+      return { ...timingView(params), kind: 'CompositionRef', blend_mode: params.blend_mode ?? 'Normal', composition_id: params.composition, composition_label: compositions[params.composition]?.label ?? null,
         src_in_us: params.src_in_us, src_out_us: params.src_out_us,
         ...positionView(t.position), scale_x: t.scale_x, scale_y: t.scale_y, scale_linked: t.scale_linked, rotation_deg: t.rotation_deg, opacity: params.opacity,
         anchor_x: t.anchor_x, anchor_y: t.anchor_y }
@@ -376,6 +377,10 @@ export interface CompositionSummary {
   /** EXCLUSIVE end boundary of the timeline `[0, duration_us)`, never a frame anchor. */
   duration_us: number
   duration_pinned: boolean
+  /** The frame behind every clip; absent while it is black. */
+  background?: Rgba
+  /** Absent for the usual one, Bt709. */
+  color_space?: ColorSpace
   /** Would a `set_composition { fps }` be rejected right now? True once the
    *  timeline holds a layer OR any stored snapshot/checkpoint does (spec R2-D1,
    *  history-scoped — see actor.setComposition). Lets the settings panel disable
@@ -546,6 +551,8 @@ export function buildProjectSummary(
     return {
       id: c.id, label: c.label, ordinal: c.ordinal, width: c.width, height: c.height, fps_num: c.fps.num, fps_den: c.fps.den,
       duration_us: c.duration_us, duration_pinned: c.duration_pinned, fps_locked: history.holds_layer_anywhere,
+      ...(c.background.r || c.background.g || c.background.b ? { background: c.background } : {}),
+      ...(c.color_space !== 'Bt709' ? { color_space: c.color_space } : {}),
       tracks: c.tracks.map((t: Track): TrackSummary => ({
         id: t.id, kind: deriveTrackKindLabel(t), label: t.label, enabled: t.enabled, locked: t.locked,
         muted: t.muted, solo: t.solo, role: t.role != null ? TRACK_ROLE_WIRE[t.role] : null, transient: t.transient,

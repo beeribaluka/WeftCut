@@ -19,8 +19,10 @@ const SECTION_TAB: Record<string, InspectorTabId[]> = {
   tools: ["video"],
   audio: ["audio"],
   cut_to_beat: ["audio"],
+  sound_tools: ["audio"],
   pauses: ["audio"],
   timing: ["speed", "details"],
+  text_animation: ["animation"],
   effects: ["animation", "audio"],
 };
 

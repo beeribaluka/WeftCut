@@ -85,6 +85,7 @@ describe('update_layer_params advertises one variant per kind, from the table th
         if (k === 'crop') probe[k] = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }
         if (k === 'font_weight') probe[k] = 700
         if (k === 'align') probe[k] = 'Left'
+        if (k === 'blend_mode') probe[k] = 'Multiply'
         if (k === 'valign') probe[k] = 'Top'
         if (k === 'role') probe[k] = 'music'
         if (k === 'graphic_role') probe[k] = 'title'

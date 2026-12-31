@@ -99,18 +99,16 @@ export function TransformSliders({ layer, tInLayerUs, playheadInSpan, onMutated 
               />
             </div>
           ))}
-          {/* Up on the line is up on the screen, so the slider runs on -Y. */}
           {row(t("property_panel.slide_y"), String(round(shownY)), (
-            <div className="transform-slider-track transform-slider-track--vertical">
+            <div dir="ltr" className="transform-slider-track">
               <AppSlider
-                orientation="vertical"
                 ariaLabel={t("property_panel.slide_y")}
-                min={-round(yRange[1])}
-                max={-round(yRange[0])}
-                value={-round(shownY)}
+                min={round(yRange[0])}
+                max={round(yRange[1])}
+                value={round(shownY)}
                 disabled={!writable(Y)}
-                onValueChange={(v) => preview({ y: -v }, { dx: shownX - x.value, dy: -v - y.value })}
-                onValueCommitted={(v) => void commit([[Y.paramKey, autoKeyTrack(y.track, tInLayerUs, -v)]])}
+                onValueChange={(v) => preview({ y: v }, { dx: shownX - x.value, dy: v - y.value })}
+                onValueCommitted={(v) => void commit([[Y.paramKey, autoKeyTrack(y.track, tInLayerUs, v)]])}
               />
             </div>
           ))}

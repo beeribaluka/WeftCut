@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { ACTION_DEFS, MONITOR_ACTION_IDS, type ActionId } from "./defs";
 import {
   isCompositionKey,
-  isEditableTarget,
+  fieldAnswers,
   isInTransientWidget,
   matchEvent,
   parseBinding,
@@ -158,7 +158,7 @@ export function useShortcuts({
       // app shortcut — including captureGlobal ones registered before the
       // overlay's listener — must stay dead until the session settles.
       if (appActionsSuspended()) return;
-      const editing = isEditableTarget(e.target);
+      const editing = fieldAnswers(e);
       const inWidget = isInTransientWidget(e.target);
       const region = activeRegion();
       for (const entry of candidates) {
@@ -192,10 +192,10 @@ export function useShortcuts({
       if (!e.repeat) consumedCodes.delete(codeOf(e));
       // Capture beats a focused button, never a text field: the field answers
       // its own keys first (Ctrl+Enter sends a reply), whatever they are bound to.
-      if (!isEditableTarget(e.target)) dispatch(e, captureEntries);
+      if (!fieldAnswers(e)) dispatch(e, captureEntries);
     };
     const onKey = (e: KeyboardEvent) =>
-      dispatch(e, isEditableTarget(e.target) ? entries : bubbleEntries);
+      dispatch(e, fieldAnswers(e) ? entries : bubbleEntries);
     const onKeyUpCapture = (e: KeyboardEvent) => {
       if (consumedCodes.delete(codeOf(e))) {
         e.preventDefault();

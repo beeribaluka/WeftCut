@@ -1,3 +1,4 @@
+import type { EffectFamily, EffectStep } from "../../shared/effects/families";
 import type { ProjectBackup, ProjectCard } from "../../shared/projectLibrary";
 import type { MotifStatus } from '../../shared/motifs/projectMotifs';
 import type { TextEasing } from "../../shared/textAnimation";
@@ -5,6 +6,7 @@ import type { PortabilityReport } from '../../shared/portability';
 import type { FaultEncoder } from '../../shared/exportFault';
 import type { TimingFields } from '../../shared/timeMapping'
 import type { CropRect } from '../../shared/crop';
+import type { BlendMode } from '../../shared/blendModes';
 // Renderer-side IPC surface: typed `invoke` wrappers plus the wire shapes the
 // renderer reads back. It owns no state and no persistence.
 //
@@ -151,6 +153,10 @@ export interface CompositionSummary {
   /// longer mutate `duration_us` (except the `>= max(layer.t_end_us)`
   /// overflow guard). `fit_composition_to_layers` clears it.
   duration_pinned: boolean;
+  /// The frame behind every clip; absent while it is black.
+  background?: Rgba;
+  /// Absent for the usual one, Bt709.
+  color_space?: string;
   /// True when `set_composition { fps }` would be rejected — the timeline holds
   /// a layer, or some history snapshot / checkpoint does (an unrecorded rate
   /// change lands in all of them, so undo would otherwise resurrect layers
@@ -370,6 +376,8 @@ export type LayerParamsView =
 /// `ProjectSummary.compositions[composition_id]`. Drawn by one `CompositionNode`
 /// per placement, into a texture (`render/sprite/CompositionRefSprite.ts`).
 export interface CompositionRefView extends TimingFields {
+  /// Absent in views made by hand; read as Normal.
+  blend_mode?: BlendMode;
   composition_id: string;
   /// The referenced composition's own label; null → derive "Group N".
   composition_label: string | null;
@@ -447,6 +455,7 @@ export interface VideoClipView extends TimingFields {
   anchor_x: AnimTrack<number>;
   anchor_y: AnimTrack<number>;
   speed: number;
+  blend_mode?: BlendMode;
   flip_h: boolean;
   flip_v: boolean;
   fade_in_us: number;
@@ -454,6 +463,7 @@ export interface VideoClipView extends TimingFields {
 }
 
 export interface ImageOverlayView extends TimingFields {
+  blend_mode?: BlendMode;
   crop?: CropRect | null;
   flip_h?: boolean;
   flip_v?: boolean;
@@ -762,6 +772,7 @@ export interface TextPatch {
 }
 
 export interface VideoClipPatch {
+  blend_mode?: BlendMode;
   crop?: CropRect | null;
   src_in_us?: number;
   src_out_us?: number;
@@ -777,6 +788,7 @@ export interface VideoClipPatch {
 }
 
 export interface ImageOverlayPatch {
+  blend_mode?: BlendMode;
   crop?: CropRect | null;
   flip_h?: boolean;
   flip_v?: boolean;
@@ -833,7 +845,8 @@ export type LayerParamsPatch =
   | ({ kind: "ImageOverlay" } & ImageOverlayPatch)
   | ({ kind: "Motif" } & MotifPatch)
   | ({ kind: "Color" } & ColorPatch)
-  | ({ kind: "Audio" } & AudioPatch);
+  | ({ kind: "Audio" } & AudioPatch)
+  | { kind: "CompositionRef"; blend_mode?: BlendMode };
 
 export async function ping(): Promise<string> {
   return invoke<string>("ping");
@@ -1589,6 +1602,15 @@ export async function musicBeats(mediaId: string): Promise<{ beats_us: number[];
   return JSON.parse(await invoke<string>("music_beats", { mediaId })) as { beats_us: number[]; bpm: number | null; rhythm: string };
 }
 
+export interface LoudnessResult { target_lufs: number; layers: { layer_id: string; measured_lufs: number | null; gain_db: number | null; limited: boolean }[] }
+/// Set each clip's volume so it plays at the loudness the video sites use.
+export async function normalizeLoudness(layerIds: string[]): Promise<LoudnessResult> {
+  return JSON.parse(await invoke<string>("normalize_loudness", { layer_ids: layerIds })) as LoudnessResult;
+}
+/// Volume keys on the music, down wherever a dialogue or voiceover clip speaks.
+export async function duckMusic(musicLayerIds: string[], amountDb: number): Promise<{ layer_ids: string[]; speech: { t_start_us: number; t_end_us: number }[] }> {
+  return JSON.parse(await invoke<string>("duck_music", { music_layer_ids: musicLayerIds, amount_db: amountDb }));
+}
 export async function cutToBeat(musicLayerId: string, everyBeats: number, sensitivity: number): Promise<CutToBeatResult> {
   return JSON.parse(await invoke<string>("cut_to_beat", { music_layer_id: musicLayerId, every_beats: everyBeats, sensitivity })) as CutToBeatResult;
 }
@@ -1615,13 +1637,21 @@ export async function saveClipAudio(layerId: string, path: string, format: "wav"
 }
 
 /// Fit, fill, center, rotate 90° or reset layers against their composition.
-export async function frameLayers(layerIds: string[], action: "fit" | "fill" | "center" | "rotate_90" | "reset"): Promise<void> {
+export type FrameAction = "fit" | "fill" | "center" | "rotate_90" | "reset"
+  | "align_left" | "align_center_x" | "align_right" | "align_top" | "align_center_y" | "align_bottom";
+export async function frameLayers(layerIds: string[], action: FrameAction): Promise<void> {
   return invoke<void>("frame_layers", { layerIds, action });
 }
 
 /// Append a catalog effect (`kind`) to a layer's chain; returns the new effect id.
-export async function addEffect(layerId: string, kind: string): Promise<string> {
-  return invoke<string>("add_effect", { layerId, kind });
+export async function addEffect(layerId: string, kind: string, params?: Record<string, AnimTrack<number>>): Promise<string> {
+  return invoke<string>("add_effect", { layerId, kind, ...(params ? { params } : {}) });
+}
+
+/// Replace one family of effects on clips, in one undo step; no steps takes it
+/// off.
+export async function applyEffectSet(layerIds: string[], family: EffectFamily, steps: EffectStep[]): Promise<void> {
+  await invoke("apply_effect_set", { layerIds, family, steps });
 }
 
 /// Patch an effect (enabled flag and/or scalar params).
@@ -2086,6 +2116,7 @@ export interface CompositionPatchPartial {
   duration_us?: number;
   sample_rate?: number;
   channels?: number;
+  background?: Rgba;
 }
 
 /// The Shots Panel's per-project review parameters — the score a candidate must

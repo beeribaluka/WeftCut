@@ -123,6 +123,8 @@ describe("the shipped catalog", () => {
     expect(color.label).toBe("Color");
     expect(color.items.map((i) => i.kind)).toEqual([
       "brightness", "contrast", "gamma", "highlights", "saturation", "temperature", "tint",
+      "exposure", "shadows", "whites", "blacks", "vibrance", "clarity", "fade", "vignette", "grain",
+      "hsl", "curves", "color_wheels",
     ]);
   });
 

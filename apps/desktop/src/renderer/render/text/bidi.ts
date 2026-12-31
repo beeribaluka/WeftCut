@@ -6,7 +6,11 @@
 // the export worker share that one place.
 import { CanvasTextGenerator, CanvasTextMetrics, type TextStyle } from "pixi.js";
 
-import { linePieces } from "./words";
+import { drawPieces, fillBox, type WordPaint } from "./paintLine";
+import { makeStage, paintUnderText, type LineStage } from "./paintLook";
+import type { TextLook } from "./textLook";
+import type { TextUnit } from "../../../shared/effects/textLook";
+import type { TextAnimationFrame } from "../../../shared/textAnimation";
 
 export type TextDirection = "rtl" | "ltr";
 
@@ -41,11 +45,16 @@ export interface TextEffects {
     /** How much the spoken word grows. */
     scale?: number;
   };
+  look?: TextLook;
+  /** How each line, word or letter stands at this moment, in reading order. */
+  parts?: { unit: TextUnit; frames: TextAnimationFrame[] };
+  /** The laid-out block, which a look or parts are placed against. */
+  block?: { widths: number[]; width: number; lineHeight: number };
 }
 
 const DIRECTION = Symbol("textDirection");
 const EFFECTS = Symbol("textEffects");
-type Effects = TextEffects & { calls: number };
+type Effects = TextEffects & { calls: number; stage?: LineStage };
 type Directed = TextStyle & { [DIRECTION]?: TextDirection; [EFFECTS]?: Effects };
 
 export function setStyleEffects(style: TextStyle, effects: TextEffects): TextStyle {
@@ -57,7 +66,7 @@ const wordCount = (line: string) => line.split(/\s+/).filter(Boolean).length;
 
 /** Where in the drawing Pixi is. It draws the lines in order, each as a stroke
  *  and then a fill, once for the shadow and once more for the text. */
-function drawStep(style: Directed, effects: Effects, text: string, isStroke: boolean): { line: number; first: boolean; shadow: boolean } {
+function drawStep(style: Directed, effects: Effects, text: string, isStroke: boolean): { line: number; first: boolean; shadow: boolean; opening: boolean } {
   const { lines } = effects;
   const perLine = (style._stroke?.width ? 1 : 0) + (style._fill !== undefined ? 1 : 0) || 1;
   const perPass = perLine * lines.length;
@@ -70,6 +79,7 @@ function drawStep(style: Directed, effects: Effects, text: string, isStroke: boo
     line,
     first: effects.calls % perLine === 0,
     shadow: !!style.dropShadow && effects.calls % (2 * perPass) < perPass,
+    opening: effects.calls % (style.dropShadow ? 2 * perPass : perPass) === 0,
   };
   effects.calls++;
   return step;
@@ -84,74 +94,6 @@ function lineBox(context: CanvasRenderingContext2D, style: Directed, y: number):
 
 /** Room a box needs beside the glyphs, as a share of the font size. */
 export const BOX_PAD_EM = 0.25;
-
-function fillBox(context: CanvasRenderingContext2D, colour: string, x: number, top: number, width: number, height: number): void {
-  context.save();
-  context.fillStyle = colour;
-  context.fillRect(x, top, width, height);
-  context.restore();
-}
-
-export interface WordPaint {
-  shows(word: number): boolean;
-  /** A fill colour for this word alone. */
-  colour?(word: number): string | undefined;
-  /** A box behind this word, painted before any glyph of the line. */
-  box?: { word: number; colour: string; top: number; height: number; pad: number };
-  /** A word drawn larger about its own middle; `rise` is from the baseline to
-   *  that middle. */
-  pop?: { word: number; scale: number; rise: number };
-}
-
-/** Draw the words of one line each in its own place. */
-export function drawWordLine(
-  context: CanvasRenderingContext2D, line: string, base: TextDirection, x: number, y: number,
-  letterSpacing: number, isStroke: boolean, paint: WordPaint,
-): void {
-  context.save();
-  context.textAlign = "left";
-  context.letterSpacing = `${letterSpacing}px`;
-  context.wordSpacing = "0px";
-  let at = x;
-  const placed = linePieces(line, base).map((piece) => {
-    context.direction = piece.rtl ? "rtl" : "ltr";
-    const left = at;
-    at += context.measureText(piece.text).width;
-    return { ...piece, left, right: at };
-  });
-  const box = paint.box;
-  if (box) {
-    // A word's punctuation can sit apart from it in a mixed line; box the
-    // longest piece, the word itself.
-    const own = placed.filter((p) => p.word === box.word).sort((a, b) => b.right - b.left - (a.right - a.left))[0];
-    if (own) fillBox(context, box.colour, own.left - box.pad, box.top, own.right - own.left + 2 * box.pad, box.height);
-  }
-  // A grown word is drawn last, over its neighbours.
-  const order = paint.pop ? [...placed].sort((a, b) => Number(a.word === paint.pop!.word) - Number(b.word === paint.pop!.word)) : placed;
-  for (const piece of order) {
-    if (piece.word === null || !paint.shows(piece.word)) continue;
-    context.direction = piece.rtl ? "rtl" : "ltr";
-    const pop = paint.pop?.word === piece.word ? paint.pop : null;
-    if (pop) {
-      const cx = (piece.left + piece.right) / 2, cy = y - pop.rise;
-      context.save();
-      context.translate(cx, cy);
-      context.scale(pop.scale, pop.scale);
-      context.translate(-cx, -cy);
-    }
-    if (isStroke) {
-      context.strokeText(piece.text, piece.left, y);
-    } else {
-      const colour = paint.colour?.(piece.word);
-      const usual = context.fillStyle;
-      if (colour) context.fillStyle = colour;
-      context.fillText(piece.text, piece.left, y);
-      if (colour) context.fillStyle = usual;
-    }
-    if (pop) context.restore();
-  }
-  context.restore();
-}
 
 export function setStyleDirection(style: TextStyle, direction: TextDirection): TextStyle {
   (style as Directed)[DIRECTION] = direction;
@@ -195,15 +137,26 @@ export function installBidiText(): void {
       context.save();
       context.filter = `blur(${effects.blur}px)`;
     }
-    const step = effects && (effects.words || effects.background) ? drawStep(style, effects, text, isStroke) : null;
+    const step = effects && (effects.words || effects.background || effects.look || effects.parts) ? drawStep(style, effects, text, isStroke) : null;
     if (step && effects?.background && step.first && !step.shadow && text.trim()) {
       context.letterSpacing = `${style.letterSpacing}px`;
       const pad = BOX_PAD_EM * style.fontSize;
       const { top, height } = lineBox(context, style, y);
       fillBox(context, effects.background, x - pad, top, context.measureText(text).width + 2 * pad, height);
     }
-    if (step && effects?.words) {
-      const { shown = Infinity, active, color, box, scale } = effects.words;
+    if (step && effects?.block && step.opening) {
+      const own = context.canvas.height;
+      // Pixi draws the shadow's letters this far above the canvas.
+      const lifted = step.shadow ? Math.ceil(Math.max(1, own) + style.padding * 2) : 0;
+      const { top, height } = lineBox(context, style, 0);
+      effects.stage = makeStage(effects, effects.block, base, {
+        x, y: y + lifted, line: step.line, align: style.align, fontSize: style.fontSize, letterSpacing: style.letterSpacing, boxTop: top, boxHeight: height,
+      });
+      paintUnderText(context, effects.stage, effects, !!style._stroke?.width);
+    }
+    if (step && effects?.stage) effects.stage.at(step.line, y);
+    if (step && (effects?.words || effects?.stage)) {
+      const { shown = Infinity, active, color, box, scale } = effects.words ?? {};
       let before = 0;
       for (let i = 0; i < step.line; i++) before += wordCount(effects.lines[i]!);
       const paint: WordPaint = { shows: (word) => before + word < shown };
@@ -215,7 +168,11 @@ export function installBidiText(): void {
       if (scale && local >= 0 && local < wordCount(text) && local + before < shown) {
         paint.pop = { word: local, scale, rise: 0.35 * style.fontSize };
       }
-      drawWordLine(context, text, base, x, y, style.letterSpacing, isStroke, paint);
+      if (effects.stage) {
+        paint.split = effects.stage.split;
+        paint.place = effects.stage.place;
+      }
+      drawPieces(context, text, base, x, y, style.letterSpacing, isStroke, paint);
     } else if (base === "rtl") {
       drawRtlLine(context, text, x, y, style.letterSpacing, wordSpacing, isStroke);
     } else {

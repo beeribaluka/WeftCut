@@ -58,6 +58,7 @@ Icons, colors, wording and assets are this project's own.
 |---|---|---|---|
 | Play, frame step, In and Out, editable timecode, full screen, quality | ✅ | ✅ | |
 | J K L, loop | ❌ | ✅ | Loop runs between In and Out when they are marked |
+| Preview quality auto | ❌ | ✅ | Steps down after a play that fell behind |
 | Rulers | ❌ | ❌ | The grid covers most of it |
 | Zoom, pan, map | ✅ | ✅ | Slider added |
 | Ratios | 🟡 | ✅ | 9:16, 16:9, 1:1, 4:5, 3:4, 21:9 and a size of one's own; one undo step, clips move with the frame |
@@ -84,13 +85,23 @@ Icons, colors, wording and assets are this project's own.
 | Item | Before | Now | Note |
 |---|---|---|---|
 | Position, scale, rotation, anchor, opacity, crop, mirror, keyframes | ✅ | ✅ | |
-| Blend modes, fit mode, background fill, canvas | ❌ | ❌ | Phase 3 |
-| Masks | 🟡 | 🟡 | Rectangle, circle, linear |
+| Reset, edge and centre buttons, fit, fill | 🟡 | ✅ | |
+| Blend modes | ❌ | ✅ | Normal and seven more; the same in preview and export |
+| Background: blur, color, gradient, one for all clips | ❌ | ✅ | An image as background is a clip on a lower track |
+| Project background color | ❌ | ✅ | In the project details |
+| Masks | 🟡 | ✅ | Rectangle, circle, linear, band, star, heart; a free-drawn shape is not there |
 | Color: brightness, contrast, gamma, highlights, saturation, temperature, tint, sharpness | ✅ | ✅ | |
-| Color: the rest, HSL, curves, wheels, LUT | ❌ | ❌ | Phase 3 and 6 |
-| Audio: volume, fades, denoise, pan | 🟡 | 🟡 | Phase 3 |
+| Color: exposure, shadows, whites, blacks, vibrance, clarity, fade, vignette, grain, HSL, curves, wheels, saved looks | ❌ | ✅ | `.cube` files are phase 6 |
+| Audio: volume, fades, denoise, pan | ✅ | ✅ | |
+| Audio: even loudness, clearer voice, equalizer, pitch, side, echo, lower under speech | ❌ | ✅ | |
+| Speed 0.1 to 10 times, keep pitch | ✅ | ✅ | |
+| Text: two colors, glow, background with padding and radius, curve | ❌ | ✅ | |
+| Text: entrance and exit by line, word or letter | 🟡 | ✅ | Vowel points stay with their letter; joined scripts move by the word |
+| Clip animations in, out, along the clip | ❌ | ✅ | |
+| Several clips: shared values, "mixed" where they differ | ❌ | ✅ | Position, scale, rotation, opacity, volume |
+| Nothing selected: project details | 🟡 | ✅ | |
 | Automatic background removal | ❌ | ⛔ | No free local model was measured on the target laptop |
-| Stabilization | ❌ | ❌ | Phase 3, only if time allows |
+| Stabilization | ❌ | ❌ | Not built |
 | Speed curves | ⛔ | ⛔ | Out of scope by request |
 
 ## 10 Claude

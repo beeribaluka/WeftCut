@@ -46,6 +46,7 @@ test('text entrance presets play in preview and export', async ({}, info) => {
     // The panel shows the preset and changes it.
     await page.getByRole('button', { name: 'Dismiss' }).click()
     await page.evaluate((id) => (window as any).__weftcutTest.revealLayer({ layerId: id }), made.layers[0]!.layer_id)
+    await page.getByRole('tab', { name: 'Animation', exact: true }).click()
     const section = page.locator('.prop-section[aria-label="Animation"]')
     await expect(section).toContainText('Pop')
     await section.scrollIntoViewIfNeeded()

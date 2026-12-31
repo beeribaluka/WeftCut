@@ -226,6 +226,7 @@ const ACCEPTED_ARGS: Record<string, Record<string, unknown>> = {
   frame_layers: { action: 'fit' },
   freeze_frame: { t_us: 0 },
   reverse_clip: { reversed: false, audio: 'mute' },
+  apply_effect_set: { family: 'grade', steps: [{ kind: 'exposure', params: { amount: 10 } }] },
   paste_attributes: { attributes: ['crop'] },
   save_clip_audio: { path: '/home/u/a.wav', format: 'wav' },
   update_layer_params: { patch: { kind: 'Color', width: 640 } },

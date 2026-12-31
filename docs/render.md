@@ -285,13 +285,34 @@ applies them, so preview and export play the same frames:
 - `intro_us`, `outro_us` and `intro_easing`, `outro_easing` (`Linear`,
   `EaseIn`, `EaseOut`, `EaseInOut`, `Back`) replace the defaults.
 
+An enabled `text_split` effect (`unit` line, word or letter; `spread` the gap
+between parts) plays any other preset one part after another, in reading order;
+the presets above that already come in parts keep their own. Letters are
+grapheme clusters, so vowel points stay with their letter, and a script whose
+letters join moves by the word (`renderer/render/text/letters.ts`).
+
 Both limits follow the layer's own length, so a trim, or a cut that leaves a
 piece under 1.2 s (under twice the reveal for `Typewriter`), shortens the
 preset that piece keeps. A 3 s title cut at 1 s enters over 333 ms instead of
 400 ms. The preset scales to the piece it plays on; Review marks the change.
 
-Set through `update_layer_params` (`null` clears). The properties panel does
-not expose them.
+Set through `update_layer_params` (`null` clears) or in the animation tab.
+
+### What the composition draws outside the filter chain
+
+Some effect kinds are saved, keyed, copied and undone like any effect but are
+not filters (`isOffChainKind`, `shared/effects/families.ts`):
+
+- `backdrop_blur`, `backdrop_color`, `backdrop_gradient` fill the frame under a
+  clip that does not cover it (`render/Backdrop.ts`);
+- `motion_in`, `motion_out`, `motion_loop` move the clip over its own transform
+  (`shared/clipMotion.ts`);
+- `text_gradient`, `text_glow`, `text_background`, `text_curve` and
+  `text_split` are drawn into the letters (`render/text/paintLook.ts`), so they
+  go on Text layers only.
+
+A clip's `blend_mode` is the last filter on its node (`filters/BlendFilter.ts`).
+The composition's `background` is drawn under everything at the root only.
 
 ### Text layout: the box
 

@@ -1,10 +1,11 @@
+import { useEffect, useRef } from "react";
 import { Slider } from "@base-ui/react/slider";
 import { cn } from "@/lib/utils";
 
 interface AppSliderProps {
   value: number;
   onValueChange: (value: number) => void;
-  /// Fires once on pointer release / keyboard-step settle — for
+  /// Fires once on pointer release, and once after a run of key presses — for
   /// commit-on-release call sites that draft via onValueChange.
   onValueCommitted?: (value: number) => void;
   min: number;
@@ -30,6 +31,9 @@ interface AppSliderProps {
   className?: string;
 }
 
+/// How long after the last arrow press the value is taken as meant.
+export const KEY_SETTLE_MS = 250;
+
 /// The one slider for every WeftCut form. Replaces native
 /// `<input type="range">` with an app-skinned track/thumb (the .app-slider*
 /// classes) so all sliders look the same and pick up keyboard stepping,
@@ -47,6 +51,19 @@ export function AppSlider({
   getAriaValueText,
   className,
 }: AppSliderProps) {
+  // Each arrow press would otherwise be a write of its own, and the next press
+  // would start from a value the last one has not reached yet.
+  const settling = useRef<{ timer: number; run: () => void } | null>(null);
+  const commit = useRef(onValueCommitted);
+  commit.current = onValueCommitted;
+  const flush = () => {
+    const waiting = settling.current;
+    if (!waiting) return;
+    window.clearTimeout(waiting.timer);
+    settling.current = null;
+    waiting.run();
+  };
+  useEffect(() => flush, []);
   return (
     <Slider.Root
       className={cn("app-slider", className)}
@@ -59,8 +76,15 @@ export function AppSlider({
       onValueChange={(v) => {
         if (typeof v === "number") onValueChange(v);
       }}
-      onValueCommitted={(v) => {
-        if (typeof v === "number") onValueCommitted?.(v);
+      onBlur={flush}
+      // Undo right after a run of presses is meant for that run.
+      onKeyDownCapture={(e) => { if (e.ctrlKey || e.metaKey) flush(); }}
+      onValueCommitted={(v, details) => {
+        if (typeof v !== "number") return;
+        if (settling.current) window.clearTimeout(settling.current.timer);
+        settling.current = null;
+        if (details.reason !== "keyboard") { onValueCommitted?.(v); return; }
+        settling.current = { timer: window.setTimeout(flush, KEY_SETTLE_MS), run: () => commit.current?.(v) };
       }}
     >
       <Slider.Control className="app-slider-control">

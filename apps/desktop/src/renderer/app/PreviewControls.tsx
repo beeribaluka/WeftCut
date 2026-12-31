@@ -6,6 +6,7 @@ import { Menu } from "@base-ui/react/menu";
 import { CheckIcon, MaximizeIcon, MinimizeIcon } from "lucide-react";
 import { AppIcon } from "@/components/AppIcon";
 import { AppDialog } from "../components/AppDialog";
+import { setAutoQuality, useAutoQuality } from "../preview/autoQuality";
 import { AppInput } from "../components/AppInput";
 import { Button } from "@/components/ui/button";
 import { canvasSizeError } from "../startup/canvasPresets";
@@ -115,17 +116,21 @@ function CanvasSizeDialog({ size, onClose, onApply }: {
 export function QualityControl() {
   const { t } = useTranslation();
   const quality = useAppSettingsStore((s) => s.settings.playback_resolution);
+  const auto = useAutoQuality((s) => s.on);
   const levels = ["full", "half", "quarter"] as const;
   return (
     <ChoiceMenu
       label={t("preview.quality_label")}
-      text={t(`preview.quality_short_${quality ?? "full"}`)}
-      value={quality ?? "full"}
-      choices={levels.map((level) => ({
+      text={auto ? t("preview.quality_short_auto") : t(`preview.quality_short_${quality ?? "full"}`)}
+      value={auto ? "auto" : quality ?? "full"}
+      choices={[{ value: "auto", label: t("preview.quality_auto"), pick: () => setAutoQuality(true) }, ...levels.map((level) => ({
         value: level,
         label: t(`preview.quality_${level}`),
-        pick: () => void setAppSettings({ playback_resolution: level }).catch(console.warn),
-      }))}
+        pick: () => {
+          setAutoQuality(false);
+          void setAppSettings({ playback_resolution: level }).catch(console.warn);
+        },
+      }))]}
     />
   );
 }

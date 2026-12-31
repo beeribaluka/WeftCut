@@ -196,6 +196,17 @@ export function isEditableTarget(
   return target.isContentEditable;
 }
 
+const SLIDER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]);
+
+/// Whether the field under the event is the one to answer this key. A slider is
+/// an `<input>` too, but nothing is typed into it: it answers its own arrows,
+/// and undo or play pressed right after a drag belong to the app.
+export function fieldAnswers(e: KeyboardEvent): boolean {
+  if (!isEditableTarget(e.target)) return false;
+  return !(e.target instanceof HTMLInputElement && e.target.type === "range")
+    || (SLIDER_KEYS.has(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey);
+}
+
 /// Roles of open, transient widgets that own keyboard input while they're up:
 /// a key pressed inside one (Space to activate a menu item, arrows to walk a
 /// listbox, Enter on a dialog button) belongs to the widget, not to a global

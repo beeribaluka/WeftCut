@@ -23,7 +23,7 @@ const ALL_CHANNELS: readonly string[] = [
   'add_group_layer', 'set_scale_linked', 'set_position', 'translate_path', 'update_path_transform',
   'delete_track', 'move_track', 'correct_caption_text', 'apply_transcripts', 'set_correction_script',
   'add_track', 'separate_audio_to_new_track', 'add_color_layer',
-  'add_media_layer', 'place_recording', 'add_text_layer', 'update_layer', 'update_layer_params', 'frame_layers', 'freeze_frame', 'extract_audio', 'save_clip_audio', 'paste_attributes', 'reverse_clip', 'cancel_reverse',
+  'add_media_layer', 'place_recording', 'add_text_layer', 'update_layer', 'update_layer_params', 'frame_layers', 'freeze_frame', 'extract_audio', 'save_clip_audio', 'paste_attributes', 'apply_effect_set', 'reverse_clip', 'cancel_reverse',
   'update_layer_param_track', 'update_layer_param_tracks', 'update_param_tracks_multi', 'add_effect', 'update_effect',
   'move_effect', 'remove_effect', 'move_layer', 'move_layers_to_new_track', 'restack_layer', 'trim_layer', 'split_layer_linked', 'split_layers_linked',
   'links_create', 'links_dissolve', 'paste_layer', 'copy_layers', 'place_copies', 'paste_layers', 'set_layers_enabled', 'delete_layers', 'ripple_delete_layers', 'remove_media', 'set_composition',
@@ -33,7 +33,7 @@ const ALL_CHANNELS: readonly string[] = [
   'add_marker', 'update_marker', 'remove_marker', 'attach_marker', 'detach_marker',
   'project_undo', 'project_redo', 'project_restore_checkpoint', 'update_project_settings',
   'project_jump_to', 'project_create_checkpoint', 'project_delete_checkpoint',
-  'restyle_captions', 'save_captions_srt', 'cut_to_beat', 'music_beats', 'add_motif',
+  'restyle_captions', 'save_captions_srt', 'cut_to_beat', 'music_beats', 'normalize_loudness', 'duck_music', 'add_motif',
   // router special-cases (summary / history read / settings / persistence seam / agent-session)
   'project_summary', 'project_publication', 'project_history_view', 'get_project_settings', 'project_open', 'project_save_as',
   'project_new_workspace', 'project_save', 'project_close', 'project_save_status', 'agent_session_end', 'agent_session_begin',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dragMask, maskOutline, shapeOfKind } from './maskGeometry';
+import { dragMask, maskHandles, maskOutline, shapeOfKind } from './maskGeometry';
 
 const size = { w: 200, h: 100 };
 const mask = { x: 0.5, y: 0.5, width: 0.5, height: 0.5, rotation: 0 };
@@ -20,5 +20,21 @@ describe('mask handles', () => {
   it('reads the shape from the effect kind', () => {
     expect(shapeOfKind('mask_ellipse')).toBe('ellipse');
     expect(shapeOfKind('blur')).toBeNull();
+  });
+});
+
+describe('the newer mask shapes', () => {
+  it('fits a star and a heart inside the box their handles drag', () => {
+    for (const shape of ['star', 'heart'] as const) {
+      const points = maskOutline(shape, mask, size);
+      for (const p of points) {
+        expect(p.x).toBeGreaterThanOrEqual(0.249); expect(p.x).toBeLessThanOrEqual(0.751);
+        expect(p.y).toBeGreaterThanOrEqual(0.249); expect(p.y).toBeLessThanOrEqual(0.751);
+      }
+    }
+  });
+  it('gives a band a height and no width', () => {
+    expect(maskHandles('band', mask, size).map((h) => h.handle)).toEqual(['move', 'rotate', 'height']);
+    expect(maskOutline('band', mask, size).map((p) => p.y)).toEqual([0.25, 0.25, 0.75, 0.75]);
   });
 });

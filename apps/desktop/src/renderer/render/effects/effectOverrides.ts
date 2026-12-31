@@ -7,10 +7,14 @@
 
 const overrides = new Map<string, Record<string, number>>();
 const disabled = new Set<string>();
+/** An effect being dragged into being: it draws like one of the clip's own until
+ *  the drag ends and the project gets the real one, in one undo step. */
+interface DraftEffect { kind: string; params: Readonly<Record<string, number>> }
+const drafts = new Map<string, DraftEffect>();
 const listeners = new Set<() => void>();
 
 export function hasEffectOverrides(): boolean {
-  return overrides.size > 0 || disabled.size > 0;
+  return overrides.size > 0 || disabled.size > 0 || drafts.size > 0;
 }
 
 function emit(): void {
@@ -25,6 +29,16 @@ export function setTransientOverrides(effectId: string, values: Record<string, n
 export function clearTransientOverrides(effectId: string): void {
   const had = overrides.delete(effectId);
   if (had) emit();
+}
+
+export function setDraftEffect(layerId: string, draft: DraftEffect | null): void {
+  if (draft) drafts.set(layerId, draft);
+  else if (!drafts.delete(layerId)) return;
+  emit();
+}
+
+export function draftEffectFor(layerId: string): DraftEffect | undefined {
+  return drafts.get(layerId);
 }
 
 export function overrideFor(effectId: string, param: string): number | undefined {
@@ -51,5 +65,6 @@ export function subscribeEffectOverrides(fn: () => void): () => void {
 export function resetEffectOverrides(): void {
   overrides.clear();
   disabled.clear();
+  drafts.clear();
   emit();
 }

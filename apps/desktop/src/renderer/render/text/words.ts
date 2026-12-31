@@ -14,6 +14,8 @@ export interface LinePiece {
   rtl: boolean;
   /** Which word of the line it belongs to; null for the space between words. */
   word: number | null;
+  /** Where in the line it starts, in reading order. */
+  from: number;
 }
 
 let bidi: ReturnType<typeof bidiFactory> | null = null;
@@ -36,7 +38,7 @@ export function linePieces(line: string, base: TextDirection): LinePiece[] {
   const pieces: LinePiece[] = [];
   let from = 0, to = 0, level = -1, word: number | null = null;
   const flush = () => {
-    if (level >= 0) pieces.push({ text: line.slice(from, to + 1), rtl: level % 2 === 1, word });
+    if (level >= 0) pieces.push({ text: line.slice(from, to + 1), rtl: level % 2 === 1, word, from });
   };
   for (const i of bidi.getReorderedIndices(line, embedding)) {
     const l = embedding.levels[i]!, w = wordOf[i]!;

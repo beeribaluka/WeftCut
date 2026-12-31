@@ -4,12 +4,16 @@
 // glyphs are actually drawn at when the box is too small for them.
 // See docs/render.md, ADR 0049.
 
-import { CanvasTextMetrics, Text, TextStyle, type Container, type TextStyleFontWeight } from "pixi.js";
+import { CanvasTextMetrics, FillGradient, Text, TextStyle, type Container, type TextStyleFontWeight } from "pixi.js";
 
 import type { FontIndex } from "../../../shared/fonts/types";
 import { renderFamilyStack } from "../fonts/textFaces";
 import type { ResolvedTextView } from "../resolveView";
 import { BOX_PAD_EM, installBidiText, paragraphDirection, setStyleDirection, setStyleEffects } from "../text/bidi";
+import { textWords } from "../../../shared/textAnimation";
+import { letterCount } from "../text/letters";
+import { lookRoom } from "../text/paintLook";
+import type { TextLook } from "../text/textLook";
 import { fitFontSize, type TextFit } from "../textBox";
 import type { StageableSprite } from "./StageableSprite";
 
@@ -196,22 +200,35 @@ function withEffects(style: TextStyle, view: ResolvedTextView): TextStyle {
   const box = view.highlight_bg;
   const background = view.background;
   const grow = view.highlight_scale;
+  const { look, parts } = view;
   // Highlighting draws word by word on every frame, so a word never shifts as
   // it lights.
   const byWord = shown !== undefined || colour !== undefined || box !== undefined || grow !== undefined;
-  if (blur === undefined && !background && !byWord) return style;
+  if (blur === undefined && !background && !byWord && !look && !parts) return style;
+  const m = CanvasTextMetrics.measureText(view.content, style);
+  const fontSize = Number(style.fontSize);
+  const played = parts && {
+    unit: parts.unit,
+    frames: framesOf(parts, parts.unit === "line" ? m.lines.length : parts.unit === "word" ? textWords(view.content).length : letterCount(view.content)),
+  };
   // Room around the block for the blur and the boxes.
   const pad = Math.ceil(Math.max(
     (blur ?? 0) * 3,
     background || box ? BOX_PAD_EM * Number(style.fontSize) : 0,
     // A grown word at the edge of the block reaches past it.
-    grow ? (grow - 1) * 3 * Number(style.fontSize) : 0,
+    grow ? (grow - 1) * 3 * fontSize : 0,
+    look || played ? lookRoom({ ...(look ? { look } : {}), ...(played ? { parts: played } : {}) }, m.width, m.height, fontSize) : 0,
   ));
+  if (look?.gradient) style.fill = gradientFill(look.gradient, m.width, m.height);
   if (pad > 0) style.padding = pad;
   return setStyleEffects(style, {
-    lines: CanvasTextMetrics.measureText(view.content, style).lines,
+    lines: m.lines,
+    ...(look || played ? { block: { widths: m.lineWidths, width: m.maxLineWidth, lineHeight: m.lineHeight } } : {}),
+    ...(look ? { look } : {}),
+    ...(played ? { parts: played } : {}),
     ...(blur !== undefined ? { blur } : {}),
-    ...(background ? { background: cssColor(background) } : {}),
+    // A text's own background takes the place of a caption style's.
+    ...(background && !look?.background ? { background: cssColor(background) } : {}),
     ...(byWord
       ? {
           words: {
@@ -223,6 +240,22 @@ function withEffects(style: TextStyle, view: ResolvedTextView): TextStyle {
           },
         }
       : {}),
+  });
+}
+
+const framesOf = (parts: NonNullable<ResolvedTextView["parts"]>, count: number) =>
+  Array.from({ length: Math.max(1, count) }, (_, i) => parts.at(i, count));
+
+/// From edge to edge of the block at the asked angle, so both colours show in
+/// full whatever the text's shape.
+function gradientFill(g: NonNullable<TextLook["gradient"]>, w: number, h: number): FillGradient {
+  const a = (g.angle * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+  const reach = (Math.abs(cos) * w + Math.abs(sin) * h) / 2;
+  const x = (cos * reach) / Math.max(1, w), y = (sin * reach) / Math.max(1, h);
+  return new FillGradient({
+    type: "linear", textureSpace: "local",
+    start: { x: 0.5 - x, y: 0.5 - y }, end: { x: 0.5 + x, y: 0.5 + y },
+    colorStops: [{ offset: 0, color: g.from }, { offset: 1, color: g.to }],
   });
 }
 
@@ -346,7 +379,7 @@ export class TextSprite implements StageableSprite {
       `${o ? `${o.width}:${o.color.r},${o.color.g},${o.color.b},${o.color.a}` : "-"}|` +
       `${sh ? `${sh.offset_x},${sh.offset_y},${sh.blur}:${sh.color.r},${sh.color.g},${sh.color.b},${sh.color.a}` : "-"}|` +
       `${view.anim_blur ?? "-"},${view.anim_words ?? "-"},${view.active_word ?? "-"}|` +
-      `${[view.highlight_color, view.highlight_bg, view.background].map((c) => (c ? cssColor(c) : "-")).join(";")}|${view.highlight_scale ?? "-"}`;
+      `${[view.highlight_color, view.highlight_bg, view.background].map((c) => (c ? cssColor(c) : "-")).join(";")}|${view.highlight_scale ?? "-"}|${view.look ? JSON.stringify(view.look) : "-"}|${view.parts ? `${view.parts.unit}@${view.parts.key}` : "-"}`;
 
     if (fonts && sig !== this.appliedSig) {
       this.appliedSig = sig;

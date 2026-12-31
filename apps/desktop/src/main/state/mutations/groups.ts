@@ -180,8 +180,8 @@ function isStatic(a: Animated<number>, value: number): boolean { return a.mode =
 
 /** Why a Group layer is not plain, or null when it is. Plain = identity
  *  transform (including the `scale_linked` default), static opacity 1, no
- *  effects — exactly what ungroup could not carry onto the members. The stored
- *  `blend_mode` is not read: it is always Normal, since nothing writes it. */
+ *  effects and no blend mode (counted with the effects) — exactly what ungroup
+ *  could not carry onto the members. */
 export function groupNotPlainReason(layer: Layer, source: Pick<Composition, 'width' | 'height'>): GroupNotPlainReason | null {
   const pa = layer.params as CompositionRefParams
   const ident: Transform = defaultTransform()
@@ -190,7 +190,7 @@ export function groupNotPlainReason(layer: Layer, source: Pick<Composition, 'wid
     && pa.transform.scale_linked === ident.scale_linked
   if (!identity) return 'transform'
   if (!isStatic(pa.opacity, 1)) return 'opacity'
-  if (layer.effects.length > 0) return 'effects'
+  if (layer.effects.length > 0 || pa.blend_mode !== 'Normal') return 'effects'
   return null
 }
 

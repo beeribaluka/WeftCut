@@ -1,9 +1,9 @@
-// Rectangle, ellipse and linear masks, as visual effects. Coverage is computed
+// Shape masks, as visual effects. Coverage is computed
 // in SOURCE pixels through the sprite matrix, as CropFilter does, so a mask
 // stays glued to the picture under proxies, transforms, mirrors and Groups,
 // and preview and export agree.
 import { defaultFilterVert, Filter, GlProgram, GpuProgram, Matrix, UniformGroup, type Sprite } from 'pixi.js';
-import { MASK_SHAPES, type MaskShape } from '../../../../shared/effects/mask';
+import { MASK_SHAPES, STAR_INNER, type MaskShape } from '../../../../shared/effects/mask';
 import { pinUniformBuffer, releaseUniformBuffer } from './uniformBufferResidency';
 
 const fragment = `
@@ -15,6 +15,25 @@ uniform vec4 uBox;
 uniform vec4 uShape;
 uniform vec4 uSource;
 uniform vec4 uInputPixel;
+// Signed distance to a star whose points reach the unit circle.
+float starDistance(vec2 p) {
+  vec2 k1 = vec2(0.809016994, -0.587785252);
+  vec2 k2 = vec2(-0.809016994, -0.587785252);
+  p = vec2(abs(p.x), -p.y);
+  p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+  p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+  p = vec2(abs(p.x), p.y - 1.0);
+  vec2 edge = ${STAR_INNER} * vec2(0.587785252, 0.809016994) - vec2(0.0, 1.0);
+  float h = clamp(dot(p, edge) / dot(edge, edge), 0.0, 1.0);
+  return length(p - edge * h) * sign(p.y * edge.x - p.x * edge.y);
+}
+// Signed distance to a heart that fills the unit box.
+float heartDistance(vec2 q) {
+  vec2 p = vec2(abs(q.x) * 0.60355, (1.0 - q.y) * 0.55178);
+  if (p.x + p.y > 1.0) { return (length(p - vec2(0.25, 0.75)) - 0.353553) * 1.73; }
+  float t = 0.5 * max(p.x + p.y, 0.0);
+  return min(length(p - vec2(0.0, 1.0)), length(p - vec2(t, t))) * sign(p.x - p.y) * 1.73;
+}
 float coverage(vec2 uv) {
   vec2 size = max(uSource.xy, vec2(1.0));
   vec2 p = (uMaskMatrix * vec3(uv, 1.0)).xy;
@@ -29,8 +48,14 @@ float coverage(vec2 uv) {
     d = length(max(e, vec2(0.0))) + min(max(e.x, e.y), 0.0) - r;
   } else if (uSource.z < 1.5) {
     d = (length(q / halfSize) - 1.0) * min(halfSize.x, halfSize.y);
-  } else {
+  } else if (uSource.z < 2.5) {
     d = q.y;
+  } else if (uSource.z < 3.5) {
+    d = abs(q.y) - halfSize.y;
+  } else if (uSource.z < 4.5) {
+    d = starDistance(q / halfSize) * min(halfSize.x, halfSize.y);
+  } else {
+    d = heartDistance(q / halfSize) * min(halfSize.x, halfSize.y);
   }
   // One screen pixel in source pixels, so a hard edge stays antialiased.
   // Not named "step": that would hide the built-in used below.
@@ -60,6 +85,25 @@ struct VSOutput { @builtin(position) position: vec4<f32>, @location(0) uv: vec2<
   p.y = p.y * (2.0 * gfu.uOutputTexture.z / gfu.uOutputTexture.y) - gfu.uOutputTexture.z;
   return VSOutput(vec4(p, 0.0, 1.0), aPosition * (gfu.uOutputFrame.zw * gfu.uInputSize.zw));
 }
+// Signed distance to a star whose points reach the unit circle.
+fn starDistance(at: vec2<f32>) -> f32 {
+  let k1 = vec2<f32>(0.809016994, -0.587785252);
+  let k2 = vec2<f32>(-0.809016994, -0.587785252);
+  var p = vec2<f32>(abs(at.x), -at.y);
+  p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+  p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+  p = vec2<f32>(abs(p.x), p.y - 1.0);
+  let edge = ${STAR_INNER} * vec2<f32>(0.587785252, 0.809016994) - vec2<f32>(0.0, 1.0);
+  let h = clamp(dot(p, edge) / dot(edge, edge), 0.0, 1.0);
+  return length(p - edge * h) * sign(p.y * edge.x - p.x * edge.y);
+}
+// Signed distance to a heart that fills the unit box.
+fn heartDistance(q: vec2<f32>) -> f32 {
+  let p = vec2<f32>(abs(q.x) * 0.60355, (1.0 - q.y) * 0.55178);
+  if (p.x + p.y > 1.0) { return (length(p - vec2<f32>(0.25, 0.75)) - 0.353553) * 1.73; }
+  let t = 0.5 * max(p.x + p.y, 0.0);
+  return min(length(p - vec2<f32>(0.0, 1.0)), length(p - vec2<f32>(t, t))) * sign(p.x - p.y) * 1.73;
+}
 fn coverage(uv: vec2<f32>) -> f32 {
   let size = max(mu.uSource.xy, vec2<f32>(1.0));
   let p = (mu.uMaskMatrix * vec3(uv, 1.0)).xy;
@@ -75,8 +119,14 @@ fn coverage(uv: vec2<f32>) -> f32 {
     d = length(max(e, vec2<f32>(0.0))) + min(max(e.x, e.y), 0.0) - r;
   } else if (mu.uSource.z < 1.5) {
     d = (length(q / halfSize) - 1.0) * min(halfSize.x, halfSize.y);
-  } else {
+  } else if (mu.uSource.z < 2.5) {
     d = q.y;
+  } else if (mu.uSource.z < 3.5) {
+    d = abs(q.y) - halfSize.y;
+  } else if (mu.uSource.z < 4.5) {
+    d = starDistance(q / halfSize) * min(halfSize.x, halfSize.y);
+  } else {
+    d = heartDistance(q / halfSize) * min(halfSize.x, halfSize.y);
   }
   let pixel = (abs(mu.uMaskMatrix[0].xy) * gfu.uInputPixel.z + abs(mu.uMaskMatrix[1].xy) * gfu.uInputPixel.w) * size;
   let soft = max(mu.uShape.z * min(size.x, size.y), max(max(pixel.x, pixel.y), 0.0001));

@@ -42,7 +42,7 @@ describe("ACTION_DEFS", () => {
       markIn: ["I"], markOut: ["O"], addMarkerAtPlayhead: ["M"], toggleMainTrackMagnet: ["P"], toggleTailSnap: ["N"],
       linkSelected: ["Mod+G"], unlinkSelected: ["Mod+Shift+G"], groupSelected: ["Alt+G"], ungroupSelected: ["Alt+Shift+G"],
       openSpeed: ["Mod+R"], toggleKeyframeRows: ["Alt+K"], extractAudioSelected: ["Mod+Shift+S"],
-      undo: ["Mod+Z"], redo: ["Mod+Shift+Z"], importMedia: ["Mod+I"], export: ["Mod+E"], focusClaude: ["Mod+K"],
+      undo: ["Mod+Z"], redo: ["Mod+Shift+Z", "Mod+Y"], importMedia: ["Mod+I"], export: ["Mod+E"], focusClaude: ["Mod+K"],
     });
     expect(keys.zoomTimelineFit).toContain("Shift+Z");
   });

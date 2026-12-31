@@ -5,6 +5,7 @@
 // RoleMixerPanel.test.tsx stubs
 // the slider to a native input, so the orders this file owns (a pointer held
 // past Escape, Escape before Base UI's thumb-focus frame) cannot occur there.
+import { KEY_SETTLE_MS } from "../components/AppSlider";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import "../i18n";
@@ -222,7 +223,8 @@ describe("Role gain fader on the real slider: Escape abandons a held drag", () =
     await act(async () => {});
 
     fireEvent.keyDown(fader(), { key: "ArrowUp" });
-    await act(async () => {});
+    // A run of presses is one write, so the first waits to see if more follow.
+    await act(async () => { await new Promise((done) => setTimeout(done, KEY_SETTLE_MS + 50)); });
     expect(setRoleGain, "a keyboard step after a cancelled drag recorded nothing").toHaveBeenCalledTimes(1);
     expect(setRoleGain).toHaveBeenCalledWith("dialogue", COMMITTED_DB + range().step);
   });

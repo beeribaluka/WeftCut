@@ -1,6 +1,6 @@
 // Outline and drag math for a mask, in SOURCE pixels (the space the mask
 // shader works in), mapped to the screen through the source's full quad.
-import { MASK_SHAPES, type MaskShape } from '../../shared/effects/mask';
+import { MASK_SHAPES, STAR_INNER, type MaskShape } from '../../shared/effects/mask';
 import type { Pt } from './gizmoGeometry';
 
 export interface MaskValues { x: number; y: number; width: number; height: number; rotation: number }
@@ -28,8 +28,24 @@ export function maskOutline(shape: MaskShape, m: MaskValues, size: SourceSize): 
     const a = i / 64 * 2 * Math.PI;
     return maskPoint(m, size, Math.cos(a) * hw, Math.sin(a) * hh);
   });
+  if (shape === 'star') return Array.from({ length: 10 }, (_, i) => {
+    const a = i / 10 * 2 * Math.PI;
+    const r = i % 2 ? STAR_INNER : 1;
+    return maskPoint(m, size, Math.sin(a) * r * hw, -Math.cos(a) * r * hh);
+  });
+  if (shape === 'heart') return heartPoints().map(({ x, y }) => maskPoint(m, size, x * hw, y * hh));
   const reach = Math.hypot(size.w, size.h);
+  if (shape === 'band') return [[-reach, -hh], [reach, -hh], [reach, hh], [-reach, hh]].map(([x, y]) => maskPoint(m, size, x!, y!));
   return [maskPoint(m, size, -reach, 0), maskPoint(m, size, reach, 0)];
+}
+
+/** The heart's outline in the unit box, clockwise from its bottom tip. */
+function heartPoints(): Pt[] {
+  const lobe = Array.from({ length: 25 }, (_, i) => {
+    const a = (-45 + i / 24 * 180) * Math.PI / 180;
+    return { x: (0.25 + Math.cos(a) * Math.SQRT2 / 4) / 0.60355, y: 1 - (0.75 + Math.sin(a) * Math.SQRT2 / 4) / 0.55178 };
+  });
+  return [{ x: 0, y: 1 }, ...lobe, ...lobe.slice(0, -1).reverse().map(({ x, y }) => ({ x: -x, y }))];
 }
 
 /** Where the handles sit, source-normalized. */
@@ -40,6 +56,7 @@ export function maskHandles(shape: MaskShape, m: MaskValues, size: SourceSize): 
   const rotate = { handle: 'rotate' as const, at: maskPoint(m, size, 0, shape === 'linear' ? -lever : -hh - lever) };
   const move = { handle: 'move' as const, at: maskPoint(m, size, 0, 0) };
   if (shape === 'linear') return [move, rotate];
+  if (shape === 'band') return [move, rotate, { handle: 'height', at: maskPoint(m, size, 0, hh) }];
   return [move, rotate,
     { handle: 'width', at: maskPoint(m, size, hw, 0) },
     { handle: 'height', at: maskPoint(m, size, 0, hh) },

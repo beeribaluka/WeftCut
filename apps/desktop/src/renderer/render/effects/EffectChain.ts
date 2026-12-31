@@ -6,6 +6,7 @@ import type { EffectView } from "../../ipc";
 import { resolveAnimated } from "../animated";
 import { isEffectDisabled, overrideFor } from "./effectOverrides";
 import { getDescriptor } from "./effectRegistry";
+import { PictureToolFilter } from "./filters/PictureToolFilter";
 
 interface Instance { id: string; kind: string; filter: Filter; }
 
@@ -38,6 +39,7 @@ export class EffectChain {
       const inst = this.instances[i]!;
       const view = wanted[i]!;
       const spec = getDescriptor(inst.kind)!.params;
+      if (inst.filter instanceof PictureToolFilter) inst.filter.setTime(tInLayerUs);
       for (const [key, paramSpec] of Object.entries(spec)) {
         const v = resolveAnimated(view.params[key], tInLayerUs, paramSpec.default);
         // Color-pick hover live-apply: a transient override (never recorded)

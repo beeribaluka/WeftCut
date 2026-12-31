@@ -134,6 +134,8 @@ interface Desired {
   sig: string
   chain: EffectiveChain
   measurements: MeasurementRequest[]
+  /** Of the conform: mono stays mono, anything wider is stereo. */
+  channels: 1 | 2
   /** The chain's first entry, for error attribution. v1 chains hold one. */
   effectId: string
   kind: string
@@ -274,6 +276,7 @@ export function createAudioFxBaker(deps: AudioFxBakerDeps): AudioFxBaker {
       sig: signature.sig,
       chain,
       measurements: chainMeasurements(chain),
+      channels: (media.metadata.audio?.channels ?? 2) <= 1 ? 1 : 2,
       effectId: first.effect.id,
       kind: first.effect.kind,
       destPath: cacheLayout.audioFxConform(media.file_hash_blake3, signature.sig16),
@@ -418,7 +421,7 @@ export function createAudioFxBaker(deps: AudioFxBakerDeps): AudioFxBaker {
       assertRun(run)
       measurements[measurementKey(req)] = report.rms_dbfs
     }
-    const filterComplex = buildFilterComplex(d.chain, { measurements })
+    const filterComplex = buildFilterComplex(d.chain, { measurements, channels: d.channels })
     // Unreachable: a Desired exists only for a non-empty effective chain. Loud
     // rather than a bake of the unfiltered conform, which would be silently
     // wrong audio.

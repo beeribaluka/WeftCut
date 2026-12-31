@@ -181,7 +181,7 @@ export const ACTION_DEFS: Record<ActionId, ActionDef> = {
   // there (the chord default) suppressed both and silently reverted a project
   // edit instead. Same reasoning as copy/paste below.
   undo:            { defaultKeys: ["Mod+Z"],               labelKey: "actions.undo", repeatable: true, fireWhenEditing: false },
-  redo:            { defaultKeys: ["Mod+Shift+Z"],         labelKey: "actions.redo", repeatable: true, fireWhenEditing: false },
+  redo:            { defaultKeys: ["Mod+Shift+Z", "Mod+Y"],         labelKey: "actions.redo", repeatable: true, fireWhenEditing: false },
   // captureGlobal: Space must toggle playback even when focus is parked on a
   // menubar trigger / toolbar button after a click — a Base UI trigger would
   // otherwise treat Space as "open the menu".

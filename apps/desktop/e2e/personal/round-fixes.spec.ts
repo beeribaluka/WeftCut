@@ -106,7 +106,7 @@ test('the comfort round', async () => {
     for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight')
     await expect.poll(posX).toBeGreaterThan(x0)
     await thumb('אנכי').focus()
-    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowUp')
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft')
     await expect.poll(posY).toBeLessThan(y0)
     await shot(page, '4-video-tab')
     await page.getByRole('complementary', { name: 'מאפיינים' }).getByRole('tab', { name: 'התאמה' }).click()

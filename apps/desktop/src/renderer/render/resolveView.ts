@@ -7,9 +7,13 @@
 // Fallback constants mirror the view builder's per-property defaults
 // (`src/main/state/summary.ts`) when a track is absent (x/y/rotation -> 0,
 // scale/opacity -> 1, text WHITE, color BLACK).
-import { textAnimationAt, textWords } from "../../shared/textAnimation";
+import { splitApplies, textAnimationAt, textAnimationSpans, textPartAt, textWords, type TextAnimationFrame } from "../../shared/textAnimation";
+import type { TextUnit } from "../../shared/effects/textLook";
+import { letterCount } from "./text/letters";
+import { textLookOf, type TextLook } from "./text/textLook";
 import type {
   ColorView,
+  EffectView,
   CompositionRefView,
   ImageOverlayView,
   MotifView,
@@ -70,6 +74,9 @@ export interface ResolvedTextView
   anim_words?: number;
   /** The word being spoken, counted across the caption. */
   active_word?: number;
+  look?: TextLook;
+  /** The entrance or exit of a split text, while it plays. */
+  parts?: { unit: TextUnit; at: (part: number, count: number) => TextAnimationFrame; key: number };
 }
 export interface ResolvedColorView extends Omit<ColorView, "color"> {
   color: Rgba;
@@ -129,15 +136,33 @@ function wordsPerLine(content: string, count: number): string {
   return lines.join("\n");
 }
 
-export function resolveTextView(v: TextView, tInLayerUs: number, durUs?: number): ResolvedTextView {
+export function resolveTextView(v: TextView, tInLayerUs: number, durUs?: number, effects: readonly EffectView[] = []): ResolvedTextView {
+  const { look, split } = textLookOf(effects, tInLayerUs);
   const resolved: ResolvedTextView = {
     ...v,
     ...resolveTransform(v, tInLayerUs),
     color: resolveAnimatedColor(v.color, tInLayerUs, WHITE),
+    ...(look ? { look } : {}),
   };
-  if ((v.intro || v.outro) && durUs !== undefined) {
+  if (split && durUs !== undefined && splitApplies(v.intro, v.outro)) {
+    // Only the wrapped text knows its lines; it never has more than its words.
+    const most = split.unit === "letter" ? letterCount(v.content) : textWords(v.content).length;
+    const timing = (count: number) => ({ ...v, split: { count: Math.max(1, count), spread: split.spread } });
+    const spans = textAnimationSpans(v.intro, v.outro, durUs, 0, timing(most));
+    if (tInLayerUs < spans.intro || tInLayerUs > durUs - spans.outro) {
+      resolved.parts = {
+        unit: split.unit, key: tInLayerUs,
+        at: (part, count) => textPartAt(v.intro, v.outro, tInLayerUs, durUs, v.font_size_px, timing(count), part),
+      };
+    }
+  }
+  const whole = split && splitApplies(v.intro, v.outro)
+    // An entrance that has its own parts still plays; its exit is split.
+    ? (v.intro === "Typewriter" || v.intro === "WordReveal" ? { intro: v.intro, outro: null } : { intro: null, outro: null })
+    : { intro: v.intro, outro: v.outro };
+  if ((whole.intro || whole.outro) && durUs !== undefined) {
     const chars = [...v.content].length;
-    const a = textAnimationAt(v.intro, v.outro, tInLayerUs, durUs, v.font_size_px, chars, v, textWords(v.content).length);
+    const a = textAnimationAt(whole.intro, whole.outro, tInLayerUs, durUs, v.font_size_px, chars, v, textWords(v.content).length);
     resolved.opacity *= a.opacity;
     resolved.y += a.dy;
     resolved.x += a.dx;

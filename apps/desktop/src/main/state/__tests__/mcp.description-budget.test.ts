@@ -76,8 +76,10 @@ const PROPERTY_DESCRIPTION_CAP = 260
 // timing fields, the caption highlight fields and `set_caption_highlight`, and
 // by 1,200 B for the exact export size (`resolution_width`, `framing`), which
 // no other argument can express. Raised by 2,500 B for `set_caption_look` (the
-// ready caption styles) and the new entrance and exit presets.
-const CATALOG_BYTE_BUDGET = 171_700
+// ready caption styles) and the new entrance and exit presets. Raised by
+// 1,300 B for `apply_effect_set` (a look, backdrop or clip animation on many
+// clips in one step), the blend modes and the kinds they need.
+const CATALOG_BYTE_BUDGET = 175_000
 
 function compact(v: unknown): string { return JSON.stringify(v) }
 

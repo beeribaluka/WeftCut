@@ -5,6 +5,7 @@
 //
 // Plan: docs/render.md
 
+import { playbackWent } from "../preview/autoQuality";
 import { useCropEditingStore } from '../state/cropEditingStore';
 import { usePathEditingStore } from '../state/pathEditingStore';
 import { hasColorOverrides } from './colorOverrides';
@@ -535,6 +536,7 @@ export const PixiPreview = forwardRef<PixiPreviewHandle, Props>(function PixiPre
         if (playing) return;
         const { droppedFrames, lateFrames } =
           compositor.takeUnderrunSessionSummary();
+        playbackWent(droppedFrames + lateFrames);
         if (droppedFrames === 0 && lateFrames === 0) return;
         const causes: string[] = [];
         if (droppedFrames > 0) {

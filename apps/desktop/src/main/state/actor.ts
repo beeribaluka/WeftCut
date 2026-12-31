@@ -78,6 +78,7 @@ import { readLayerTrack, parseEffectParamKey } from './mutations/params'
 import { effectsCatalogView } from '../../shared/effects/catalogView'
 import { applySetPosition, applyTranslatePath, applyTranslatePosition } from './mutations/position'
 import { applyCutToBeat } from './mutations/cutToBeat'
+import { applyEffectSet, parseEffectSet } from './mutations/effectSet'
 import { sourceDurationUs } from './mutations/helpers'
 import { applyTextCorrection, applyTranscripts, sourceSignature, type CorrectionMode } from './mutations/textCorrection'
 import { CORRECTION_SCRIPT_MAX, type TextCorrectionExpectation } from '../../shared/textCorrectionRequest'
@@ -725,6 +726,12 @@ export function createActor(opts: ActorOptions): ActorHandle {
     // recorded and undo gives back both the frame and where they stood.
     if (patch.reframe === true && !fpsChanged && durationChange === undefined) {
       commit(HISTORY_SUMMARY.compositionReframe, [], { kind: 'Composition' }, buildProbe)
+      return
+    }
+
+    // So is the color behind the clips, alone.
+    if (patch.background !== undefined && durationChange === undefined && !CANVAS_KEYS.some((k) => k !== 'background' && patch[k] !== undefined)) {
+      commit(HISTORY_SUMMARY.compositionBackground, [], { kind: 'Composition' }, buildProbe)
       return
     }
 
@@ -1402,6 +1409,14 @@ export function createActor(opts: ActorOptions): ActorHandle {
             applyReverseClip(d, layer, a.media as Uuid, parseNum(a.b_us, 'b_us'), a.audio as ReverseAudio))
           return { ok: true, value }
         }
+        // Volumes worked out elsewhere (`soundLevels.ts`), as one edit.
+        case 'apply_gain_tracks': {
+          const entries = a.entries as [Uuid, Animated<number>][]
+          commit(a.reason === 'duck' ? HISTORY_SUMMARY.layerDuck : HISTORY_SUMMARY.layerNormalize, layerRefs(entries.map(([id]) => id)), { kind: 'Coarse' }, (d) => {
+            for (const [id, track] of entries) applyUpdateLayerParamTrack(d, id, 'gain_db', track)
+          })
+          return { ok: true, value: null }
+        }
         case 'apply_cut_to_beat': {
           const ids = a.layers as Uuid[]
           const value = commit(HISTORY_SUMMARY.layerCutToBeat, layerRefs(ids), { kind: 'Coarse' }, (d) =>
@@ -1418,6 +1433,13 @@ export function createActor(opts: ActorOptions): ActorHandle {
           const value = commit(HISTORY_SUMMARY.layerPasteAttributes, (r: { layer_ids: Uuid[] }) => layerRefs(r.layer_ids), { kind: 'Coarse' }, (d) =>
             applyPasteAttributes(d, idGen, a.source as Uuid, layers, a.attributes as PasteAttribute[]))
           return { ok: true, value }
+        }
+        case 'apply_effect_set': {
+          const layers = [...new Set((a.layers as Uuid[]) ?? [])]
+          const { family, steps } = parseEffectSet(a.family, a.steps)
+          const summary = family === 'grade' ? HISTORY_SUMMARY.layerGrade : family === 'backdrop' ? HISTORY_SUMMARY.layerBackdrop : HISTORY_SUMMARY.layerMotion
+          commit(summary, layerRefs(layers), { kind: 'Coarse' }, (d) => applyEffectSet(d, idGen, layers, family, steps))
+          return { ok: true, value: { layer_ids: layers } }
         }
         case 'frame_layers': {
           const layers = [...new Set((a.layers as Uuid[]) ?? [])]

@@ -104,7 +104,7 @@ export function groupNotPlainReason(
   // an authored intent, and the members have no pair to carry it onto.
   if (!p.scale_linked) return "transform";
   if (p.opacity.mode !== "Static" || p.opacity.value !== 1) return "opacity";
-  if (layer.effects.length > 0) return "effects";
+  if (layer.effects.length > 0 || (p.blend_mode ?? "Normal") !== "Normal") return "effects";
   return null;
 }
 

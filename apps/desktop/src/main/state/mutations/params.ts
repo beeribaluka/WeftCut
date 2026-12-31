@@ -22,6 +22,7 @@ import type { MotifManifests } from '../../../shared/motifs/catalog'
 import { canonicalizeProps, MotifPropError, resolveMotifMaxDurUs } from '../../../shared/motifs/catalog'
 import { mediaPropProblem } from '../../../shared/motifs/mediaProp'
 import { graphicRoleProblem } from '../../../shared/graphicRole'
+import { BLEND_MODES, isBlendMode, type BlendMode } from '../../../shared/blendModes'
 
 /** Internally-tagged ("kind") param patch. Every field optional bar kind;
  *  absent = "don't touch".
@@ -33,8 +34,8 @@ import { graphicRoleProblem } from '../../../shared/graphicRole'
  *  `graphic_role` (Text, ImageOverlay, Motif) is another: null clears the tag. */
 export type LayerParamsPatch =
   | { kind: 'Text'; content?: string; font_family?: string; font_size_px?: number; font_weight?: number; italic?: boolean; shadow?: Shadow | null; color?: Rgba; x?: number; y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; align?: TextAlign; valign?: VAlign; box_w?: number | null; box_h?: number | null; line_height?: number; letter_spacing?: number; outline_width?: number; outline_color?: Rgba; graphic_role?: string | null; intro?: TextAnimPreset | null; outro?: TextAnimPreset | null; intro_us?: number | null; outro_us?: number | null; intro_easing?: TextEasing | null; outro_easing?: TextEasing | null; highlight_color?: Rgba | null; highlight_bg?: Rgba | null; background?: Rgba | null; words_per_line?: number | null; highlight_scale?: number | null }
-  | { kind: 'VideoClip'; media_id?: Uuid; crop?: CropRect | null; src_in_us?: number; src_out_us?: number; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; flip_h?: boolean; flip_v?: boolean; fade_in_us?: number; fade_out_us?: number }
-  | { kind: 'ImageOverlay'; media_id?: Uuid; crop?: CropRect | null; flip_h?: boolean; flip_v?: boolean; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; fade_in_us?: number; fade_out_us?: number; graphic_role?: string | null }
+  | { kind: 'VideoClip'; blend_mode?: BlendMode; media_id?: Uuid; crop?: CropRect | null; src_in_us?: number; src_out_us?: number; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; flip_h?: boolean; flip_v?: boolean; fade_in_us?: number; fade_out_us?: number }
+  | { kind: 'ImageOverlay'; blend_mode?: BlendMode; media_id?: Uuid; crop?: CropRect | null; flip_h?: boolean; flip_v?: boolean; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; fade_in_us?: number; fade_out_us?: number; graphic_role?: string | null }
   | { kind: 'Motif'; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; src_in_us?: number; motif_id?: string; props?: Record<string, unknown>; graphic_role?: string | null }
   | { kind: 'Color'; color?: Rgba; width?: number; height?: number }
   | { kind: 'Audio'; media_id?: Uuid; src_in_us?: number; src_out_us?: number; gain_db?: number; pan?: number; fade_in_us?: number; fade_out_us?: number; mute?: boolean; role?: AudioRole }
@@ -43,12 +44,8 @@ export type LayerParamsPatch =
    *  audio gain. `src_in_us`/`src_out_us` take NO upper bound here — overhang
    *  past the composition's duration is legal in state and clamped at the
    *  gesture (ADR 0052 §6), so this path can set the window a trim drag would
-   *  not.
-   *
-   *  No kind's patch writes `blend_mode`: every kind stores it, always Normal,
-   *  and no renderer draws another mode yet. Rendering, UI and MCP land
-   *  together when one does. */
-  | { kind: 'CompositionRef'; src_in_us?: number; src_out_us?: number; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number }
+   *  not. */
+  | { kind: 'CompositionRef'; blend_mode?: BlendMode; src_in_us?: number; src_out_us?: number; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number }
 
 const stat = <T>(value: T): Animated<T> => ({ mode: 'Static', value })
 
@@ -62,6 +59,13 @@ const stat = <T>(value: T): Animated<T> => ({ mode: 'Static', value })
  *  `color` had already been written. */
 const authored = (key: string, v: number | undefined): number | undefined =>
   v === undefined ? undefined : authoredValue(key, v)
+
+/** Refuses before the first write, like every numeric. */
+function authoredBlend(v: BlendMode | undefined): BlendMode | undefined {
+  if (v !== undefined && !isBlendMode(v))
+    throw new CommandFailure({ error: 'InvalidArgument', field: 'blend_mode', detail: `blend_mode must be one of ${BLEND_MODES.join(' | ')} — got ${JSON.stringify(v)}` })
+  return v
+}
 
 /** The transform numerics VideoClip / ImageOverlay / Motif all carry, resolved
  *  together so that ALL of them can refuse before ANY of them is written. */
@@ -319,6 +323,7 @@ export function applyParamsPatch(layer: Layer, patch: LayerParamsPatch): void {
     }
     case 'VideoClip': {
       const v = p as VideoClipParams
+      const blend = authoredBlend(patch.blend_mode)
       if (patch.crop !== undefined) {
         const problem = cropProblem(patch.crop)
         if (problem) throw new CommandFailure({ error: 'InvalidArgument', field: 'crop', detail: problem })
@@ -344,12 +349,14 @@ export function applyParamsPatch(layer: Layer, patch: LayerParamsPatch): void {
       if (patch.crop !== undefined) v.crop = canonicalCrop(patch.crop)
       if (patch.flip_h !== undefined) v.flip_h = patch.flip_h
       if (patch.flip_v !== undefined) v.flip_v = patch.flip_v
+      if (blend !== undefined) v.blend_mode = blend
       if (patch.fade_in_us !== undefined) v.fade_in_us = patch.fade_in_us
       if (patch.fade_out_us !== undefined) v.fade_out_us = patch.fade_out_us
       return
     }
     case 'ImageOverlay': {
       const i = p as ImageOverlayParams
+      const blend = authoredBlend(patch.blend_mode)
       const a = authoredTransform(patch)
       if (patch.crop !== undefined) {
         const problem = cropProblem(patch.crop)
@@ -358,6 +365,7 @@ export function applyParamsPatch(layer: Layer, patch: LayerParamsPatch): void {
       }
       if (patch.flip_h !== undefined) i.flip_h = patch.flip_h
       if (patch.flip_v !== undefined) i.flip_v = patch.flip_v
+      if (blend !== undefined) i.blend_mode = blend
       if (patch.media_id !== undefined) i.media = patch.media_id
       if (a.x !== undefined) setPositionTrack(i.transform.position, 'x', stat(a.x))
       if (a.y !== undefined) setPositionTrack(i.transform.position, 'y', stat(a.y))
@@ -397,6 +405,7 @@ export function applyParamsPatch(layer: Layer, patch: LayerParamsPatch): void {
     }
     case 'CompositionRef': {
       const g = p as CompositionRefParams
+      const blend = authoredBlend(patch.blend_mode)
       const a = authoredTransform(patch)
       writeWindow(layer, g, patch.src_in_us, patch.src_out_us)
       if (a.x !== undefined) setPositionTrack(g.transform.position, 'x', stat(a.x))
@@ -407,6 +416,7 @@ export function applyParamsPatch(layer: Layer, patch: LayerParamsPatch): void {
       if (a.rotation_deg !== undefined) g.transform.rotation_deg = stat(a.rotation_deg)
       if (a.anchor_x !== undefined) g.transform.anchor_x = stat(a.anchor_x)
       if (a.anchor_y !== undefined) g.transform.anchor_y = stat(a.anchor_y)
+      if (blend !== undefined) g.blend_mode = blend
       return
     }
     case 'Color': {

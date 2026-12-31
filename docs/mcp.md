@@ -957,9 +957,13 @@ exactly the named layers, one edit; nothing is expanded). Both refuse a key they
 do not take naming its owner — `t_start_us` → `move_layers`, `t_end_us` →
 `trim_layer` (they carry link partners and the source window), a param →
 `update_layer_params`.
-`frame_layers` (`fit`, `fill`, `center`, `rotate_90`, `reset`) frames video,
-image and Group layers against their composition, in one edit; keyframed
+`frame_layers` (`fit`, `fill`, `center`, `rotate_90`, `reset`, `align_*`) frames
+video, image and Group layers against their composition, in one edit; keyframed
 channels are offset, not flattened.
+`apply_effect_set` puts one family of effects on several layers in one edit and
+replaces only what they had of it: `grade` (a look), `backdrop` (what fills the
+frame behind a clip), `motion_in`, `motion_out`, `motion_loop` (clip
+animations). No steps takes the family off.
 `freeze_frame` holds one frame of a video clip as an image layer (`insert`
 pushes later layers, `overlay` uses a new track), in one edit.
 `reverse_clip` plays a video clip backwards from a reversed copy of the used
@@ -977,7 +981,8 @@ has no scale fields — a bigger title is a bigger box, ADR 0049, and a Static
 `set_param_track` on a Text scale is refused with the same words; Text `intro` (`FadeIn`/`SlideUp`/`SlideDown`/
 `Typewriter`) and `outro` (`FadeOut`/`SlideUp`/`SlideDown`) presets stay on the
 layer's edges and play in preview and export alike,
-[render.md](render.md#text-entrance-and-exit-presets); VideoClip `crop` is a
+[render.md](render.md#text-entrance-and-exit-presets); VideoClip, ImageOverlay and
+Group `blend_mode` mixes the picture with what is under it; VideoClip `crop` is a
 normalized source rect, `null` resets; `src_in_us` on VideoClip, Audio, Motif
 and Group is a **slip** — the window moves at its length, the span stays —
 and there is no `src_out_us`: a window's length is changed by `trim_layer`, its
@@ -1053,7 +1058,8 @@ answers `changes: [{ layer_id, before, after }]`, ≤ 20 listed),
 `look`/`position`/`motion`, default look + motion — a caption look change is a
 caption-token edit plus `{ captions: true }`; the panel's explicit restyle is
 not an MCP tool), `cut_to_beat` (lay clips so each ends on a beat of the
-music), `set_caption_highlight` (word highlighting, line box,
+music), `normalize_loudness` (each clip's volume to a loudness target, held
+under the peak), `duck_music` (volume keys that lower music under speech), `set_caption_highlight` (word highlighting, line box,
 words per line and height of the captions), `set_caption_look { style?, font?,
 intro?, font_size_px? }` (a whole shipped caption style, or its font, entrance
 or size, on every caption as one undo step), `merge_captions`, `export_captions` (SRT/WebVTT body; a read;

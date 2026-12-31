@@ -3,6 +3,7 @@
 // one clip, so copying "volume" from a video reads its linked audio.
 import { current, isDraft } from 'immer'
 import type { Animated, Effect, Layer, Project, Transform, Uuid } from '../model'
+import { isGradeKind } from '../../../shared/effects/grading'
 import { CommandFailure } from '../errors'
 import type { IdGen } from '../ids'
 import { layerRateNumber, layerRate } from '../../../renderer/layerTiming'
@@ -10,11 +11,9 @@ import { requireLayer, checkLayerEditable } from './helpers'
 import { linkedAudioPartner } from './links'
 import { applyRetimeLayers, canRetime } from './retime'
 
+/** "color" is the clip's grade; "effects" is every other effect. */
 export const PASTE_ATTRIBUTES = ['transform', 'crop', 'opacity', 'effects', 'color', 'speed', 'volume'] as const
 export type PasteAttribute = typeof PASTE_ATTRIBUTES[number]
-
-/** The effect kinds "color" means; "effects" is every other one. */
-const COLOR_KINDS = new Set(['brightness', 'contrast', 'gamma', 'highlights', 'saturation', 'temperature', 'tint'])
 
 function refuse(field: string, detail: string): never {
   throw new CommandFailure({ error: 'InvalidArgument', field, detail })
@@ -102,7 +101,7 @@ export function applyPasteAttributes(
       if (!wanted.has(group)) continue
       // Audio effects and pictures do not mix.
       if (!from || !to) { skip(group); continue }
-      const inGroup = (e: Effect) => COLOR_KINDS.has(e.kind) === (group === 'color')
+      const inGroup = (e: Effect) => isGradeKind(e.kind) === (group === 'color')
       layer.effects = [...layer.effects.filter((e) => !inGroup(e)), ...source.effects.filter(inGroup).map((e) => copyEffect(e, idGen))]
       changed.add(id)
     }

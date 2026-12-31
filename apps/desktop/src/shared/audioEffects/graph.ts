@@ -20,11 +20,11 @@ export type MeasurementRequest = { kind: "rms"; inUs: number; outUs: number };
 /// and `readMeasurement` throws on it.
 export type BakeMeasurements = Record<string, number | null>;
 
-/// Everything a stage may read that is not one of its own params. One field
-/// today; a struct so adding a second bake-time input is not a signature
-/// change across every descriptor.
+/// Everything a stage may read that is not one of its own params.
 export interface BakeCtx {
   measurements: BakeMeasurements;
+  /// Of the sound being baked, which the graph must hand back unchanged.
+  channels: 1 | 2;
 }
 
 /// Where a stage reads from, where it must write to, and the token it must
@@ -38,6 +38,17 @@ export interface StageLabels {
   /// this, so a stage that hard-codes a filter instance name or an internal
   /// label instead of suffixing it collides and ffmpeg refuses the graph.
   tag: string;
+}
+
+/// A stage whose `filters` move the end of the sound, held to its length. The
+/// untouched input rides along at zero volume, and the mix ends with it.
+export function sameLength(labels: StageLabels, filters: string): string {
+  const [a, b, x] = ["a", "b", "x"].map((s) => `${labels.tag}${s}`);
+  return (
+    `[${labels.in}]asplit[${a}][${b}];` +
+    `[${a}]${filters},asetpts=N/SR/TB,apad[${x}];` +
+    `[${b}][${x}]amix=inputs=2:duration=first:weights=0 1:normalize=0[${labels.out}]`
+  );
 }
 
 /// The label the bake primitive maps (`-map [out]`).

@@ -102,10 +102,11 @@ describe('update_layer_params — unknown keys are refused, naming the kind\'s s
     expect(parseLayerParamsPatch({ kind: 'CompositionRef', opacity: 0.5 })).toEqual({ kind: 'CompositionRef', opacity: 0.5 })
   })
 
-  it('refuses blend_mode on every kind: no layer takes one until a renderer draws it', () => {
-    for (const kind of ['CompositionRef', 'VideoClip', 'Text']) {
-      expect(() => parseLayerParamsPatch({ kind, blend_mode: 'Multiply' })).toThrow(/'blend_mode' is not a .* param.*every layer composites Normal/)
-    }
+  it('takes a blend mode where a picture mixes, and refuses it elsewhere', () => {
+    for (const kind of ['CompositionRef', 'VideoClip', 'ImageOverlay'])
+      expect(parseLayerParamsPatch({ kind, blend_mode: 'Multiply' })).toEqual({ kind, blend_mode: 'Multiply' })
+    expect(() => parseLayerParamsPatch({ kind: 'VideoClip', blend_mode: 'Burn' })).toThrow(/blend_mode must be one of/)
+    expect(() => parseLayerParamsPatch({ kind: 'Text', blend_mode: 'Multiply' })).toThrow(/'blend_mode' is not a Text param.*video, image and Group/)
   })
 
   it('a well-formed patch still applies', () => {

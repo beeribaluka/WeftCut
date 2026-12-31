@@ -15,7 +15,12 @@ import { SharpenFilter } from "./filters/SharpenFilter";
 import { HighlightsFilter } from "./filters/HighlightsFilter";
 import { GammaFilter } from "./filters/GammaFilter";
 import { MaskFilter, type MaskParamName } from "./filters/MaskFilter";
+import { PictureToolFilter } from "./filters/PictureToolFilter";
+import { PICTURE_TOOLS, type PictureToolKind } from "./filters/pictureTools";
 import { maskKind, type MaskShape } from "../../../shared/effects/mask";
+import type { MotionKind } from "../../../shared/clipMotion";
+import type { TextKind } from "../../../shared/effects/textLook";
+import type { BackdropKind } from "../../../shared/effects/backdrop";
 import {
   writeBrightness,
   writeContrast,
@@ -30,7 +35,7 @@ import {
 /// `audio` names the one group this registry does not populate: audio effects
 /// are offline bakes catalogued in `src/shared/audioEffects` (ADR 0063), and
 /// the picker groups both catalogs through this single order.
-export type EffectCategory = "blur" | "keying" | "color" | "stylize" | "mask" | "audio";
+export type EffectCategory = "blur" | "keying" | "color" | "stylize" | "mask" | "clip" | "audio";
 
 /// Group order in the add picker. May name categories the catalog doesn't
 /// populate yet — empty groups are dropped at render.
@@ -40,6 +45,7 @@ export const EFFECT_CATEGORY_ORDER: EffectCategory[] = [
   "color",
   "stylize",
   "mask",
+  "clip",
   "audio",
 ];
 
@@ -151,10 +157,56 @@ function maskEffect(shape: MaskShape): EffectDescriptor {
   };
 }
 
+function pictureTool(kind: PictureToolKind): EffectDescriptor {
+  return {
+    kind,
+    nameI18nKey: `effects.${kind}.name`,
+    category: "color",
+    create: () => new PictureToolFilter(kind),
+    params: Object.fromEntries(
+      Object.entries(VISUAL_EFFECT_PARAMS[kind]!).map(([name, spec]) => [name, {
+        ...spec,
+        apply: (f: Filter, v: number) => (f as PictureToolFilter).applyParam(name, v),
+      }]),
+    ),
+    fidelity: "f16-verified",
+    colorspace: "display-gamma",
+  };
+}
+
+/** Drawn by the composition itself (`isOffChainKind`); the chain never runs
+ *  its filter. */
+function offChain(kind: BackdropKind | MotionKind | TextKind, colorGroups?: EffectDescriptor["colorGroups"]): EffectDescriptor {
+  return {
+    kind,
+    nameI18nKey: `effects.${kind}.name`,
+    category: "clip",
+    create: () => new ColorMatrixFilter(),
+    params: Object.fromEntries(Object.entries(VISUAL_EFFECT_PARAMS[kind]!).map(([name, spec]) => [name, { ...spec, apply: () => {} }])),
+    ...(colorGroups ? { colorGroups } : {}),
+    fidelity: "f16-verified",
+    colorspace: "display-gamma",
+  };
+}
+
 const REGISTRY: Record<string, EffectDescriptor> = {
   mask_rectangle: maskEffect("rectangle"),
   mask_ellipse: maskEffect("ellipse"),
   mask_linear: maskEffect("linear"),
+  mask_band: maskEffect("band"),
+  mask_star: maskEffect("star"),
+  mask_heart: maskEffect("heart"),
+  motion_in: offChain("motion_in"),
+  motion_out: offChain("motion_out"),
+  motion_loop: offChain("motion_loop"),
+  backdrop_blur: offChain("backdrop_blur"),
+  backdrop_color: offChain("backdrop_color", [{ params: ["red", "green", "blue"] }]),
+  backdrop_gradient: offChain("backdrop_gradient", [{ params: ["red", "green", "blue"] }, { params: ["red2", "green2", "blue2"] }]),
+  text_gradient: offChain("text_gradient", [{ params: ["red", "green", "blue"] }, { params: ["red2", "green2", "blue2"] }]),
+  text_glow: offChain("text_glow", [{ params: ["red", "green", "blue"] }]),
+  text_background: offChain("text_background", [{ params: ["red", "green", "blue"] }]),
+  text_curve: offChain("text_curve"),
+  text_split: offChain("text_split"),
   blur: {
     kind: "blur",
     nameI18nKey: "effects.blur.name",
@@ -237,6 +289,7 @@ const REGISTRY: Record<string, EffectDescriptor> = {
     fidelity: "f16-verified",
     colorspace: "display-gamma",
   },
+  ...Object.fromEntries((Object.keys(PICTURE_TOOLS) as PictureToolKind[]).map((kind) => [kind, pictureTool(kind)])),
 };
 
 export function getDescriptor(kind: string): EffectDescriptor | null {

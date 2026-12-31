@@ -37,7 +37,7 @@ function ctxFor(chain: ChainEntry[], rmsDbfs: number | null): BakeCtx {
   for (const req of chainMeasurements(chain)) {
     measurements[measurementKey(req)] = rmsDbfs;
   }
-  return { measurements };
+  return { measurements, channels: 1 };
 }
 
 describe("samplesFromUs", () => {
@@ -70,11 +70,11 @@ describe("measurementKey / readMeasurement", () => {
   });
   it("passes a null result through — digital silence is an answer", () => {
     const req = { kind: "rms", inUs: 0, outUs: 1 } as const;
-    expect(readMeasurement({ measurements: { [measurementKey(req)]: null } }, req)).toBeNull();
+    expect(readMeasurement({ measurements: { [measurementKey(req)]: null }, channels: 1 }, req)).toBeNull();
   });
   it("throws on a measurement that was never taken", () => {
     expect(() =>
-      readMeasurement({ measurements: {} }, { kind: "rms", inUs: 0, outUs: 1 }),
+      readMeasurement({ measurements: {}, channels: 1 }, { kind: "rms", inUs: 0, outUs: 1 }),
     ).toThrow(/was not taken/);
   });
 });
@@ -93,7 +93,7 @@ describe("chainMeasurements", () => {
 
 describe("buildFilterComplex", () => {
   it("is null for an empty chain — no graph, the layer plays the raw conform", () => {
-    expect(buildFilterComplex([], { measurements: {} })).toBeNull();
+    expect(buildFilterComplex([], { measurements: {}, channels: 1 })).toBeNull();
   });
 
   // The whole stage template, pinned. The real-ffmpeg smoke lives main-side

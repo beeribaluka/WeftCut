@@ -22,9 +22,14 @@ import { layerRateNumber, contentAtUs } from '../layerTiming';
 // Plan: docs/render.md
 
 import { CropFilter } from './CropFilter';
+import { Backdrop, backdropOf } from './Backdrop';
+import { resolveAnimated } from './animated';
+import { isEffectDisabled, overrideFor } from './effects/effectOverrides';
+import { isMotionKind, motionAt, type MotionKind } from '../../shared/clipMotion';
+import { VISUAL_EFFECT_PARAMS } from '../../shared/effects/params';
+import { BlendFilter } from './effects/filters/BlendFilter';
 import { cropPreview } from '../state/cropEditingStore';
-import type { Sprite } from 'pixi.js';
-import { Container, Texture } from "pixi.js";
+import { BlurFilter, Container, Sprite, Texture } from "pixi.js";
 import type { InjectedMotifFrames } from "./worker/motifStream";
 import type { MotifReaderDiv } from "../../shared/motifs/readerProtocol";
 import type { FontIndex } from "../../shared/fonts/types";
@@ -58,6 +63,7 @@ import { ColorSprite } from "./sprite/ColorSprite";
 import { CompositionRefSprite } from "./sprite/CompositionRefSprite";
 import { ImageOverlaySprite } from "./sprite/ImageOverlaySprite";
 import { MaskFilter } from "./effects/filters/MaskFilter";
+import { PictureToolFilter } from "./effects/filters/PictureToolFilter";
 import { MotifSprite } from "./sprite/MotifSprite";
 import type { MotifPlaybackSnapshot } from "./motifs/MotifPlaybackCursor";
 import { TextSprite } from "./sprite/TextSprite";
@@ -69,7 +75,7 @@ import type { TenBitIngest } from "./tenbit/TenBitIngest";
 import type { TextFit } from "./textBox";
 import { EffectChain } from "./effects/EffectChain";
 import type { StageableSprite } from "./sprite/StageableSprite";
-import { effectsFor } from "./effects/effectsFor";
+import { drawnEffects, effectsFor } from "./effects/effectsFor";
 import { selectActiveTransitions } from "./transitions/activeTransitions";
 import { TransitionNodeManager } from "./transitions/TransitionNodes";
 import { STAGE, stageAdd, stageNow } from "./perf/stageTimers";
@@ -525,6 +531,10 @@ export class CompositionNode {
   private lastPresentedRootUs: number | null = null;
   private disposed = false;
   private readonly cropFilters = new Map<string, CropFilter>();
+  private readonly blendFilters = new Map<string, BlendFilter>();
+  private readonly backdrops = new Map<string, Backdrop>();
+  private ground: Sprite | null = null;
+  private readonly motionBlurs = new Map<string, BlurFilter>();
 
   constructor(init: CompositionNodeInit) {
     this.host = init.host;
@@ -563,6 +573,9 @@ export class CompositionNode {
   setComposition(composition: CompositionSummary, summary: ProjectSummary | null): void {
     const ids = new Set(composition.tracks.flatMap(t => t.layers.map(l => l.id)));
     for (const [id, filter] of this.cropFilters) if (!ids.has(id)) { filter.destroy(); this.cropFilters.delete(id); }
+    for (const [id, filter] of this.blendFilters) if (!ids.has(id)) { filter.destroy(); this.blendFilters.delete(id); }
+    for (const [id, filter] of this.motionBlurs) if (!ids.has(id)) { filter.destroy(); this.motionBlurs.delete(id); }
+    for (const [id, backdrop] of this.backdrops) if (!ids.has(id)) { backdrop.destroy(); this.backdrops.delete(id); }
     this.composition = composition;
     this.summary = summary;
     this.layerById.clear();
@@ -690,6 +703,7 @@ export class CompositionNode {
     this.lastPresentedRootUs = effectOpts.rootTimeUs!;
     const tRebuild = stageNow();
     this.container.removeChildren();
+    this.stageGround();
     stageAdd(STAGE.SceneRebuild, tRebuild);
 
     // Two-input transition node: pick this frame's active windows, then let
@@ -738,7 +752,7 @@ export class CompositionNode {
         } else if (kind === "Text") {
           const text = this.ensureText(layer);
           if (!text) continue;
-          this.updateText(text, layer, z++, tUs);
+          this.updateText(text, layer, z++, tUs, effectOpts);
           this.stageVisual(text.sprite, text.effects, layer, tInLayerUs, effectOpts);
         } else if (kind === "Motif") {
           const tmpl = this.ensureMotif(layer);
@@ -829,7 +843,19 @@ export class CompositionNode {
   compositeNothing(): void {
     if (this.disposed) return;
     this.container.removeChildren();
+    this.stageGround();
     if (this.transitionNodes?.hasNodes()) this.transitionNodes.beginFrame([]);
+  }
+
+  /// The project's own background, under everything. A Group has none: what is
+  /// behind it shows through.
+  private stageGround(): void {
+    const color = this.depth === 0 ? this.composition.background : undefined;
+    if (!color) return;
+    this.ground ??= new Sprite(Texture.WHITE);
+    this.ground.tint = (color.r << 16) | (color.g << 8) | color.b;
+    this.ground.setSize(this.width, this.height);
+    this.container.addChild(this.ground);
   }
 
   /// Per-frame "filter + addChild" tail for every visual layer kind. Applies
@@ -848,7 +874,7 @@ export class CompositionNode {
       const tEffects = stageNow();
       sprite.displayObject.filters = effectsFor(effects, layer, tInLayerUs, effectOpts);
       for (const filter of (sprite.displayObject.filters ?? []) as readonly unknown[]) {
-        if (filter instanceof MaskFilter) filter.bind(sprite.displayObject as Sprite);
+        if (filter instanceof MaskFilter || filter instanceof PictureToolFilter) filter.bind(sprite.displayObject as Sprite);
       }
       stageAdd(STAGE.Effects, tEffects);
     }
@@ -864,6 +890,8 @@ export class CompositionNode {
         this.cropFilters.delete(layer.id);
       }
     }
+    this.moveClip(sprite, layer, tInLayerUs, effectOpts);
+    const backdrop = sprite.stageReady ? this.backdropFor(sprite, layer, tInLayerUs, effectOpts) : null;
     // Transition divert: a participant's finished node — transform, opacity,
     // and filters exactly as the normal path would stage them — goes into its
     // side's offscreen container (baked to an RT in `finishFrame`) instead of
@@ -871,9 +899,16 @@ export class CompositionNode {
     // stage position. See transitions/TransitionNodes.ts.
     const side = this.transitionNodes?.sideFor(layer.id);
     if (side) {
-      if (sprite.stageReady) side.addChild(sprite.displayObject);
+      if (sprite.stageReady) {
+        if (backdrop) side.addChild(backdrop.container);
+        this.mixInto(sprite.displayObject, null);
+        side.addChild(sprite.displayObject);
+      }
       const quad = this.transitionNodes!.takeQuadToStage(layer.id);
-      if (quad) this.container.addChild(quad);
+      if (quad) {
+        this.mixInto(quad, layer);
+        this.container.addChild(quad);
+      }
       return;
     }
     // Skip not-yet-ready sprites. Sprite-backed kinds report stageReady false
@@ -881,8 +916,67 @@ export class CompositionNode {
     // renderer crashes on that placeholder in some Chromium configs. Once the
     // first frame lands, the texture swaps and the sprite stages.
     if (sprite.stageReady) {
+      if (backdrop) this.container.addChild(backdrop.container);
+      this.mixInto(sprite.displayObject, layer);
       this.container.addChild(sprite.displayObject);
     }
+  }
+
+  /// The clip's own animation (`shared/clipMotion.ts`), over the transform the
+  /// sprite was just given.
+  private moveClip(sprite: StageableSprite, layer: LayerSummary, tInLayerUs: number, effectOpts: EffectOpts): void {
+    if (!('scale_x' in layer.params)) return;
+    const views = drawnEffects(layer, effectOpts?.previewEffectsEnabled).filter((e) => e.enabled && isMotionKind(e.kind) && !isEffectDisabled(e.id));
+    if (views.length === 0) return;
+    const valuesOf = (kind: MotionKind) => {
+      const view = views.find((e) => e.kind === kind);
+      return view && Object.fromEntries(Object.entries(VISUAL_EFFECT_PARAMS[kind]!).map(([key, spec]) =>
+        [key, overrideFor(view.id, key) ?? resolveAnimated(view.params[key], tInLayerUs, spec.default)]));
+    };
+    const m = motionAt({ in: valuesOf('motion_in'), out: valuesOf('motion_out'), loop: valuesOf('motion_loop') },
+      tInLayerUs, layer.t_end_us - layer.t_start_us);
+    const node = sprite.displayObject;
+    node.position.set(node.position.x + m.dx * this.width, node.position.y + m.dy * this.height);
+    node.scale.set(node.scale.x * m.scale, node.scale.y * m.scale);
+    node.angle += m.rotation;
+    node.alpha *= m.opacity;
+    const strength = m.blur * Math.min(this.width, this.height) * 0.05;
+    if (strength < 0.5) return;
+    let filter = this.motionBlurs.get(layer.id);
+    if (!filter) { filter = new BlurFilter({ quality: 3 }); this.motionBlurs.set(layer.id, filter); }
+    filter.strength = strength;
+    node.filters = [...(node.filters ?? []), filter];
+  }
+
+  /// The clip's backdrop laid out for this frame, or null when it has none.
+  private backdropFor(sprite: StageableSprite, layer: LayerSummary, tInLayerUs: number, effectOpts: EffectOpts): Backdrop | null {
+    const p = layer.params;
+    const view = p.kind === 'VideoClip' || p.kind === 'ImageOverlay' || p.kind === 'CompositionRef'
+      ? backdropOf(drawnEffects(layer, effectOpts?.previewEffectsEnabled)) : undefined;
+    if (!view) return null;
+    let backdrop = this.backdrops.get(layer.id);
+    if (!backdrop) { backdrop = new Backdrop(); this.backdrops.set(layer.id, backdrop); }
+    // It fades with the clip and keeps its strength when the clip is made
+    // see-through.
+    const fade = p.kind !== 'VideoClip' && p.kind !== 'ImageOverlay' ? 1
+      : fadeMul(tInLayerUs, layer.t_end_us - layer.t_start_us, p.fade_in_us, p.fade_out_us);
+    return backdrop.sync(view, tInLayerUs, sprite.displayObject as Sprite, this.width, this.height, fade) ? backdrop : null;
+  }
+
+  /// The layer's blend mode, as the last filter on the node that reaches the
+  /// stage. A transition mixes as its first participant does, so the pair does
+  /// not change mode halfway; its sides carry none (null).
+  private mixInto(node: Container, layer: LayerSummary | null): void {
+    const mode = layer && 'blend_mode' in layer.params ? layer.params.blend_mode ?? 'Normal' : 'Normal';
+    const own = node.filters ?? [];
+    const without = own.filter((f) => !(f instanceof BlendFilter));
+    if (!layer || mode === 'Normal') {
+      if (without.length !== own.length) node.filters = without;
+      return;
+    }
+    let filter = this.blendFilters.get(layer.id);
+    if (!filter) { filter = new BlendFilter(); this.blendFilters.set(layer.id, filter); }
+    node.filters = [...without, filter.sync(mode, this.host.renderer ?? null)];
   }
 
   // ============================================================
@@ -1121,6 +1215,14 @@ export class CompositionNode {
     this.disposed = true;
     for (const f of this.cropFilters.values()) f.destroy();
     this.cropFilters.clear();
+    for (const f of this.blendFilters.values()) f.destroy();
+    this.blendFilters.clear();
+    for (const b of this.backdrops.values()) b.destroy();
+    this.backdrops.clear();
+    for (const f of this.motionBlurs.values()) f.destroy();
+    this.motionBlurs.clear();
+    this.ground?.destroy();
+    this.ground = null;
     for (const [layerId, c] of this.clips) this.evictClip(layerId, c);
     this.clips.clear();
     for (const i of this.images.values()) { i.sprite.dispose(); i.effects.dispose(); }
@@ -1790,7 +1892,7 @@ export class CompositionNode {
     return text;
   }
 
-  private updateText(text: ActiveText, layer: LayerSummary, z: number, tUs: number): void {
+  private updateText(text: ActiveText, layer: LayerSummary, z: number, tUs: number, effectOpts: EffectOpts): void {
     if (layer.params.kind !== "Text") return;
     const tInLayerUs = tUs - layer.t_start_us;
     // Two overrides from one map: the transform channels compose additively with the
@@ -1802,7 +1904,7 @@ export class CompositionNode {
         layer.id,
         withTextBoxOverride(
           layer.id,
-          withTransformOverride(layer.id, resolveTextView(layer.params, tInLayerUs, layer.t_end_us - layer.t_start_us)),
+          withTransformOverride(layer.id, resolveTextView(layer.params, tInLayerUs, layer.t_end_us - layer.t_start_us, drawnEffects(layer, effectOpts?.previewEffectsEnabled))),
         ),
       ),
     );

@@ -659,7 +659,9 @@ export function LayerBlock({
     if (preserveSelection) setLayerSelection(layer.id, selectedAtPointerDown);
     const stillSelected = preserveSelection || onSelectFromClick(layer.id, {
       altKey: e.altKey,
-      shiftKey: e.shiftKey,
+      // Ctrl adds a clip, as in a file manager. On one already selected it is
+      // the start of a drag that ignores snapping, so it takes nothing out.
+      shiftKey: e.shiftKey || ((e.ctrlKey || e.metaKey) && !selectedAtPointerDown.has(layer.id)),
       metaKey: e.metaKey,
     });
     // A Shift+click that REMOVED this clip from the selection was a deselect,

@@ -77,7 +77,7 @@ panel always have one kind of target.
 
 **Clicks.** A plain click on an unselected clip replaces the selection
 (taking its link, per [Links](#links)); pressing an already selected clip keeps
-the whole selection for a group move and makes it primary. `Shift+click`
+the whole selection for a group move and makes it primary. `Ctrl+click` adds a clip. `Shift+click`
 **toggles** the clip (and its link). `Alt+click` selects one member of a link.
 Right-click on an unselected clip selects it; inside a multi-selection it keeps
 the set and makes the clicked clip primary, so single-clip actions (describe,
