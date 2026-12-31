@@ -1,0 +1,376 @@
+{
+ "commit": "8345423",
+ "actions": {
+  "save": [
+   "Mod+S"
+  ],
+  "saveAs": [
+   "Mod+Shift+S"
+  ],
+  "closeProject": [
+   "Mod+W"
+  ],
+  "undo": [
+   "Mod+Z"
+  ],
+  "redo": [
+   "Mod+Shift+Z"
+  ],
+  "togglePlay": [
+   "Space"
+  ],
+  "selectAll": [
+   "Mod+A"
+  ],
+  "deselectAll": [
+   "Mod+Shift+A"
+  ],
+  "deleteSelected": [
+   "Delete",
+   "Backspace"
+  ],
+  "rippleDeleteSelected": [
+   "Shift+Delete",
+   "Shift+Backspace"
+  ],
+  "copySelected": [
+   "Mod+C"
+  ],
+  "pasteAtPlayhead": [
+   "Mod+V"
+  ],
+  "splitAtPlayhead": [
+   "Mod+B"
+  ],
+  "deleteStartToPlayhead": [
+   "Q"
+  ],
+  "deleteEndFromPlayhead": [
+   "W"
+  ],
+  "importMedia": [
+   "Mod+I"
+  ],
+  "export": [
+   "Mod+E"
+  ],
+  "selectTool": [
+   "V"
+  ],
+  "toggleBladeMode": [
+   "C"
+  ],
+  "selectTextTool": [
+   "T"
+  ],
+  "selectHandTool": [
+   "H"
+  ],
+  "toggleLog": [
+   "Mod+`"
+  ],
+  "toggleDisplayMode": [
+   "Shift+T"
+  ],
+  "toggleFollowPlayhead": [
+   "Shift+F"
+  ],
+  "zoomTimelineFit": [
+   "Mod+0"
+  ],
+  "zoomTimelineIn": [
+   "=",
+   "Mod+=",
+   "Mod+Shift++",
+   "Mod++"
+  ],
+  "zoomTimelineOut": [
+   "-",
+   "Mod+-"
+  ],
+  "previewZoomFit": [
+   "Z"
+  ],
+  "focusNextPanel": [
+   "Ctrl+Shift+Period"
+  ],
+  "focusPreviousPanel": [
+   "Ctrl+Shift+Comma"
+  ],
+  "toggleMaximizePanel": [
+   "Backquote"
+  ],
+  "groupSelected": [
+   "Mod+G"
+  ],
+  "ungroupSelected": [
+   "Mod+Shift+G"
+  ],
+  "toggleLinkSelected": [
+   "Mod+L"
+  ],
+  "toggleLinkOverride": [
+   "Alt+Shift+G"
+  ],
+  "nudgeBack": [
+   "Alt+ArrowLeft"
+  ],
+  "nudgeForward": [
+   "Alt+ArrowRight"
+  ],
+  "nudgeLargeBack": [
+   "Alt+Shift+ArrowLeft"
+  ],
+  "nudgeLargeForward": [
+   "Alt+Shift+ArrowRight"
+  ],
+  "seekFrameBack": [
+   "ArrowLeft"
+  ],
+  "seekFrameForward": [
+   "ArrowRight"
+  ],
+  "seekSecondBack": [
+   "Shift+ArrowLeft"
+  ],
+  "seekSecondForward": [
+   "Shift+ArrowRight"
+  ],
+  "seekPrevEdit": [
+   "ArrowUp"
+  ],
+  "seekNextEdit": [
+   "ArrowDown"
+  ],
+  "seekStart": [
+   "Home"
+  ],
+  "seekEnd": [
+   "End"
+  ],
+  "markIn": [
+   "I"
+  ],
+  "markOut": [
+   "O"
+  ],
+  "addMarkerAtPlayhead": [
+   "M"
+  ],
+  "dragNewTack": [
+   "N"
+  ],
+  "seekPrevMarker": [
+   "Mod+Shift+M"
+  ],
+  "seekNextMarker": [
+   "Shift+M"
+  ],
+  "seekPrevChangedRange": [
+   "Alt+ArrowUp"
+  ],
+  "seekNextChangedRange": [
+   "Alt+ArrowDown"
+  ],
+  "playChangedRange": [
+   "Shift+Space"
+  ],
+  "toggleConfirmChangedRange": [
+   "Alt+Enter"
+  ],
+  "clearRange": [
+   "Alt+X"
+  ],
+  "openSearchPalette": [
+   "Mod+K"
+  ],
+  "openSettings": [
+   "Mod+Comma"
+  ],
+  "addColorLayer": [],
+  "addTextLayer": [],
+  "toggleAgentMode": [],
+  "createCheckpoint": [],
+  "moveToNewTrack": [],
+  "toggleMarkersVisible": [],
+  "applyDefaultTransition": [],
+  "fitLayerToFrame": [],
+  "fillLayerFrame": [],
+  "restoreLayerSize": [],
+  "editCrop": [],
+  "toggleSafeAreaGuides": [],
+  "togglePreviewGrid": [],
+  "togglePreviewSnap": [],
+  "centerHorizontally": [],
+  "centerVertically": [],
+  "toggleTailSnap": [],
+  "toggleTacksShown": [],
+  "toggleChangesShown": [],
+  "addTack": [],
+  "setPlaybackResolutionFull": [],
+  "setPlaybackResolutionHalf": [],
+  "setPlaybackResolutionQuarter": [],
+  "cyclePlaybackResolution": [],
+  "previewZoomIn": [],
+  "previewZoomOut": [],
+  "stopRecording": [
+   "Mod+Alt+R"
+  ]
+ },
+ "keyless": [
+  "openGroup",
+  "addToGroup",
+  "moveToComposition",
+  "autoCaptionSelected",
+  "detectPausesSelected",
+  "describeSelected",
+  "reviewShots",
+  "openMotifPicker",
+  "openAgentPanel",
+  "openVoiceoverDialog",
+  "record",
+  "checkPortability",
+  "projectTrust",
+  "packProject",
+  "openProject",
+  "resetCrop"
+ ],
+ "menus": {
+  "File": [
+   "importMedia",
+   "record",
+   "save",
+   "saveAs",
+   "checkPortability",
+   "projectTrust",
+   "packProject",
+   "openProject",
+   "closeProject",
+   "export",
+   "openSettings"
+  ],
+  "Edit": [
+   "undo",
+   "redo",
+   "createCheckpoint",
+   "selectTool",
+   "toggleBladeMode",
+   "selectTextTool",
+   "selectHandTool",
+   "splitAtPlayhead",
+   "deleteSelected",
+   "rippleDeleteSelected",
+   "deleteStartToPlayhead",
+   "deleteEndFromPlayhead",
+   "moveToNewTrack",
+   "groupSelected",
+   "ungroupSelected",
+   "addToGroup",
+   "moveToComposition",
+   "openGroup",
+   "autoCaptionSelected",
+   "detectPausesSelected",
+   "describeSelected",
+   "openVoiceoverDialog"
+  ],
+  "Insert": [
+   "addColorLayer",
+   "addTextLayer",
+   "openMotifPicker"
+  ]
+ },
+ "panels": [
+  "media",
+  "text",
+  "transitions",
+  "filters",
+  "preview",
+  "timeline",
+  "quick-actions",
+  "attribute",
+  "chat",
+  "caption",
+  "marker",
+  "role-mixer",
+  "effect",
+  "playhead",
+  "agent",
+  "history",
+  "shots"
+ ],
+ "settings": [
+  "export_presets",
+  "default_export_preset_id",
+  "export_auto_overwrite",
+  "auto_install_updates_on_quit",
+  "layout_theme",
+  "color_theme",
+  "design_generation",
+  "resource_policy",
+  "resource_allocation",
+  "performance",
+  "performance_budget",
+  "performance_policy",
+  "performance_automatic_budget",
+  "performance_test_profile",
+  "performance_test_compatible",
+  "performance_calibration",
+  "performance_calibration_tier",
+  "pause_presets",
+  "display_mode",
+  "delta_window_us",
+  "tail_snap_enabled",
+  "gapless_timeline",
+  "tail_snap_strength_px",
+  "preview_snap_enabled",
+  "preview_snap_strength_px",
+  "preview_grid",
+  "recording",
+  "prebake_motifs",
+  "preview_effects_enabled",
+  "decode_engine",
+  "playback_resolution",
+  "build_quick_proxies_on_import",
+  "media_pool_layout",
+  "timeline_wheel_axis",
+  "timeline_follow_playhead",
+  "auto_delete_empty_tracks",
+  "markers_visible",
+  "safe_area_guides_visible",
+  "data_root",
+  "language",
+  "default_text_font"
+ ],
+ "themes": [
+  "glass",
+  "glass-dark",
+  "classic",
+  "cream",
+  "modern",
+  "tech",
+  "soft",
+  "nature",
+  "dark"
+ ],
+ "effects": [
+  "blur",
+  "chromakey",
+  "brightness",
+  "contrast",
+  "gamma",
+  "highlights",
+  "saturation",
+  "temperature",
+  "tint",
+  "sharpen",
+  "mask_rectangle",
+  "mask_ellipse",
+  "mask_linear",
+  "audio.denoise"
+ ],
+ "transitions": [
+  "Crossfade",
+  "Wipe",
+  "Slide"
+ ]
+}

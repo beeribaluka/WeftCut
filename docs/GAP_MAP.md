@@ -1,0 +1,105 @@
+# Gap map
+
+Sections 5 to 11 of the workspace specification against the editor. *Before* is
+the baseline (`8345423`); *Now* is updated as phases land. "Missing" things are
+hidden in the interface, never shown as empty tiles.
+
+| Mark | Meaning |
+|---|---|
+| ✅ | Works, and a test or a run shows it |
+| 🟡 | Partly there; the note says what is not |
+| ❌ | Missing |
+| ⛔ | Not feasible or out of scope; the note says why |
+
+## Where things sit
+
+The layout follows how the common desktop short-video editors are arranged, from
+public tutorials and the owner's photos. Only places and workflow are matched.
+Icons, colors, wording and assets are this project's own.
+
+- Title bar: app menu, undo and redo, save state; project name in the middle; layouts, shortcuts, search, settings, Claude, Export.
+- Assets top left with one row of section tabs; player in the middle; inspector on the right; timeline across the bottom.
+- Player: name and menu above; one row below with the clock on the left, play in the middle, quality, magnify, ratio and full screen on the right.
+- Timeline: one row of icons; editing on the left, view and switches on the right.
+
+## 5 Workspace
+
+| Item | Before | Now | Note |
+|---|---|---|---|
+| Home: new, open, recents | 🟡 | ✅ | Grid with cover, length, change date, search, sort |
+| Home: rename, duplicate, delete with a question, recover autosave | ❌ | ✅ | Delete moves the folder to the recycle bin |
+| Title bar with editable name and save state | ❌ | ✅ | |
+| Layout presets and reset | 🟡 | ✅ | Default, vertical video, timeline focus, captions, Claude |
+| Draggable dividers, minimum sizes, layout kept between launches | ✅ | ✅ | |
+| Claude beside the inspector, never over the timeline or player | ✅ | ✅ | |
+
+## 6 Assets
+
+| Item | Before | Now | Note |
+|---|---|---|---|
+| Media: import, bins, sort, filter, relink, proxies, reveal | ✅ | ✅ | |
+| Media: source In and Out before inserting | ❌ | ❌ | Phase 4 |
+| Media: gradient item, unused filter | ❌ | ❌ | Phase 4 |
+| Audio: waveforms, voice-over, beat detection, extracted audio | ✅ | ✅ | |
+| Audio: own folders as categories | ❌ | ❌ | Phase 4 |
+| Text: 16 styles, 10 title templates, own fonts, own presets | 🟡 | 🟡 | Styles and fonts exist; phase 4 |
+| Stickers and shapes | ❌ | ❌ | Phase 6 |
+| Effects library | 🟡 | 🟡 | Blur, sharpen, masks, key, color; phase 6 |
+| Transitions | 🟡 | 🟡 | Cross dissolve, wipe, slide; phase 6 |
+| Captions: automatic, SRT, styles, word highlight, correction | ✅ | ✅ | |
+| Captions: find and replace, split, merge from the list | 🟡 | 🟡 | Phase 4 |
+| Filters, `.cube` LUT | ❌ | ❌ | Phase 6 |
+| Adjustment layers | ❌ | ❌ | Phase 6 |
+| Templates | ❌ | ❌ | Phase 6 |
+
+## 7 Player
+
+| Item | Before | Now | Note |
+|---|---|---|---|
+| Play, frame step, In and Out, editable timecode, full screen, quality | ✅ | ✅ | |
+| J K L, loop | ❌ | ❌ | Phase 2 |
+| Zoom, pan, map | ✅ | ✅ | Slider added |
+| Ratios | 🟡 | 🟡 | 4:5 and 21:9 and custom in phase 2 |
+| On-canvas select, move, scale, rotate, crop, mask handles, text in place | ✅ | ✅ | |
+| Snapping, grid, safe areas | ✅ | ✅ | |
+| Save the frame as PNG | ❌ | ✅ | Player menu |
+
+## 8 Timeline
+
+| Item | Before | Now | Note |
+|---|---|---|---|
+| Toolbar | 🟡 | 🟡 | Hover scrub in phase 2 |
+| Track lock, hide, mute, solo, rename, resize, reorder | ✅ | ✅ | |
+| Trim, ripple trim, group, link, extract, marquee, duplicate, paste attributes | ✅ | ✅ | |
+| Roll, slip, slide, compound clip | 🟡 | 🟡 | Groups act as compound clips |
+| Disable a clip, badges | 🟡 | 🟡 | Phase 2 |
+
+## 9 Inspector
+
+| Item | Before | Now | Note |
+|---|---|---|---|
+| Position, scale, rotation, anchor, opacity, crop, mirror, keyframes | ✅ | ✅ | |
+| Blend modes, fit mode, background fill, canvas | ❌ | ❌ | Phase 3 |
+| Masks | 🟡 | 🟡 | Rectangle, circle, linear |
+| Color: brightness, contrast, gamma, highlights, saturation, temperature, tint, sharpness | ✅ | ✅ | |
+| Color: the rest, HSL, curves, wheels, LUT | ❌ | ❌ | Phase 3 and 6 |
+| Audio: volume, fades, denoise, pan | 🟡 | 🟡 | Phase 3 |
+| Automatic background removal | ❌ | ⛔ | No free local model was measured on the target laptop |
+| Stabilization | ❌ | ❌ | Phase 3, only if time allows |
+| Speed curves | ⛔ | ⛔ | Out of scope by request |
+
+## 10 Claude
+
+| Item | Before | Now | Note |
+|---|---|---|---|
+| Chat, model, effort, live pointer, undo as one step | ✅ | ✅ | |
+| Context chips, suggested actions by selection | 🟡 | 🟡 | Phase 5 |
+| Compare before and after | ❌ | ❌ | Phase 5 |
+
+## 11 Export, settings, shortcuts
+
+| Item | Before | Now | Note |
+|---|---|---|---|
+| Export dialog, presets, H.264 and more, hardware encoding, progress | ✅ | ✅ | |
+| Cover frame, GIF, sound only | 🟡 | 🟡 | Phase 7 |
+| Default keys of the specification | 🟡 | 🟡 | Phase 2 and 7 |
