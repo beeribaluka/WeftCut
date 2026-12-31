@@ -1,4 +1,4 @@
-import type { TextEasing } from '../../shared/textAnimation'
+import type { TextEasing, WordMotion } from '../../shared/textAnimation'
 import { CAPTION_TIMING_KEY, captionWordTimes, readCaptionTiming } from '../../shared/captionTiming'
 import { reverseRecord } from './mutations/reverse'
 import { localAtContent, sourceIn, sourceOut } from '../../renderer/layerTiming'
@@ -47,7 +47,7 @@ export interface TextView {
    *  start and end (`shared/textAnimation.ts`). */
   intro: TextAnimPreset | null; outro: TextAnimPreset | null
   intro_us?: number; outro_us?: number; intro_easing?: TextEasing; outro_easing?: TextEasing
-  highlight_color?: Rgba; highlight_bg?: Rgba; background?: Rgba; words_per_line?: number; highlight_scale?: number
+  highlight_color?: Rgba; highlight_bg?: Rgba; background?: Rgba; words_per_line?: number; highlight_scale?: number; word_motion?: WordMotion
   /** When each written word is spoken, layer-local; only while highlighting. */
   word_times?: Array<{ word: number; start_us: number; end_us: number }>
 }
@@ -281,19 +281,20 @@ function motifMediaKeys(props: Record<string, unknown>, pool: Record<Uuid, Media
 }
 
 /** The highlighting and layout fields a Text layer has set. */
-function captionLook(params: TextParams): Partial<Pick<TextParams, 'highlight_color' | 'highlight_bg' | 'background' | 'words_per_line' | 'highlight_scale'>> {
+function captionLook(params: TextParams): Partial<Pick<TextParams, 'highlight_color' | 'highlight_bg' | 'background' | 'words_per_line' | 'highlight_scale' | 'word_motion'>> {
   const out: Partial<TextParams> = {}
   if (params.highlight_color) out.highlight_color = params.highlight_color
   if (params.highlight_bg) out.highlight_bg = params.highlight_bg
   if (params.background) out.background = params.background
   if (params.words_per_line) out.words_per_line = params.words_per_line
   if (params.highlight_scale) out.highlight_scale = params.highlight_scale
+  if (params.word_motion) out.word_motion = params.word_motion
   return out
 }
 
 /** A highlighting caption also carries when each of its words is spoken. */
 function withWordTimes(view: LayerParamsView, l: Layer): LayerParamsView {
-  if (view.kind !== 'Text' || !(view.highlight_color || view.highlight_bg || view.highlight_scale)) return view
+  if (view.kind !== 'Text' || !(view.highlight_color || view.highlight_bg || view.highlight_scale || view.word_motion)) return view
   const timing = readCaptionTiming(l.metadata[CAPTION_TIMING_KEY])
   const times = timing && captionWordTimes(timing, view.content)
   return times ? { ...view, word_times: times } : view
@@ -432,6 +433,9 @@ export interface MediaSummary {
    *  item is not `available` either (ADR 0153). */
   changed?: boolean
   content_hash?: string | null
+  imported_at?: string
+  bin?: string
+  fps?: number | null
   decode_route: DecodeRoute
   codec: string | null; pix_fmt: string | null; color_matrix: string | null; color_range: string | null
   color_primaries: string | null; color_transfer: string | null; video_start_pts_us: number | null
@@ -516,6 +520,7 @@ export function buildProjectSummary(
       start_pts_us: m.metadata.start_pts_us ?? null,
       container_duration_us: m.metadata.container_duration_us ?? null,
       width: (video?.width as number | undefined) ?? null, height: (video?.height as number | undefined) ?? null,
+      imported_at: m.imported_at, ...(m.bin ? { bin: m.bin } : {}), fps: typeof video?.fps_num === 'number' && typeof video.fps_den === 'number' && video.fps_den > 0 ? video.fps_num / video.fps_den : null,
       size_bytes: m.file_size, available: source === 'present', ...(source === 'changed' ? { changed: true } : {}),
       content_hash: /^[a-f0-9]{64}$/i.test(m.file_hash_blake3) ? m.file_hash_blake3 : null,
       decode_route: routeForSummary(m.decode_route, f),

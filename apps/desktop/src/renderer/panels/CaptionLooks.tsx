@@ -9,12 +9,13 @@ import { listen, type UnlistenFn } from '@/bridge/events'
 import { BUNDLED_FONT_CATALOG } from '../../shared/bundledFontCatalog'
 import { CAPTION_STYLES, type CaptionStyle, type StyleColor } from '../../shared/captionStyles'
 import { MODEL_EVENTS, type ModelsView } from '../../shared/inference-models'
-import { TEXT_INTROS } from '../../shared/textAnimation'
+import { TEXT_INTROS, WORD_MOTIONS } from '../../shared/textAnimation'
 import { commandRegistryVersion, getCommand, subscribeCommandRegistry } from '../commands/registry'
 import { tryMutate } from '../errors/tryMutate'
 import { modelsList, modelsUse, restyleCaptions } from '../ipc'
 import { requestSettings } from '../settings/settingsRequest'
 import { useAutoCaptionState } from '../speech/autoCaptionEligibility'
+import { useCaptionTargets } from './captionScope'
 import { useCaptionChoice, type CaptionChoice } from './captionLookStore'
 
 const HEBREW_MODEL = 'ivrit-turbo'
@@ -112,9 +113,10 @@ export function CaptionLooks({ hasCaptions, onMutated }: { hasCaptions: boolean;
   const transcribe = getCommand('autoCaptionSelected')
   const hebrewUi = i18n.language.startsWith('he')
 
+  const targets = useCaptionTargets()
   const apply = (change: CaptionChoice) => {
     pick(change)
-    if (hasCaptions) void tryMutate(() => restyleCaptions(change).then(onMutated), 'Restyle captions')
+    if (hasCaptions) void tryMutate(() => restyleCaptions(change, targets).then(onMutated), 'Restyle captions')
   }
 
   return (
@@ -178,6 +180,16 @@ export function CaptionLooks({ hasCaptions, onMutated }: { hasCaptions: boolean;
       )}
 
       {tab === 'motion' && (
+        <>
+        <h3 className="library-heading">{t('caption_looks.words')}</h3>
+        <div className="caption-grid caption-grid--motion">
+          {[null, ...WORD_MOTIONS].map((motion) => (
+            <button key={motion ?? 'none'} type="button" data-word-motion={motion ?? 'none'} aria-pressed={(choice.word_motion ?? null) === motion} onClick={() => apply({ word_motion: motion })}>
+              <span className="caption-name">{motion ? t(`caption_looks.word_${motion}`) : t('caption_looks.words_none')}</span>
+            </button>
+          ))}
+        </div>
+        <h3 className="library-heading">{t('caption_looks.whole')}</h3>
         <div className="caption-grid caption-grid--motion">
           {[null, ...TEXT_INTROS].map((intro) => (
             <button key={intro ?? 'none'} type="button" data-intro={intro ?? 'none'} aria-pressed={choice.intro === intro} onClick={() => apply({ intro })}>
@@ -185,6 +197,7 @@ export function CaptionLooks({ hasCaptions, onMutated }: { hasCaptions: boolean;
             </button>
           ))}
         </div>
+        </>
       )}
     </div>
   )

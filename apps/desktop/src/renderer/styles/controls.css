@@ -762,7 +762,7 @@
 
 .recording-source[data-checked] {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 .recording-source:focus-visible {

@@ -11,9 +11,10 @@ const EXPECTED_TOOL_NAMES = new Set<string>([
   // table-exec tools
   'set_position', 'translate_position',
   'add_track', 'delete_track', 'rename_track', 'paste_layers', 'move_track', 'set_track_flags',
-  'rename_layer', 'set_layer_flags', 'update_layer_params', 'frame_layers', 'freeze_frame', 'detach_audio', 'apply_effect_set', 'paste_attributes', 'save_clip_audio', 'reverse_clip',
+  'rename_layer', 'set_layer_flags', 'update_layer_params', 'frame_layers', 'freeze_frame', 'detach_audio', 'apply_effect_set', 'organize_media', 'replace_media', 'paste_attributes', 'save_clip_audio', 'reverse_clip',
   'move_layers', 'shift_layers', 'restack_layer', 'trim_layer', 'delete_layers',
-  'merge_captions',
+  'merge_captions', 'split_caption', 'replace_in_captions', 'wrap_captions',
+  'add_title', 'set_text_look', 'save_text_look', 'list_library',
   'set_caption_highlight',
   'set_caption_look',
   'cut_to_beat', 'normalize_loudness', 'duck_music',

@@ -19,12 +19,15 @@ const SHADE: Rgba = { r: 0, g: 0, b: 0, a: 170 };
 
 export function CaptionsStyleExtra({
   first,
+  targets,
   compositionId,
   compositionHeight,
   onMutated,
 }: {
   /** The first caption, whose look seeds the controls. */
   first: LayerSummary;
+  /** The captions the controls act on; null is all of them. */
+  targets: string[] | null;
   compositionId: string;
   compositionHeight: number;
   onMutated: () => Promise<void>;
@@ -41,7 +44,7 @@ export function CaptionsStyleExtra({
   }, [seedPerLine, seedHeight]);
 
   const restyle = (patch: CaptionStylePatch) =>
-    tryMutate(() => restyleCaptions(patch).then(onMutated), "Restyle captions");
+    tryMutate(() => restyleCaptions(patch, targets).then(onMutated), "Restyle captions");
 
   const boxes = [
     { key: "highlight_color", label: t("captions.highlight_color"), colour: look?.highlight_color, usual: YELLOW },
@@ -49,8 +52,8 @@ export function CaptionsStyleExtra({
     { key: "background", label: t("captions.background"), colour: look?.background, usual: SHADE },
   ] as const;
 
-  const saveSrt = async () => {
-    const path = await save({ defaultPath: "captions.srt", filters: [{ name: "SRT", extensions: ["srt"] }] });
+  const saveAs = async (kind: "srt" | "txt") => {
+    const path = await save({ defaultPath: `captions.${kind}`, filters: [{ name: kind.toUpperCase(), extensions: [kind] }] });
     if (path) await tryMutate(() => saveCaptionsSrt(path, compositionId), "Export captions");
   };
 
@@ -110,9 +113,8 @@ export function CaptionsStyleExtra({
           )}
         </div>
       ))}
-      <Button variant="outline" onClick={() => void saveSrt()}>
-        {t("captions.export_srt")}
-      </Button>
+      <Button variant="outline" onClick={() => void saveAs("srt")}>{t("captions.export_srt")}</Button>
+      <Button variant="outline" onClick={() => void saveAs("txt")}>{t("captions.export_txt")}</Button>
     </>
   );
 }

@@ -1,6 +1,6 @@
 // apps/desktop/src/main/state/model.ts
 import type { BlendMode } from '../../shared/blendModes'
-import type { TextEasing } from '../../shared/textAnimation'
+import type { TextEasing, WordMotion } from '../../shared/textAnimation'
 import type { IdGen } from './ids'
 import type { DecodeRoute } from '../../shared/decode-route'
 import type { Animated } from '../../shared/keyframe'
@@ -88,6 +88,8 @@ export interface TextParams {
    *  timing), a box behind every line, and a fixed number of words to a line.
    *  Absent = off. */
   highlight_color?: Rgba; highlight_bg?: Rgba; background?: Rgba; words_per_line?: number; highlight_scale?: number
+  /** How a caption's words come on as they are spoken; absent = all at once. */
+  word_motion?: WordMotion
   /** Layout box in composition px, LOCAL (pre-`scale`). Which fields are set IS
    *  the resize mode — no enum to contradict them: (null, null) auto width,
    *  (set, null) auto height (wraps), (set, set) fixed (wraps and shrinks to
@@ -257,6 +259,9 @@ export interface MediaItem {
   id: Uuid; label: string | null; path_abs: string; path_rel: ProjectPath | null; kind: 'Video' | 'Audio' | 'Image' | 'Subtitle'
   metadata: MediaMetadata; file_hash_blake3: string; file_size: number; file_mtime: number
   imported_at: string
+  /** The bin it is kept in, by name; absent outside every bin. A bin is there
+   *  while something is in it. */
+  bin?: string
   /** Where preview/export decode from + proxy readiness. Mirrors Rust
    *  `MediaItem.decode_route`; see ../../shared/decode-route. */
   decode_route: DecodeRoute

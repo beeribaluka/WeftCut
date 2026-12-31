@@ -35,7 +35,7 @@ import { checkComposition } from '../lint/checkComposition'
 import { DEFAULT_MARKER_COLOR, applyAddGroupLayer, applyAddLayer, applyAddMarker, applyAddTrack, colorParams, textParamsDefault } from './mutations/add'
 import { applyMoveLayer, applyMoveLayerSet, applyMoveLayers, applyMoveLayersToNewTrack, type MovePlacement, type MoveSetRequest, type MoveSetResult } from './mutations/move'
 import { applyShiftLayersFrom, type ShiftLayersResult } from './mutations/shift'
-import { formatSrt, formatVtt } from '../../shared/subtitleFormat'
+import { formatSrt, formatTxt, formatVtt } from '../../shared/subtitleFormat'
 import { applyRestackLayer, applyRestackLayerAgainstTrack, type RestackPosition } from './mutations/restack'
 import { applyTrimLayer } from './mutations/trim'
 import { applyDeleteLayer } from './mutations/delete'
@@ -80,6 +80,9 @@ import { applySetPosition, applyTranslatePath, applyTranslatePosition } from './
 import { applyCutToBeat } from './mutations/cutToBeat'
 import { applyEffectSet, parseEffectSet } from './mutations/effectSet'
 import { sourceDurationUs } from './mutations/helpers'
+import { applyAddTitle, applySetTextLook, textLookRecord, type AddTitleArgs } from './mutations/titles'
+import type { UserLibrary } from '../userLibrary'
+import { applyReplaceInCaptions, applySplitCaption, applyWrapCaptions, type CaptionReplace, type CaptionReplaceResult } from './mutations/captionEdit'
 import { applyTextCorrection, applyTranscripts, sourceSignature, type CorrectionMode } from './mutations/textCorrection'
 import { CORRECTION_SCRIPT_MAX, type TextCorrectionExpectation } from '../../shared/textCorrectionRequest'
 import type { TranscriptPayload } from '../../shared/captionTiming'
@@ -201,6 +204,8 @@ export interface ActorOptions {
   audioTracksBelow?: () => boolean
   /** Live default for authored text, shared by UI and MCP. */
   defaultTextFont?: () => string | undefined
+  /** The person's own library (`main/userLibrary.ts`): saved text looks. */
+  library?: Pick<UserLibrary, 'get' | 'saveLook' | 'sounds'>
   /** The project's merged style tokens (`project://taste`), which new layers
    *  are born in. Absent (tests, a bare actor): today's defaults. */
   tasteTokens?: () => Tokens | null
@@ -984,6 +989,40 @@ export function createActor(opts: ActorOptions): ActorHandle {
     commit(removedMediaSummary(id, referencing.length), affected, { kind: 'Coarse' }, (d) => {
       for (const layerId of referencing) applyDeleteLayer(d, layerId)
       delete d.media_pool[id]
+    })
+  }
+
+  // ── set_media_bin — UNRECORDED: how the pool is sorted, not an edit of the
+  //    timeline. ──
+  function setMediaBin(ids: Uuid[], bin: string | null): void {
+    opts.assertWritable?.()
+    const name = bin?.trim() || null
+    if (name && name.length > 60) throw new CommandFailure({ error: 'InvalidArgument', field: 'bin', detail: 'a bin name is at most 60 characters' })
+    const pool = { ...current().media_pool }
+    for (const id of ids) {
+      const item = pool[id]
+      if (!item) throw new CommandFailure({ error: 'MediaNotFound', media: id })
+      const { bin: _old, ...rest } = item
+      pool[id] = name ? { ...rest, bin: name } : rest
+    }
+    history.replaceMediaPoolEverywhere(pool)
+    broadcastUnrecorded('Sorted media', current())
+  }
+
+  // ── replace_media — RECORDED: every clip that plays one item plays another,
+  //    its place, look and sound kept. The old item stays in the pool. ──
+  function replaceMedia(from: Uuid, to: Uuid): void {
+    const cur = current()
+    for (const id of [from, to]) if (!(id in cur.media_pool)) throw new CommandFailure({ error: 'MediaNotFound', media: id })
+    const layers = referencingLayers(cur, from)
+    if (layers.length === 0) throw new CommandFailure({ error: 'InvalidArgument', field: 'media_id', detail: `no layer plays media ${from}` })
+    commit(HISTORY_SUMMARY.mediaReplace, layerRefs(layers), { kind: 'Coarse' }, (d) => {
+      for (const id of layers) {
+        const { layer } = requireLayer(d, id)
+        // A linked partner may have moved with an earlier one.
+        if (!('media' in layer.params) || layer.params.media !== from) continue
+        applyUpdateLayerParams(d, id, { kind: layer.params.kind, media_id: to } as LayerParamsPatch, motifCatalog)
+      }
     })
   }
 
@@ -1841,6 +1880,8 @@ export function createActor(opts: ActorOptions): ActorHandle {
         case 'set_media_workspace_paths': setMediaWorkspacePaths(a.media as Uuid, a.paths as WorkspacePaths); return { ok: true, value: null }
         case 'set_media_hash': setMediaHash(a.media as Uuid, a.file_hash_blake3 as string); return { ok: true, value: null }
         case 'rebase_media': rebaseMedia(a.project_dir as string, a.derivatives as Record<Uuid, MediaDerivativesPatch>, a.platform as PathPlatform | undefined); return { ok: true, value: null }
+        case 'set_media_bin': setMediaBin([...new Set((a.media as Uuid[]) ?? [])], (a.bin as string | null) ?? null); return { ok: true, value: null }
+        case 'replace_media': replaceMedia(a.from as Uuid, a.to as Uuid); return { ok: true, value: null }
         case 'remove_media': removeMedia(a.media as Uuid, (a.force as boolean) ?? false); return { ok: true, value: null }
         case 'set_role_gain': setRoleGain(a.role as string, parseNum(a.gain_db, 'gain_db')); return { ok: true, value: null }
         case 'update_role_flags': updateRoleFlags(a.role as string, a.patch as RoleFlagsPatch); return { ok: true, value: null }
@@ -1893,6 +1934,39 @@ export function createActor(opts: ActorOptions): ActorHandle {
           const value = commit(HISTORY_SUMMARY.captionMerge, (res: MergeCaptionsResult) => layerRefs([res.layer, ...res.removed]), { kind: 'Coarse' }, (d) => applyMergeCaptions(d, a.layers as Uuid[]))
           return { ok: true, value }
         }
+        case 'add_title':
+          return { ok: true, value: commit(HISTORY_SUMMARY.titleAdd, layerRefs, { kind: 'Coarse' }, (d) => applyAddTitle(d, idGen, a as unknown as AddTitleArgs, opts.library?.get().text_looks ?? [])) }
+        case 'set_text_look':
+          commit(HISTORY_SUMMARY.textLook, layerRefs(a.layer_ids as Uuid[]), { kind: 'Coarse' }, (d) => applySetTextLook(d, idGen, a.layer_ids as Uuid[], (a.design as string | null) ?? null, (a.font as string | null) ?? null, opts.library?.get().text_looks ?? []))
+          return { ok: true, value: null }
+        // Kept outside the project, so nothing is recorded.
+        case 'save_text_look': {
+          if (!opts.library) throw new CommandFailure({ error: 'InvalidArgument', field: 'name', detail: 'there is no library to save to' })
+          const preset = opts.library.saveLook(parseStr(a.name, 'name'), textLookRecord(requireLayer(current(), a.layer as Uuid).layer))
+          return { ok: true, value: preset.name }
+        }
+        // One cue written by hand, on the first caption lane with room.
+        case 'add_caption': {
+          const comp = scopeComposition(current(), a.composition_id as Uuid | null)
+          const start = parseNum(a.t_start_us, 't_start_us'), end = parseNum(a.t_end_us, 't_end_us')
+          const text = parseStr(a.text, 'text')
+          if (!text.trim()) throw new CommandFailure({ error: 'InvalidArgument', field: 'text', detail: 'a caption needs text' })
+          if (!(start >= 0 && end > start)) throw new CommandFailure({ error: 'InvalidArgument', field: 't_end_us', detail: 't_end_us must be after t_start_us, which is 0 or more' })
+          const like = captionTracks(current()).flatMap((t) => t.layers).find((l) => l.params.kind === 'Text')
+          return { ok: true, value: commit(HISTORY_SUMMARY.captionAdd, layerRef, { kind: 'Coarse' }, (d) => {
+            // It is dressed like the captions already there.
+            const before = new Set(captionTracks(d).flatMap((t) => t.layers.map((l) => l.id)))
+            applyAddCaptionTrack(d, idGen, [{ text, start_us: start, end_us: end }], comp.width, comp.height, null, comp.id,
+              like ? () => ({ ...(structuredClone(like.params) as TextParams), content: text }) : undefined)
+            return captionTracks(d).flatMap((t) => t.layers).find((l) => !before.has(l.id))!.id
+          }) }
+        }
+        case 'split_caption':
+          return { ok: true, value: commit(HISTORY_SUMMARY.captionSplit, (res: { left: Uuid; right: Uuid }) => layerRefs([res.left, res.right]), { kind: 'Coarse' }, (d) => applySplitCaption(d, idGen, a.layer as Uuid, a.after_word as number)) }
+        case 'replace_in_captions':
+          return { ok: true, value: commit(HISTORY_SUMMARY.captionReplace, (res: CaptionReplaceResult) => layerRefs([...res.layers, ...res.removed]), { kind: 'Coarse' }, (d) => applyReplaceInCaptions(d, a.request as CaptionReplace, (a.layer_ids as Uuid[] | null | undefined) ?? null)) }
+        case 'wrap_captions':
+          return { ok: true, value: commit(HISTORY_SUMMARY.captionWrap, (res: { layers: Uuid[]; added: Uuid[] }) => layerRefs([...res.layers, ...res.added]), { kind: 'Coarse' }, (d) => applyWrapCaptions(d, idGen, a.max_chars as number, a.max_lines as number, (a.layer_ids as Uuid[] | null | undefined) ?? null)) }
         // The project's Motif table (spec § Project Motifs). Each entry is a
         // folder the host has already written: these record what it holds.
         case 'set_project_motif': {
@@ -1973,19 +2047,9 @@ export function createActor(opts: ActorOptions): ActorHandle {
           const t1 = t0 + dur
           const trackId = wireArgs.trackId !== undefined ? parseUuid(wireArgs.trackId, 'trackId') : pickFreeOverlayTrack(scope, t0, t1)
           const params = prodColorParams(wireArgs, scope)
-          if (trackId !== null) {
-            const id = commit(HISTORY_SUMMARY.layerAdd, layerRef, { kind: 'Coarse' }, (d) =>
-              applyAddLayer(d, idGen, trackId, params, t0, t1))
-            return { ok: true, value: id }
-          }
-          // No free track — spawn one in its OWN commit (the track add is a
-          // separate commit, so it gets its own op_id), THEN add the layer in a
-          // second commit. Two op_ids. `label: null` leaves the new lane's name
-          // to be derived from its position (docs/data-model.md#track).
-          const newTrackId = commit(HISTORY_SUMMARY.trackAdd, trackRef, { kind: 'Coarse' }, (d) =>
-            applyAddTrack(d, idGen, null, undefined, scope.id))
+          // The lane it needs comes with it: one edit, one undo.
           const id = commit(HISTORY_SUMMARY.layerAdd, layerRef, { kind: 'Coarse' }, (d) =>
-            applyAddLayer(d, idGen, newTrackId, params, t0, t1))
+            applyAddLayer(d, idGen, trackId ?? applyAddTrack(d, idGen, null, undefined, scope.id), params, t0, t1))
           return { ok: true, value: id }
         }
         case 'add_text_layer': {
@@ -1996,16 +2060,8 @@ export function createActor(opts: ActorOptions): ActorHandle {
           const t1 = t0 + dur
           const trackId = wireArgs.trackId !== undefined ? parseUuid(wireArgs.trackId, 'trackId') : pickFreeOverlayTrack(scope, t0, t1)
           const params = prodTextParams(wireArgs, scope, opts.defaultTextFont?.(), opts.tasteTokens?.())
-          if (trackId !== null) {
-            const id = commit(HISTORY_SUMMARY.layerAdd, layerRef, { kind: 'Coarse' }, (d) =>
-              applyAddLayer(d, idGen, trackId, params, t0, t1))
-            return { ok: true, value: id }
-          }
-          // No free track — same two-commit pattern as add_color_layer above.
-          const newTrackId = commit(HISTORY_SUMMARY.trackAdd, trackRef, { kind: 'Coarse' }, (d) =>
-            applyAddTrack(d, idGen, null, undefined, scope.id))
           const id = commit(HISTORY_SUMMARY.layerAdd, layerRef, { kind: 'Coarse' }, (d) =>
-            applyAddLayer(d, idGen, newTrackId, params, t0, t1))
+            applyAddLayer(d, idGen, trackId ?? applyAddTrack(d, idGen, null, undefined, scope.id), params, t0, t1))
           return { ok: true, value: id }
         }
         case 'paste_layer': {
@@ -2040,30 +2096,42 @@ export function createActor(opts: ActorOptions): ActorHandle {
           return { ok: true, value: id }
         }
         case 'add_media_layer': {
-          // add_media_layer: track_id required, kind-matched
-          // params. When auto-pair fires (Video + audio.is_some() + setting on):
-          // THREE separate commits (three op_ids) — add video layer, add audio
-          // layer (role=dialogue) on the SAME track and span, then links_create.
-          const trackId = parseUuid(wireArgs.trackId, 'trackId')
+          // A pool item placed on the timeline, whole or a part of it, with a
+          // video's own sound beside it and linked: ONE commit, so one undo
+          // takes all of it off. A named lane is taken as named; without one
+          // the clip goes to the main lane where that is free, else above.
+          const named = wireArgs.trackId === undefined || wireArgs.trackId === null ? null : parseUuid(wireArgs.trackId, 'trackId')
+          const scope = named !== null ? requireTrack(current(), named).comp : scopeComposition(current(), wireCompositionId(wireArgs))
           const t0 = parseNum(wireArgs.tStartUs, 'tStartUs')
-          const { params, durationUs, autoPairAudio } = prodMediaLayer(wireArgs, current(), requireTrack(current(), trackId).comp)
-          const t1 = t0 + durationUs
-          const videoId = commit(HISTORY_SUMMARY.layerAdd, layerRef, { kind: 'Coarse' }, (d) =>
-            applyAddLayer(d, idGen, trackId, params, t0, t1))
-          if (autoPairAudio !== null) {
-            const audioId = commit(HISTORY_SUMMARY.layerAdd, layerRef, { kind: 'Coarse' }, (d) =>
-              applyAddLayer(d, idGen, trackId, autoPairAudio, t0, t1))
-            commit(HISTORY_SUMMARY.linkCreate, layerRefs([videoId, audioId]), { kind: 'Coarse' }, (d) =>
-              applyLinksCreate(d, idGen, [videoId, audioId], false))
+          const media = prodMediaLayer(wireArgs, current(), scope)
+          const srcIn = parseNumOpt(wireArgs.srcInUs, 'srcInUs') ?? 0
+          const srcOut = parseNumOpt(wireArgs.srcOutUs, 'srcOutUs') ?? media.durationUs
+          if (!Number.isInteger(srcIn) || !Number.isInteger(srcOut) || srcIn < 0 || srcOut <= srcIn || srcOut > media.durationUs)
+            throw new CommandFailure({ error: 'InvalidArgument', field: 'srcInUs', detail: `srcInUs and srcOutUs are whole µs with 0 ≤ in < out ≤ ${media.durationUs}` })
+          const part = (params: LayerParams): LayerParams => {
+            const headed = srcIn > 0 ? trimmedHead(params, srcIn) : params
+            return srcOut < media.durationUs && 'src_out_us' in headed ? { ...headed, src_out_us: srcOut } as LayerParams : headed
           }
-          return { ok: true, value: videoId }
+          const t1 = t0 + srcOut - srcIn
+          const free = (t: (typeof scope.tracks)[number]) => !t.locked && t.enabled && t.layers.every((l) => t1 <= l.t_start_us || l.t_end_us <= t0)
+          const home = scope.tracks.find((t) => t.role === (media.params.kind === 'Audio' ? 'AudioA' : 'ARoll'))
+          const lane = named ?? (home && free(home) ? home.id : pickFreeOverlayTrack(scope, t0, t1))
+          const placed = commit(HISTORY_SUMMARY.layerAdd, layerRefs, { kind: 'Coarse' }, (d) => {
+            const track = lane ?? applyAddTrack(d, idGen, null, undefined, scope.id)
+            const clip = applyAddLayer(d, idGen, track, part(media.params), t0, t1)
+            if (media.autoPairAudio === null) return [clip]
+            const audio = applyAddLayer(d, idGen, track, part(media.autoPairAudio), t0, t1)
+            applyLinksCreate(d, idGen, [clip, audio], false)
+            return [clip, audio]
+          })
+          return { ok: true, value: placed[0] }
         }
         case 'place_recording': {
           // A finished recording placed on the timeline: a fresh top track of
           // the named composition, the clip, and for a video with sound its
-          // paired audio and link on that track — ONE commit, unlike
-          // add_media_layer's three, so one undo takes the take off the
-          // timeline and leaves its file in the pool (ADR 0202). `srcInUs`
+          // paired audio and link on that track — ONE commit, so one undo
+          // takes the take off the timeline and leaves its file in the pool
+          // (ADR 0202). `srcInUs`
           // trims the head of a take aligned to start before the
           // composition's 0, and carries an aligned start's part of a frame.
           const scope = scopeComposition(current(), wireCompositionId(wireArgs))
@@ -2449,6 +2517,18 @@ export function createActor(opts: ActorOptions): ActorHandle {
           if (label.trim() === '') return { ok: false, error: { code: 'invalid_params', message: 'label must be non-empty' } }
           return { ok: true, result: toolRecord({ checkpoint_id: checkpoint(label), label }) }
         }
+        case 'list_library': {
+          const { query } = mcpDef('list_library').parseDedicated!(a) as { query: string }
+          const own = opts.library?.get()
+          const asked = query.trim().toLocaleLowerCase()
+          let room = 300
+          const sound_folders = (own?.sound_folders ?? []).map((folder) => {
+            const sounds = opts.library!.sounds(folder).filter((s) => !asked || `${s.inside}/${s.name}`.toLocaleLowerCase().includes(asked)).slice(0, room).map(({ name, path }) => ({ name, path }))
+            room -= sounds.length
+            return { folder, sounds }
+          })
+          return { ok: true, result: toolRecord({ text_looks: (own?.text_looks ?? []).map((l) => ({ name: l.name, design: `preset:${l.name}` })), sound_folders }) }
+        }
         // export_captions — the caption corpus of one composition (or one of its
         // caption lanes) as an SRT or WebVTT body: a read, nothing recorded.
         case 'export_captions': {
@@ -2468,8 +2548,8 @@ export function createActor(opts: ActorOptions): ActorHandle {
           if (range && range.t_end_us <= range.t_start_us) throw new McpArgError(`range ${asked!.t_start_us}–${asked!.t_end_us} µs is empty after frame snapping`, 'range')
           const cues = range ? all.filter((c) => c.end_us > range.t_start_us && c.start_us < range.t_end_us)
             .map((c) => ({ ...c, start_us: Math.max(c.start_us, range.t_start_us) - range.t_start_us, end_us: Math.min(c.end_us, range.t_end_us) - range.t_start_us })) : all
-          const format = p.format as 'srt' | 'vtt'
-          return { ok: true, result: toolRecord({ format, cues: cues.length, body: format === 'vtt' ? formatVtt(cues) : formatSrt(cues), ...(range ? { range } : {}) }) }
+          const format = p.format as 'srt' | 'vtt' | 'txt'
+          return { ok: true, result: toolRecord({ format, cues: cues.length, body: format === 'txt' ? formatTxt(cues) : format === 'vtt' ? formatVtt(cues) : formatSrt(cues), ...(range ? { range } : {}) }) }
         }
         case 'restore_checkpoint': {
           const p = mcpDef('restore_checkpoint').parseDedicated!(a)

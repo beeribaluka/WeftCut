@@ -11,7 +11,7 @@
 // Each caption cue is a first-class Text Layer built by `apply_subtitles` (a
 // pooled subtitle document) or `apply_transcripts` (a transcription).
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { tryMutate } from "../errors/tryMutate";
 import { useOpenComposition } from "../state/projectStore";
@@ -20,10 +20,13 @@ import { AppColorField, hexToRgba, rgbaToHex } from "../components/AppColorField
 import { AppNumberField } from "../components/AppNumberField";
 import { CaptionsStyleExtra } from "./CaptionsStyleExtra";
 import { CaptionLooks } from "./CaptionLooks";
+import { CaptionTools } from "./CaptionTools";
+import { useCaptionScope, useCaptionTargets, useSelectedCaptions } from "./captionScope";
+import { AppTimecodeField } from "../components/AppTimecodeField";
 import { TextCorrectionDialog } from "../speech/TextCorrectionDialog";
 import { Button } from "../components/ui/button";
 import { AppIcon } from "../components/AppIcon";
-import { SpellCheckIcon } from "lucide-react";
+import { Combine, Scissors, SpellCheckIcon } from "lucide-react";
 import { useProjectStore } from "../state/projectStore";
 import { ComputeJobStatus } from "../compute/ComputeJobStatus";
 import { useComputeJobsStore } from "../compute/computeJobsStore";
@@ -34,6 +37,9 @@ import "../compute/compute.css";
 import {
   updateLayerParams,
   restyleCaptions,
+  mergeCaptions,
+  splitCaption,
+  trimLayer,
   trackStatic,
   type CompositionSummary,
   type LayerSummary,
@@ -63,7 +69,14 @@ function CaptionCueRow({
   selected,
   onActivate,
   onCommit,
+  fps,
+  nextId,
+  onEdit,
 }: {
+  fps: [number, number];
+  /** The next cue of the same lane, which this one can take in. */
+  nextId: string | null;
+  onEdit: (what: string, edit: () => Promise<unknown>) => void;
   cue: CaptionCue;
   selected: boolean;
   onActivate: (cue: CaptionCue) => void;
@@ -73,6 +86,15 @@ function CaptionCueRow({
   const { layer } = cue;
   const content = layer.params.kind === "Text" ? layer.params.content : "";
   const [draft, setDraft] = useState(content);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const words = draft.split(/\s+/).filter(Boolean).length;
+  /** After which word the cut falls: the one the text cursor is in or behind,
+   *  or the middle when it was not placed. */
+  const cut = () => {
+    const caret = field.current?.selectionStart ?? 0;
+    const kept = caret > 0 && caret < draft.length ? draft.slice(0, caret).split(/\s+/).filter(Boolean).length : Math.ceil(words / 2);
+    return Math.min(words - 1, Math.max(1, kept));
+  };
 
   // Undo/redo and external edits replace the authoritative cue content. Keep
   // the input draft aligned whenever that value changes; ordinary keystrokes
@@ -89,15 +111,37 @@ function CaptionCueRow({
       >
         {fmtTc(layer.t_start_us)}
       </button>
-      <input
-        className="app-input caption-text"
-        value={draft}
-        aria-label={`${t("captions.title")} ${fmtTc(layer.t_start_us)}`}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={() => {
-          if (draft !== content) onCommit(layer.id, draft);
-        }}
-      />
+      <div className="caption-body">
+        <textarea
+          ref={field}
+          className="app-input caption-text"
+          dir="auto"
+          rows={Math.max(1, draft.split("\n").length)}
+          value={draft}
+          aria-label={`${t("captions.title")} ${fmtTc(layer.t_start_us)}`}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={() => {
+            if (draft !== content) onCommit(layer.id, draft);
+          }}
+        />
+        {selected && !layer.locked && (
+          <div className="caption-tools-row">
+            <AppTimecodeField valueUs={layer.t_start_us} fpsNum={fps[0]} fpsDen={fps[1]} ariaLabel={t("captions.start")}
+              onCommit={(us) => { if (us < layer.t_end_us) onEdit("Caption time", () => trimLayer(layer.id, "in", us)); }} />
+            <span aria-hidden>-</span>
+            <AppTimecodeField valueUs={layer.t_end_us} fpsNum={fps[0]} fpsDen={fps[1]} ariaLabel={t("captions.end")}
+              onCommit={(us) => { if (us > layer.t_start_us) onEdit("Caption time", () => trimLayer(layer.id, "out", us)); }} />
+            <Button size="sm" variant="ghost" title={t("captions.split_hint")} disabled={words < 2 || draft !== content}
+              onClick={() => onEdit("Split caption", () => splitCaption(layer.id, cut()))}>
+              <AppIcon icon={Scissors} size="body" aria-hidden />{t("captions.split")}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={nextId === null}
+              onClick={() => onEdit("Merge captions", () => mergeCaptions([layer.id, nextId!]))}>
+              <AppIcon icon={Combine} size="body" aria-hidden />{t("captions.merge")}
+            </Button>
+          </div>
+        )}
+      </div>
     </li>
   );
 }
@@ -171,9 +215,13 @@ export function CaptionPanel({ onMutated, selectedLayerId, onActivateCue }: Capt
     .flatMap((tr) => tr.layers.filter((l) => l.params.kind === "Text").map((layer) => ({ layer, trackId: tr.id })))
     .sort((a, b) => a.layer.t_start_us - b.layer.t_start_us);
 
-  // Seed style controls from the first Text layer on the first caption track.
-  const firstTextParams =
-    captionTracks[0]?.layers.find((l) => l.params.kind === "Text")?.params;
+  const selectedCaptions = useSelectedCaptions();
+  const targets = useCaptionTargets();
+  // Seed style controls from the first caption they act on.
+  const first = targets
+    ? cues.find((cue) => cue.layer.id === targets[0])?.layer
+    : captionTracks[0]?.layers.find((l) => l.params.kind === "Text");
+  const firstTextParams = first?.params;
   const seedSize =
     firstTextParams?.kind === "Text" ? firstTextParams.font_size_px : 54;
   const seedColor =
@@ -206,6 +254,10 @@ export function CaptionPanel({ onMutated, selectedLayerId, onActivateCue }: Capt
     }
   };
 
+  const edit = (what: string, run: () => Promise<unknown>) => void tryMutate(() => run().then(onMutated), what);
+  const nextInLane = ({ layer, trackId }: CaptionCue): string | null =>
+    cues.find((c) => c.trackId === trackId && c.layer.t_start_us >= layer.t_end_us)?.layer.id ?? null;
+
   const activateCue = ({ layer, trackId }: CaptionCue) => {
     onActivateCue(layer.id, trackId, layer.t_start_us);
   };
@@ -213,10 +265,16 @@ export function CaptionPanel({ onMutated, selectedLayerId, onActivateCue }: Capt
   return (
     <section className="captions-panel" aria-label={t("captions.title")}>
       {projectId && correctionProject === projectId && <TextCorrectionDialog key={projectId} onClose={() => setCorrectionProject(null)} onMutated={onMutated} />}
+      {comp && <CaptionTools compositionId={comp.id} hasCaptions={cues.length > 0} onMutated={onMutated} />}
       <CaptionLooks hasCaptions={cues.length > 0} onMutated={onMutated} />
       {cues.length > 0 && (
-        // Every control here restyles the whole corpus, never the selected cue.
-        <div className="captions-toolbar" role="group" aria-label={t("captions.style_scope")} title={t("captions.style_scope")}>
+        <div className="captions-toolbar" role="group" aria-label={t(targets ? "captions.scope_selected" : "captions.style_scope")}>
+          <div className="caption-scripts">
+            <button type="button" aria-pressed={!targets} onClick={() => useCaptionScope.setState({ onlySelected: false })}>{t("captions.style_scope")}</button>
+            <button type="button" aria-pressed={!!targets} disabled={selectedCaptions.length === 0} onClick={() => useCaptionScope.setState({ onlySelected: true })}>
+              {t("captions.scope_selected")}
+            </button>
+          </div>
           <div className="captions-style-control">
             <span className="captions-style-label">{t("captions.size_label")}</span>
             <AppNumberField
@@ -228,7 +286,7 @@ export function CaptionPanel({ onMutated, selectedLayerId, onActivateCue }: Capt
               onValueChange={setFontSize}
               onCommit={(v) =>
                 void tryMutate(
-                  () => restyleCaptions({ font_size_px: v }).then(onMutated),
+                  () => restyleCaptions({ font_size_px: v }, targets).then(onMutated),
                   "Restyle captions",
                 )
               }
@@ -245,7 +303,7 @@ export function CaptionPanel({ onMutated, selectedLayerId, onActivateCue }: Capt
               onValueChange={setOutlineWidth}
               onCommit={(v) =>
                 void tryMutate(
-                  () => restyleCaptions({ outline_width: v }).then(onMutated),
+                  () => restyleCaptions({ outline_width: v }, targets).then(onMutated),
                   "Restyle captions",
                 )
               }
@@ -257,19 +315,20 @@ export function CaptionPanel({ onMutated, selectedLayerId, onActivateCue }: Capt
               value={rgbaToHex(seedColor)}
               ariaLabel={t("property_panel.color")}
               onPreview={(hex) =>
-                setColorOverride(cues.map((cue) => cue.layer.id), "color", hex === null ? null : hexToRgba(hex))
+                setColorOverride(targets ?? cues.map((cue) => cue.layer.id), "color", hex === null ? null : hexToRgba(hex))
               }
               onCommit={(hex) =>
                 tryMutate(
-                  () => restyleCaptions({ color: hexToRgba(hex) }).then(onMutated),
+                  () => restyleCaptions({ color: hexToRgba(hex) }, targets).then(onMutated),
                   "Restyle captions",
                 )
               }
             />
           </div>
-          {comp && captionTracks[0]?.layers.some((l) => l.params.kind === "Text") && (
+          {comp && first && (
             <CaptionsStyleExtra
-              first={captionTracks[0].layers.find((l) => l.params.kind === "Text")!}
+              first={first}
+              targets={targets}
               compositionId={comp.id}
               compositionHeight={comp.height}
               onMutated={onMutated}
@@ -299,6 +358,9 @@ export function CaptionPanel({ onMutated, selectedLayerId, onActivateCue }: Capt
                 selected={cue.layer.id === selectedLayerId}
                 onActivate={activateCue}
                 onCommit={commitText}
+                fps={[comp!.fps_num, comp!.fps_den]}
+                nextId={nextInLane(cue)}
+                onEdit={edit}
               />
             ))}
           </ul>

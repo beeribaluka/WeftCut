@@ -155,6 +155,9 @@ pub struct TextParams {
     /// How much the spoken word grows; absent = it keeps its size.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub highlight_scale: Option<f32>,
+    /// How a caption's words come on as they are spoken; absent = all at once.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub word_motion: Option<String>,
     /// Layout box in composition px, LOCAL (before `scale`). Which fields are
     /// set IS the resize mode — no mode enum to contradict them: `(None, None)`
     /// auto width, `(Some, None)` auto height (wraps), `(Some, Some)` fixed

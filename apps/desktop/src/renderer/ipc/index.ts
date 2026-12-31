@@ -1,7 +1,7 @@
 import type { EffectFamily, EffectStep } from "../../shared/effects/families";
 import type { ProjectBackup, ProjectCard } from "../../shared/projectLibrary";
 import type { MotifStatus } from '../../shared/motifs/projectMotifs';
-import type { TextEasing } from "../../shared/textAnimation";
+import type { TextEasing, WordMotion } from "../../shared/textAnimation";
 import type { PortabilityReport } from '../../shared/portability';
 import type { FaultEncoder } from '../../shared/exportFault';
 import type { TimingFields } from '../../shared/timeMapping'
@@ -276,6 +276,11 @@ export interface MediaSummary {
   size_bytes: number;
   /// Verified content identity. Null while the initial hash is pending.
   content_hash?: string | null;
+  imported_at?: string;
+  /// The bin it is kept in; absent outside every bin.
+  bin?: string;
+  /// Frames a second of a video.
+  fps?: number | null;
   /// False when path_abs doesn't resolve to a real file. UI surfaces a
   /// "missing source" badge; project still opens; layers referencing the
   /// missing item render placeholders.
@@ -532,6 +537,8 @@ export interface TextView {
   background?: Rgba;
   words_per_line?: number;
   highlight_scale?: number;
+  /// How a caption's words come on as they are spoken.
+  word_motion?: WordMotion;
   /// When each written word is spoken, layer-local; only while highlighting.
   word_times?: { word: number; start_us: number; end_us: number }[];
   /// The text block's placement INSIDE the box — orthogonal to `anchor_y`,
@@ -1376,6 +1383,16 @@ export async function importCancel(mediaId: string): Promise<boolean> {
 
 export async function importMedia(path: string): Promise<string> {
   return invoke<string>("import_media", { path });
+}
+
+/// Put media in a bin by name, or take them out of theirs with null.
+export async function setMediaBin(mediaIds: string[], bin: string | null): Promise<void> {
+  await invoke("set_media_bin", { mediaIds, bin });
+}
+
+/// Every clip that plays one media item plays another, as one undo step.
+export async function replaceMedia(mediaId: string, withMediaId: string): Promise<void> {
+  await invoke("replace_media", { mediaId, withMediaId });
 }
 
 /// Remove one item from the project media pool. The guarded path rejects with
@@ -3671,6 +3688,7 @@ export interface CaptionStylePatch {
   background?: Rgba | null;
   words_per_line?: number | null;
   highlight_scale?: number | null;
+  word_motion?: WordMotion | null;
   y?: number;
   font_weight?: number;
   outline_color?: Rgba;
@@ -3684,12 +3702,50 @@ export interface CaptionStylePatch {
 /// Project-wide caption restyle: patch every caption-role Track's Text layers
 /// atomically as one undo entry — the Caption Panel's corpus-level styling
 /// command.
+/// A title from a design (`shared/titleDesigns.ts`); its texts' layer ids.
+export async function addTitle(design: string, tStartUs: number, tEndUs: number, language: "he" | "en", compositionId: string | null): Promise<string[]> {
+  return invoke<string[]>("add_title", { design, tStartUs, tEndUs, language, compositionId });
+}
+
+/// Dress texts in a ready or a saved look, or in another font.
+export async function setTextLook(layerIds: string[], look: { design: string } | { font: string }): Promise<void> {
+  await invoke("set_text_look", { layerIds, ...look });
+}
+
+/// Keep how a text looks, for every project.
+export async function saveTextLook(layerId: string, name: string): Promise<void> {
+  await invoke("save_text_look", { layerId, name });
+}
+
+/// A caption written by hand, two seconds long. Resolves to its id.
+export async function addCaption(text: string, tStartUs: number, compositionId: string): Promise<string> {
+  return invoke<string>("add_caption", { text, tStartUs, tEndUs: tStartUs + 2_000_000, compositionId });
+}
+
+/// Cut a caption after its Nth word. Resolves to the second one's id.
+export async function splitCaption(layerId: string, afterWord: number): Promise<string> {
+  return (await invoke<{ right: string }>("split_caption", { layerId, afterWord })).right;
+}
+
+export async function mergeCaptions(layerIds: string[]): Promise<void> {
+  await invoke("merge_captions", { layerIds });
+}
+
+export async function replaceInCaptions(request: { find: string; replace: string; match_case: boolean; whole_word: boolean }, layerIds: string[] | null = null): Promise<{ replaced: number; layers: string[]; removed: string[] }> {
+  return invoke("replace_in_captions", { request, layerIds });
+}
+
+export async function wrapCaptions(maxChars: number, maxLines: number, layerIds: string[] | null = null): Promise<{ layers: string[]; added: string[] }> {
+  return invoke("wrap_captions", { maxChars, maxLines, layerIds });
+}
+
 export async function saveCaptionsSrt(path: string, compositionId: string): Promise<void> {
   await invoke<string>("save_captions_srt", { path, composition_id: compositionId });
 }
 
-export async function restyleCaptions(patch: CaptionStylePatch): Promise<void> {
-  return invoke<void>("restyle_captions", { patch });
+/// Every caption, or only the named ones.
+export async function restyleCaptions(patch: CaptionStylePatch, layerIds: string[] | null = null): Promise<void> {
+  return invoke<void>("restyle_captions", { patch, ...(layerIds ? { layerIds } : {}) });
 }
 
 // ============================================================

@@ -874,7 +874,8 @@ export class CompositionNode {
       const tEffects = stageNow();
       sprite.displayObject.filters = effectsFor(effects, layer, tInLayerUs, effectOpts);
       for (const filter of (sprite.displayObject.filters ?? []) as readonly unknown[]) {
-        if (filter instanceof MaskFilter || filter instanceof PictureToolFilter) filter.bind(sprite.displayObject as Sprite);
+        if (filter instanceof MaskFilter) filter.bind(sprite.displayObject as Sprite);
+        else if (filter instanceof PictureToolFilter) filter.bind(sprite.displayObject);
       }
       stageAdd(STAGE.Effects, tEffects);
     }

@@ -174,3 +174,9 @@ export function missingMotifFonts(
   }
   return out;
 }
+
+/// The regular face a family draws with, or null for one that ships with the
+/// app or draws nowhere here.
+export function familyFace(family: string, index: FontIndex): FaceIndexEntry | null {
+  return drawsFromApp(family) ? null : resolveLeaf(index, family, 400, false);
+}

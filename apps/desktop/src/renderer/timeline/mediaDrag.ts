@@ -53,6 +53,15 @@ export type MediaDragPayload =
       compositionId: string;
       label: string;
       durationUs: number;
+    }
+  /// Something from the library panels (`library/place.ts`), by its key.
+  | {
+      source: "library";
+      item: string;
+      /// Sounds share a lane with a picture; everything else does not.
+      sound: boolean;
+      label: string;
+      durationUs: number;
     };
 
 export interface MediaDragVisual {
@@ -278,6 +287,11 @@ export function parseMediaDrag(e: React.DragEvent): MediaDragPayload | null {
         ? (parsed as unknown as MediaDragPayload)
         : null;
     }
+    if (parsed.source === "library") {
+      return typeof parsed.item === "string" && typeof parsed.sound === "boolean"
+        ? (parsed as unknown as MediaDragPayload)
+        : null;
+    }
     // `source: "media"` is checked by its own fields rather than by the tag, so a
     // payload that predates the tag still parses as what it is.
     return typeof parsed.mediaId === "string" && typeof parsed.kind === "string"
@@ -291,7 +305,7 @@ export function parseMediaDrag(e: React.DragEvent): MediaDragPayload | null {
 /// A Group clip composites like any clip, so a composition drop is `visual` —
 /// the same answer `validate.ts`'s `layerOverlapClass` gives a `CompositionRef`.
 function dragOverlapClass(payload: MediaDragPayload): LayerOverlapClass {
-  return payload.source === "media" && payload.kind === "Audio"
+  return (payload.source === "media" && payload.kind === "Audio") || (payload.source === "library" && payload.sound)
     ? "audio"
     : "visual";
 }

@@ -138,3 +138,33 @@ export function filterUnusedPoolItems(
       : (mediaRefCounts.get(item.id) ?? 0) === 0,
   );
 }
+
+export const POOL_SORTS = ["name", "newest", "kind", "length"] as const;
+export type PoolSort = (typeof POOL_SORTS)[number];
+
+/// The list in another order than by name. `poolItems` already sorts by name,
+/// so that order breaks every tie. Groups count as the newest: they are made
+/// in the project, after its files came in.
+export function sortPoolItems(items: readonly PoolItem[], by: PoolSort): PoolItem[] {
+  if (by === "name") return [...items];
+  const key: Record<Exclude<PoolSort, "name">, (item: PoolItem) => string | number> = {
+    newest: (item) => (item.kind === "group" ? "\uffff" : item.media.imported_at ?? ""),
+    kind: (item) => (item.kind === "group" ? "Z" : item.media.kind),
+    length: (item) => (item.kind === "group" ? item.durationUs : item.media.duration_us ?? 0),
+  };
+  const of = key[by];
+  const way = by === "kind" ? 1 : -1;
+  return [...items].sort((a, b) => { const [x, y] = [of(a), of(b)]; return x === y ? 0 : x < y ? -way : way; });
+}
+
+export const POOL_KINDS = ["Video", "Audio", "Image", "group"] as const;
+export type PoolKind = (typeof POOL_KINDS)[number];
+
+export const poolKindOf = (item: PoolItem): string => (item.kind === "group" ? "group" : item.media.kind);
+
+/// The bins in use and how many files each holds, by name.
+export function poolBins(media: readonly MediaSummary[], collator: Intl.Collator): { name: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const m of media) if (m.bin) counts.set(m.bin, (counts.get(m.bin) ?? 0) + 1);
+  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => collator.compare(a.name, b.name));
+}

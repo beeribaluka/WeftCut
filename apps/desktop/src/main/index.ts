@@ -87,7 +87,8 @@ import type { McpLogEntryInput } from './mcp/withLog.js'
 import { ImportDiagnostics } from './importDiagnostics'
 import { recordDerivativeJob, recordDerivativePlan, resetDerivativeJobs } from './state/derivative-jobs'
 import { IMPORT_DIAGNOSTIC_MILESTONE } from '../shared/import-diagnostics'
-import { FontCatalog } from './fonts/catalog.js'
+import { FontCatalog, systemFontDirs, USER_FONTS_DIR } from './fonts/catalog.js'
+import type { LibraryRequest } from '../shared/userLibrary'
 import { ProjectFontStore } from './fonts/projectFonts.js'
 import { watchProjectFonts } from './fonts/watcher.js'
 import { setMotifFontSource } from './motif/fontProps.js'
@@ -962,7 +963,7 @@ void app.whenReady().then(async () => {
   setMotifMediaSource(() => (tsHost?.actor.snapshot().media_pool ?? null) as never, path.join(dataRoot.cacheDir, 'motif-media'))
   // One face catalog for the app: the open project's `Fonts/` and the system
   // fonts (ADR 0176). Motif hosts are served its faces.
-  const fontCatalog = new FontCatalog({ recordFile: path.join(dataRoot.cacheDir, 'font-records.json'), generation: app.getVersion() })
+  const fontCatalog = new FontCatalog({ systemDirs: [...systemFontDirs(), path.join(app.getPath('userData'), USER_FONTS_DIR)], recordFile: path.join(dataRoot.cacheDir, 'font-records.json'), generation: app.getVersion() })
   setMotifFontSource({ catalog: fontCatalog })
 
   // TS actor host: constructed unconditionally; must start BEFORE startMcpHost so
@@ -1214,6 +1215,13 @@ void app.whenReady().then(async () => {
     path: path.join(app.getPath('userData'), 'window_geometry.json'),
     dir: app.getPath('userData'),
   })
+  const { createUserLibrary } = await import('./userLibrary.js')
+  const userLibrary = createUserLibrary({
+    fs: { ...atomicFs, readDir: (dir) => fs.readdirSync(dir, { withFileTypes: true }), copy: (from, to) => fs.copyFileSync(from, to) },
+    file: path.join(app.getPath('userData'), 'library.json'),
+    fontsDir: path.join(app.getPath('userData'), USER_FONTS_DIR),
+    changed: () => broadcastEvent(BrowserWindow.getAllWindows(), 'library:changed', {}),
+  })
   // Recent-projects list + startup prefs — persists <userData>/recents.json.
   const { createRecentsStore } = await import('./recents.js')
   const recents = createRecentsStore({
@@ -1319,6 +1327,7 @@ void app.whenReady().then(async () => {
     editorUi: { read: () => editorUi.read(), walkthrough: (client, steps) => editorUi.walkthrough(client, steps) },
     fontFamilies: catalogFamilies,
     fonts: fontStore,
+    library: userLibrary,
     // Built-in style packages ride beside the built-in Motifs (electron-builder
     // extraResources); user packages live in the data root.
     styleDirs: {
@@ -3089,6 +3098,30 @@ void app.whenReady().then(async () => {
     assertFontSender(event)
     await fontCatalog.scanSystem().catch(() => {})
     return fontCatalog.listFamilies()
+  })
+  // Everything a panel asks of the person's own library (`shared/userLibrary.ts`).
+  ipcMain.handle('library', async (event, request: unknown) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame) throw new Error('Untrusted library request')
+    const ask = request as LibraryRequest
+    const word = (value: unknown): string => {
+      if (typeof value !== 'string' || !value.trim() || value.length > 4000) throw new Error('Invalid library request')
+      return value
+    }
+    switch (ask.do) {
+      case 'get': return userLibrary.get()
+      case 'favorite': return userLibrary.favorite(word(ask.key), ask.on === true)
+      case 'used': return userLibrary.used(word(ask.key))
+      case 'add_sound_folder': return userLibrary.addSoundFolder(word(ask.folder))
+      case 'remove_sound_folder': return userLibrary.removeSoundFolder(word(ask.folder))
+      case 'sounds': return userLibrary.sounds(word(ask.folder))
+      case 'remove_look': return userLibrary.removeLook(word(ask.id))
+      case 'add_fonts': {
+        const count = userLibrary.addFonts((ask.files ?? []).map(word))
+        if (count > 0) { await fontCatalog.rescanSystem(); fontStore.systemScanned() }
+        return count
+      }
+      default: throw new Error('Invalid library request')
+    }
   })
   ipcMain.handle('project-fonts:view', (event) => {
     assertFontSender(event)

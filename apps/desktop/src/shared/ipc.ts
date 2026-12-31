@@ -10,6 +10,7 @@
 // Types only — no runtime. `File` etc. resolve from DOM (both consumers are DOM
 // contexts); this file is never imported by the non-DOM main process.
 
+import type { LibraryReplies, LibraryRequest } from './userLibrary'
 import type { UpdateDownloadResult, UpdateRestartResult, UpdateResume, UpdateStatus } from './updates'
 import type { ExportDecodeOpenInfo, PlaneColor, PreviewDecodeOpenInfo, PreviewDecodeOptions } from './frameCarrier/wire'
 
@@ -376,6 +377,11 @@ export interface WeftcutApi {
   /// Open a path or URL in the OS default handler (file manager / browser), or
   /// reveal a file in the file manager (selected on Windows / macOS; Linux
   /// opens the containing folder — see main/openPath.ts).
+  /// The person's own library (`shared/userLibrary.ts`).
+  library: {
+    ask<K extends LibraryRequest['do']>(request: Extract<LibraryRequest, { do: K }>): Promise<LibraryReplies[K]>
+    onChanged(cb: () => void): () => void
+  }
   shell: { open(target: string): Promise<void>; reveal(target: string): Promise<void> }
   /// Post a desktop notification (best-effort; no-op where unsupported).
   notification: { send(opts: NotificationOpts): Promise<void> }

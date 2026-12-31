@@ -64,6 +64,7 @@ export const HISTORY_SUMMARY = {
   layerScaleLink: { key: 'history.layer.scale_link', text: 'Linked scale' },
   layerScaleUnlink: { key: 'history.layer.scale_unlink', text: 'Unlinked scale' },
   layerSeparateAudio: { key: 'history.layer.separate_audio', text: 'Separated audio' },
+  mediaReplace: { key: 'history.media.replace', text: 'Replaced a file' },
   compositionBackground: { key: 'history.composition.background', text: 'Changed the background' },
   compositionReframe: { key: 'history.composition.reframe', text: 'Changed the frame shape' },
   layerFrame: { key: 'history.layer.frame', text: 'Reframed clip' },
@@ -116,6 +117,12 @@ export const HISTORY_SUMMARY = {
   compositionDelete: { key: 'history.composition.delete', text: 'Deleted Group' },
 
   captionRestyle: { key: 'history.caption.restyle', text: 'Restyled captions' },
+  titleAdd: { key: 'history.layer.title', text: 'Added a title' },
+  textLook: { key: 'history.layer.text_look', text: 'Changed text look' },
+  captionAdd: { key: 'history.caption.add', text: 'Added a caption' },
+  captionSplit: { key: 'history.caption.split', text: 'Split a caption' },
+  captionReplace: { key: 'history.caption.replace', text: 'Replaced text in captions' },
+  captionWrap: { key: 'history.caption.wrap', text: 'Fitted caption lines' },
   captionMerge: { key: 'history.caption.merge', text: 'Merged captions' },
   styleRestyle: { key: 'history.style.restyle', text: 'Restyled to the project style' },
 

@@ -1,4 +1,5 @@
 // apps/desktop/src/main/state/ts-actor-host.ts
+import type { UserLibrary } from '../userLibrary'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { createActor, type ActorHandle, type ChangeEvent } from './actor'
 import type { Actor, EntityRef } from './history'
@@ -193,6 +194,8 @@ export interface TsActorHostDeps {
   /** App-level prefs store (config-dir JSON, owned in TS main). Optional → the
    *  'appSettings' route throws if a renderer hits it without one wired. */
   appSettings?: AppSettingsStore
+  /** The person's own library (`main/userLibrary.ts`). */
+  library?: UserLibrary
   /** Per-workspace view.json store (owned in TS main). Optional → the
    *  'viewState' route throws if a renderer hits it without one wired. */
   viewState?: ViewStateStore
@@ -426,6 +429,7 @@ export function createTsActorHost(deps: TsActorHostDeps): TsActorHost {
     autoDeleteEmptyTracks: () => deps.appSettings?.get().auto_delete_empty_tracks ?? true,
     gaplessMainTrack: () => deps.appSettings?.get().gapless_timeline ?? false,
     audioTracksBelow: () => deps.appSettings !== undefined,
+    ...(deps.library ? { library: deps.library } : {}),
     defaultTextFont: () => deps.appSettings?.get().default_text_font,
     // Read at each creation, so an edit to TASTE.md reaches the next layer
     // without a reload. `opened` is assigned below; this runs only later.

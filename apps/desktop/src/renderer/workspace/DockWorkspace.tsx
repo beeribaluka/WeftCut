@@ -54,6 +54,7 @@ import { Timeline } from "../timeline/Timeline";
 import { EditToolbar } from "../timeline/EditToolbar";
 import { TextPanel } from "../panels/TextPanel";
 import { AudioActions } from "../panels/AudioActions";
+import { SoundLibrary } from "../library/SoundLibrary";
 import { useColorTheme } from "../settings/appSettingsStore";
 import { PreviewSection } from "../app/PreviewSection";
 import { MediaDropZone, MediaPool } from "../panels/MediaPool";
@@ -461,6 +462,7 @@ function RoleMixerDockPanel() {
   return (
     <div className="weft-dock-panel-scroll">
       <AudioActions onImport={contracts.onImportMedia} />
+      <SoundLibrary onMutated={contracts.onMutated} />
       <RoleMixerPanel onMutated={contracts.onMutated} visible={runtime.isVisible} />
     </div>
   );

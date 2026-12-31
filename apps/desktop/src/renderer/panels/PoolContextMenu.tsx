@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { CircleDotIcon, CircleIcon } from "lucide-react";
 
-import { MenuHeading, MenuItem, MenuSeparator } from "../menu/Menu";
+import { MenuHeading, MenuItem, MenuSeparator, SubMenu } from "../menu/Menu";
 import { useCloseOnAnchorMove, useCursorAnchor } from "../timeline/contextMenuAnchor";
 import type { MediaSummary } from "../ipc";
 import type { GroupPoolItem } from "./poolItems";
@@ -35,6 +35,15 @@ interface MediaMenuTarget {
   canRemove: boolean;
   onProxyModeChange: (mode: MediaProxyMode) => void;
   onAnalyze: () => void;
+  /// Look at the file and pick a part of it. Null while it cannot be read.
+  onOpenSource: (() => void) | null;
+  onAddAtPlayhead: (() => void) | null;
+  onReveal: (() => void) | null;
+  bins: readonly string[];
+  onMoveToBin: (bin: string | null) => void;
+  onNewBin: () => void;
+  /// Pick another file for every clip that plays this one.
+  onReplace: () => void;
   onRemove: () => void;
 }
 
@@ -120,6 +129,20 @@ function MediaItems({ target }: { target: MediaMenuTarget }) {
   const { t } = useTranslation();
   return (
     <>
+      <MenuItem label={t("media_pool.open_source")} disabled={!target.onOpenSource} onSelect={() => target.onOpenSource?.()} />
+      <MenuItem label={t("media_pool.add_at_playhead")} disabled={!target.onAddAtPlayhead} onSelect={() => target.onAddAtPlayhead?.()} />
+      <MenuSeparator />
+      <SubMenu label={t("media_pool.move_to_bin")}>
+        {target.bins.map((bin) => (
+          <MenuItem key={bin} label={bin} checked={target.media.bin === bin} onSelect={() => target.onMoveToBin(bin)} />
+        ))}
+        {target.media.bin && <MenuItem label={t("media_pool.bin_none")} onSelect={() => target.onMoveToBin(null)} />}
+        {(target.bins.length > 0) && <MenuSeparator />}
+        <MenuItem label={t("media_pool.bin_new")} onSelect={target.onNewBin} />
+      </SubMenu>
+      <MenuItem label={t(target.media.available ? "media_pool.replace_file" : "media_pool.find_file")} onSelect={target.onReplace} />
+      <MenuItem label={t("media_pool.reveal")} disabled={!target.onReveal} onSelect={() => target.onReveal?.()} />
+      <MenuSeparator />
       {target.proxyMode !== null && (
         <>
           <MenuHeading label={t("media_pool.proxy_heading")} />

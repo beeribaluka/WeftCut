@@ -554,6 +554,8 @@ export const MCP_RESULT_READERS: Record<string, ResultReader> = {
   set_marker_anchor: (c) => ({ ...(markerRecord(c.after, str(c.args.marker_id)) ?? { marker_id: str(c.args.marker_id) }) }),
   // ── media ──
   delete_media: (c) => ({ media_id: str(c.args.media_id), deleted_layers: removedLayerIds(c.before, c.after), pruned_tracks: prunedTrackIds(c.before, c.after) }),
+  organize_media: (c) => ({ media_ids: strs(c.args.media_ids), bin: c.args.bin === null ? null : str(c.args.bin) }),
+  replace_media: (c) => ({ layers: layerRecords(c.after, [...eachLayer(c.before)].filter(({ layer }) => 'media' in layer.params && layer.params.media === c.args.media_id).map(({ layer }) => layer.id)) }),
   // ── history ──
   // The op the cursor stepped over, by name: without it an agent learns only
   // that a number moved, and has to read the history back to find out what it
@@ -565,6 +567,19 @@ export const MCP_RESULT_READERS: Record<string, ResultReader> = {
   set_caption_highlight: (c) => ({ captions: captionCueCount(c.after), restyled: typeof c.value === 'number' ? c.value : 0 }),
   set_caption_look: (c) => ({ captions: captionCueCount(c.after), restyled: typeof c.value === 'number' ? c.value : 0 }),
   restyle_captions: (c) => ({ captions: captionCueCount(c.after), restyled: typeof c.value === 'number' ? c.value : 0 }),
+  add_title: (c) => ({ layers: layerRecords(c.after, c.value as Uuid[]) }),
+  set_text_look: (c) => ({ layers: layerRecords(c.after, strs(c.args.layer_ids)) }),
+  save_text_look: (c) => ({ design: `preset:${str(c.value)}` }),
+  split_caption: (c) => {
+    const v = c.value as { left: Uuid; right: Uuid }
+    const [left, right] = [v.left, v.right].map((id) => {
+      const l = located(c.after, id)!
+      return { layer_id: id, track_id: l.trackId, t_start_us: l.layer.t_start_us, t_end_us: l.layer.t_end_us, content: l.layer.params.kind === 'Text' ? l.layer.params.content : null }
+    })
+    return { left, right }
+  },
+  replace_in_captions: (c) => c.value as { replaced: number; layers: Uuid[]; removed: Uuid[] },
+  wrap_captions: (c) => c.value as { layers: Uuid[]; added: Uuid[] },
   merge_captions: (c) => {
     const v = c.value as { layer: Uuid; removed: Uuid[] }
     const kept = located(c.after, v.layer)

@@ -1,3 +1,4 @@
+import type { LibraryReplies, LibraryRequest } from '../shared/userLibrary'
 import { contextBridge, ipcRenderer, sharedTexture, webUtils } from 'electron'
 import { installMotifFrames } from './motifFrames'
 import { MotifReadBarrier } from './motifReadBarrier'
@@ -259,6 +260,14 @@ const api: WeftcutApi = {
   // OS shell + desktop notification — native main-process concerns, handled by
   // Electron directly (no Rust round-trip; the Rust dispatcher owns project
   // state, not the OS shell).
+  library: {
+    ask: <K extends LibraryRequest['do']>(request: Extract<LibraryRequest, { do: K }>): Promise<LibraryReplies[K]> => ipcRenderer.invoke('library', request) as Promise<LibraryReplies[K]>,
+    onChanged: (cb: () => void): (() => void) => {
+      const listener = () => cb()
+      ipcRenderer.on('evt:library:changed', listener)
+      return () => { ipcRenderer.removeListener('evt:library:changed', listener) }
+    },
+  },
   shell: {
     open: (target: string): Promise<void> => ipcRenderer.invoke('shell:open', { target }) as Promise<void>,
     reveal: (target: string): Promise<void> => ipcRenderer.invoke('shell:reveal', { target }) as Promise<void>,

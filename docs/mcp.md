@@ -1062,9 +1062,19 @@ music), `normalize_loudness` (each clip's volume to a loudness target, held
 under the peak), `duck_music` (volume keys that lower music under speech), `set_caption_highlight` (word highlighting, line box,
 words per line and height of the captions), `set_caption_look { style?, font?,
 intro?, font_size_px? }` (a whole shipped caption style, or its font, entrance
-or size, on every caption as one undo step), `merge_captions`, `export_captions` (SRT/WebVTT body; a read;
+or size, on every caption as one undo step), `merge_captions`, `split_caption` (after its Nth word),
+`replace_in_captions` (find and replace), `wrap_captions` (characters per line and lines per caption; a longer
+one becomes several), `export_captions` (SRT, WebVTT or plain text body; a read;
 `range` takes `start_export`'s span, snaps it the same way, clips cues to it
 and shifts them to 0).
+
+**Titles and the user's library.** `add_title` places a ready title
+(`shared/titleDesigns.ts`): a plain size, one dressed text, or a design of up
+to three linked Text layers. `set_text_look` puts a look, a font or both on
+texts that are there; `save_text_look` keeps a text's look for every project
+and `list_library` reads those looks and the user's sound folders, whose paths
+`import_media` takes. `organize_media` files pool items into bins and
+`replace_media` swaps one item for another in every clip that plays it.
 
 **Graphic role.** Text, ImageOverlay and Motif layers carry `graphic_role`:
 `null` or a name matching `^[a-z][a-z0-9_]{0,31}$`. Built-ins: `title`,

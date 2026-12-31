@@ -71,6 +71,7 @@ describe('the read set', () => {
       get_param_track: { layer_id: layerId, param_key: 'color' }, // a Color layer animates its colour
       export_captions: { format: 'srt' },
       check_composition: {},
+      list_library: {},
     }
     // Answered by the MCP host from what it holds, never by the actor: the
     // companion link (`mcp/companionTool.ts`) and the editor's own interface

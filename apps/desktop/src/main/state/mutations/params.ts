@@ -4,7 +4,7 @@ import { approximateTime, exactTime, subtractTime, addTime, multiplyTime, compar
 import { canonicalCrop, cropProblem, type CropRect } from '../../../shared/crop'
 import type { Animated, AudioParams, AudioRole, ColorParams, Composition, CompositionRefParams, ImageOverlayParams, Layer, LayerParams, MediaItem, MotifParams, Project, Rgba, TextAlign, TextAnimPreset, TextParams, Uuid, VAlign, VideoClipParams , Shadow} from '../model'
 import { CommandFailure } from '../errors'
-import { TEXT_INTROS, TEXT_OUTROS, TEXT_EASINGS, TEXT_ANIM_MAX_US, type TextEasing } from '../../../shared/textAnimation'
+import { TEXT_INTROS, TEXT_OUTROS, TEXT_EASINGS, TEXT_ANIM_MAX_US, WORD_MOTIONS, type TextEasing, type WordMotion } from '../../../shared/textAnimation'
 import { automationGrid, snapFrameCeil, snapFrameFloor, snapOnGrid } from '../snap'
 import { authoredExtentPx, authoredValue, quantizeTrack } from '../quantize'
 import { checkLayerEditable, applyDurationAutofit, requireLayer, locateLayerIn } from './helpers'
@@ -33,7 +33,7 @@ import { BLEND_MODES, isBlendMode, type BlendMode } from '../../../shared/blendM
  *  `null` is a value distinct from absent — see the `case 'Text'` merge — and
  *  `graphic_role` (Text, ImageOverlay, Motif) is another: null clears the tag. */
 export type LayerParamsPatch =
-  | { kind: 'Text'; content?: string; font_family?: string; font_size_px?: number; font_weight?: number; italic?: boolean; shadow?: Shadow | null; color?: Rgba; x?: number; y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; align?: TextAlign; valign?: VAlign; box_w?: number | null; box_h?: number | null; line_height?: number; letter_spacing?: number; outline_width?: number; outline_color?: Rgba; graphic_role?: string | null; intro?: TextAnimPreset | null; outro?: TextAnimPreset | null; intro_us?: number | null; outro_us?: number | null; intro_easing?: TextEasing | null; outro_easing?: TextEasing | null; highlight_color?: Rgba | null; highlight_bg?: Rgba | null; background?: Rgba | null; words_per_line?: number | null; highlight_scale?: number | null }
+  | { kind: 'Text'; content?: string; font_family?: string; font_size_px?: number; font_weight?: number; italic?: boolean; shadow?: Shadow | null; color?: Rgba; x?: number; y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; align?: TextAlign; valign?: VAlign; box_w?: number | null; box_h?: number | null; line_height?: number; letter_spacing?: number; outline_width?: number; outline_color?: Rgba; graphic_role?: string | null; intro?: TextAnimPreset | null; outro?: TextAnimPreset | null; intro_us?: number | null; outro_us?: number | null; intro_easing?: TextEasing | null; outro_easing?: TextEasing | null; highlight_color?: Rgba | null; highlight_bg?: Rgba | null; background?: Rgba | null; words_per_line?: number | null; highlight_scale?: number | null; word_motion?: WordMotion | null }
   | { kind: 'VideoClip'; blend_mode?: BlendMode; media_id?: Uuid; crop?: CropRect | null; src_in_us?: number; src_out_us?: number; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; flip_h?: boolean; flip_v?: boolean; fade_in_us?: number; fade_out_us?: number }
   | { kind: 'ImageOverlay'; blend_mode?: BlendMode; media_id?: Uuid; crop?: CropRect | null; flip_h?: boolean; flip_v?: boolean; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; fade_in_us?: number; fade_out_us?: number; graphic_role?: string | null }
   | { kind: 'Motif'; x?: number; y?: number; scale_x?: number; scale_y?: number; opacity?: number; rotation_deg?: number; anchor_x?: number; anchor_y?: number; src_in_us?: number; motif_id?: string; props?: Record<string, unknown>; graphic_role?: string | null }
@@ -854,7 +854,7 @@ export const WORDS_PER_LINE_MAX = 20
 
 /** The word highlighting, background and words-per-line fields of a patch;
  *  null turns one off. */
-export function applyCaptionLook(t: TextParams, patch: { highlight_color?: Rgba | null; highlight_bg?: Rgba | null; background?: Rgba | null; words_per_line?: number | null; highlight_scale?: number | null }): void {
+export function applyCaptionLook(t: TextParams, patch: { highlight_color?: Rgba | null; highlight_bg?: Rgba | null; background?: Rgba | null; words_per_line?: number | null; highlight_scale?: number | null; word_motion?: WordMotion | null }): void {
   for (const key of ['highlight_color', 'highlight_bg', 'background'] as const) {
     const v = patch[key]
     if (v === null) delete t[key]
@@ -862,6 +862,11 @@ export function applyCaptionLook(t: TextParams, patch: { highlight_color?: Rgba 
   }
   if (patch.words_per_line === null) delete t.words_per_line
   else if (patch.words_per_line !== undefined) t.words_per_line = patch.words_per_line
+  if (patch.word_motion === null) delete t.word_motion
+  else if (patch.word_motion !== undefined) {
+    if (!(WORD_MOTIONS as readonly string[]).includes(patch.word_motion)) throw new CommandFailure({ error: 'InvalidArgument', field: 'word_motion', detail: `word_motion must be one of ${WORD_MOTIONS.join(', ')} or null` })
+    t.word_motion = patch.word_motion
+  }
   // 1 is the word's own size, so it is stored as off.
   if (patch.highlight_scale === null || patch.highlight_scale === 1) delete t.highlight_scale
   else if (patch.highlight_scale !== undefined) t.highlight_scale = Math.min(2, Math.max(1, patch.highlight_scale))

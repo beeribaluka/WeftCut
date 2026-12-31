@@ -4,7 +4,7 @@
 import { create } from 'zustand'
 import type { CaptionStylePatch } from '../ipc'
 
-export type CaptionChoice = Pick<CaptionStylePatch, 'style' | 'font_family' | 'intro'>
+export type CaptionChoice = Pick<CaptionStylePatch, 'style' | 'font_family' | 'intro' | 'word_motion'>
 
 const KEY = 'weftcut.captionChoice'
 

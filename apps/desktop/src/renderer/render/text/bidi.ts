@@ -44,6 +44,9 @@ export interface TextEffects {
     box?: string;
     /** How much the spoken word grows. */
     scale?: number;
+    /** The word a second colour is filling and how much of it is; the ones
+     *  before it are full. */
+    fill?: { word: number; share: number; color: string };
   };
   look?: TextLook;
   /** How each line, word or letter stands at this moment, in reading order. */
@@ -156,11 +159,12 @@ export function installBidiText(): void {
     }
     if (step && effects?.stage) effects.stage.at(step.line, y);
     if (step && (effects?.words || effects?.stage)) {
-      const { shown = Infinity, active, color, box, scale } = effects.words ?? {};
+      const { shown = Infinity, active, color, box, scale, fill } = effects.words ?? {};
       let before = 0;
       for (let i = 0; i < step.line; i++) before += wordCount(effects.lines[i]!);
       const paint: WordPaint = { shows: (word) => before + word < shown };
       if (color && !step.shadow) paint.colour = (word) => (before + word === active ? color : undefined);
+      if (fill && !step.shadow) paint.fill = { colour: fill.color, share: (word) => (before + word < fill.word ? 1 : before + word === fill.word ? fill.share : 0) };
       const local = active === undefined ? -1 : active - before;
       if (box && step.first && !step.shadow && local >= 0 && local < wordCount(text) && local + before < shown) {
         paint.box = { word: local, colour: box, pad: 0.12 * style.fontSize, ...lineBox(context, style, y) };

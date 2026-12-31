@@ -10,6 +10,9 @@ export interface WordPaint {
   shows(word: number): boolean;
   /** A fill colour for this word alone. */
   colour?(word: number): string | undefined;
+  /** How much of this word a second colour has filled, 0 to 1, from where the
+   *  word starts reading. */
+  fill?: { colour: string; share(word: number): number };
   /** A box behind this word, painted before any glyph of the line. */
   box?: { word: number; colour: string; top: number; height: number; pad: number };
   /** A word drawn larger about its own middle; `rise` is from the baseline to
@@ -83,6 +86,20 @@ export function drawPieces(
       if (colour) context.fillStyle = colour;
       context.fillText(piece.text, piece.left, y);
       if (colour) context.fillStyle = usual;
+      const share = paint.fill?.share(piece.word) ?? 0;
+      if (share > 0) {
+        const width = piece.right - piece.left, filled = width * Math.min(1, share);
+        context.save();
+        if (share < 1) {
+          // Well above and below any letter; only the sides matter.
+          context.beginPath();
+          context.rect(piece.rtl ? piece.right - filled : piece.left, y - width - 1000, filled, 2 * width + 2000);
+          context.clip();
+        }
+        context.fillStyle = paint.fill!.colour;
+        context.fillText(piece.text, piece.left, y);
+        context.restore();
+      }
     }
     if (pop || place) context.restore();
   }

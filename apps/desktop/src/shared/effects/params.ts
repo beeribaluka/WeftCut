@@ -72,6 +72,7 @@ export const VISUAL_EFFECT_PARAMS: Readonly<Record<string, Readonly<Record<strin
   backdrop_blur: { amount: upward(60), dim: upward(15) },
   backdrop_color: colour('', [1, 1, 1]),
   backdrop_gradient: { ...colour('', [0.98, 0.72, 0.45]), ...colour('2', [0.45, 0.35, 0.85]), angle: { default: 90, range: [-360, 360], step: 1 } },
+  gradient_fill: { ...colour('', [0.98, 0.72, 0.45]), ...colour('2', [0.45, 0.35, 0.85]), angle: { default: 90, range: [-360, 360], step: 1 } },
   text_gradient: { ...colour('', [1, 0.78, 0.35]), ...colour('2', [0.95, 0.35, 0.55]), angle: { default: 0, range: [-360, 360], step: 1 } },
   text_glow: { ...colour('', [0.45, 0.75, 1]), size: upward(40), strength: upward(60) },
   text_background: { ...colour('', [0, 0, 0]), opacity: upward(70), padding: upward(25), radius: upward(30), whole: { default: 0, range: [0, 1], step: 1 } },

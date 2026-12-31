@@ -7,7 +7,7 @@
 // Fallback constants mirror the view builder's per-property defaults
 // (`src/main/state/summary.ts`) when a track is absent (x/y/rotation -> 0,
 // scale/opacity -> 1, text WHITE, color BLACK).
-import { splitApplies, textAnimationAt, textAnimationSpans, textPartAt, textWords, type TextAnimationFrame } from "../../shared/textAnimation";
+import { splitApplies, spokenWordAt, WORD_ON_US, type WordMotion, textAnimationAt, textAnimationSpans, textPartAt, textWords, type TextAnimationFrame } from "../../shared/textAnimation";
 import type { TextUnit } from "../../shared/effects/textLook";
 import { letterCount } from "./text/letters";
 import { textLookOf, type TextLook } from "./text/textLook";
@@ -76,7 +76,9 @@ export interface ResolvedTextView
   active_word?: number;
   look?: TextLook;
   /** The entrance or exit of a split text, while it plays. */
-  parts?: { unit: TextUnit; at: (part: number, count: number) => TextAnimationFrame; key: number };
+  parts?: { unit: TextUnit; at: (part: number, count: number) => TextAnimationFrame; key: number | string };
+  /// The word a second colour is filling, how much of it, and that colour.
+  word_fill?: { word: number; share: number; color: { r: number; g: number; b: number; a: number } };
 }
 export interface ResolvedColorView extends Omit<ColorView, "color"> {
   color: Rgba;
@@ -136,6 +138,38 @@ function wordsPerLine(content: string, count: number): string {
   return lines.join("\n");
 }
 
+/// What fills the words when a caption has no highlight colour of its own.
+const FILL_COLOR = { r: 255, g: 214, b: 10, a: 255 };
+
+/// A caption's words as they are spoken: each comes on in its own way, fills
+/// with colour, or has the caption to itself.
+function playWords(resolved: ResolvedTextView, v: TextView, motion: WordMotion, times: NonNullable<TextView["word_times"]>, t: number): void {
+  const spoken = resolved.active_word;
+  if (motion === "Single") {
+    resolved.content = spoken === undefined ? "" : textWords(v.content)[spoken] ?? "";
+    if (spoken !== undefined) resolved.active_word = 0;
+    return;
+  }
+  if (motion === "Fill") {
+    const word = times.find((w) => w.word === spoken);
+    // In whole steps, so a still picture is not drawn again.
+    const share = word ? Math.round(24 * Math.min(1, Math.max(0, (t - word.start_us) / Math.max(1, word.end_us - word.start_us)))) / 24 : 0;
+    resolved.word_fill = { word: spoken ?? -1, share, color: v.highlight_color ?? FILL_COLOR };
+    // The colour travels through the word rather than lighting it at once.
+    delete resolved.highlight_color;
+    return;
+  }
+  const started = new Map(times.map((w) => [w.word, w.start_us]));
+  const since = (word: number): number => {
+    // A word with no time of its own comes with the one before it.
+    for (let w = word; w >= 0; w--) if (started.has(w)) return t - started.get(w)!;
+    return Infinity;
+  };
+  const last = times.filter((w) => w.start_us <= t).at(-1);
+  const moving = last !== undefined && t - last.start_us < WORD_ON_US;
+  resolved.parts = { unit: "word", key: moving ? t : last ? `w${last.word}` : "none", at: (part) => spokenWordAt(motion, since(part), v.font_size_px) };
+}
+
 export function resolveTextView(v: TextView, tInLayerUs: number, durUs?: number, effects: readonly EffectView[] = []): ResolvedTextView {
   const { look, split } = textLookOf(effects, tInLayerUs);
   const resolved: ResolvedTextView = {
@@ -177,7 +211,8 @@ export function resolveTextView(v: TextView, tInLayerUs: number, durUs?: number,
   // The spoken word stays lit until the next one begins.
   const spoken = v.word_times?.filter((w) => w.start_us <= tInLayerUs).at(-1);
   if (spoken) resolved.active_word = spoken.word;
-  if (v.words_per_line) resolved.content = wordsPerLine(resolved.content, v.words_per_line);
+  if (v.word_motion && v.word_times?.length) playWords(resolved, v, v.word_motion, v.word_times, tInLayerUs);
+  if (v.words_per_line && v.word_motion !== "Single") resolved.content = wordsPerLine(resolved.content, v.words_per_line);
   return resolved;
 }
 

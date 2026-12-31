@@ -82,5 +82,6 @@ export function captionStyleLook(style: CaptionStyle, sizePx: number) {
     words_per_line: style.wordsPerLine ?? null,
     intro: style.intro ?? null,
     outro: null,
+    word_motion: null,
   }
 }

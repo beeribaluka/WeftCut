@@ -137,8 +137,21 @@ valid non-overlapping captions keeps the original boundaries and updates text
 only. Differing styles, positions or sources are not combined; animated,
 linked, transitioned or marker-anchored captions keep their boundaries.
 
+## Words, lines and edits from the list
+
+`word_motion` on a caption's text plays its words as they are spoken: `Pop`,
+`Slide` and `Fade` bring each on, `Fill` runs the highlight colour through it
+and `Single` shows one word at a time. It needs word times and does nothing
+without them.
+
+The panel edits every caption or only the selected ones. `split_caption` cuts
+a cue after a word, `replace_in_captions` finds and replaces, and
+`wrap_captions` fits cues to a line length and a number of lines, cutting the
+ones that need more. All of them, and `merge_captions`, keep each word's time
+(`main/state/mutations/captionEdit.ts`).
+
 ## Scope
 
 Video export is burn-in only; there is no soft-subtitle mux or sidecar file
-export in the export dialog. Not built: word-level/karaoke highlight,
-per-project font files, kinsoku line breaking.
+export in the export dialog; the Caption Panel saves SRT and plain text. Not
+built: kinsoku line breaking.

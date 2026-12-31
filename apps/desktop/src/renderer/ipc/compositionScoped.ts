@@ -79,6 +79,18 @@ export async function addMarkerIn(opts: {
   });
 }
 
+/// A media item, or the part of it between `srcInUs` and `srcOutUs`, at a time
+/// of `compositionId`, on the main lane when that is free there.
+export async function addMediaLayerIn(opts: {
+  compositionId: string | null;
+  mediaId: string;
+  tStartUs: number;
+  srcInUs?: number;
+  srcOutUs?: number;
+}): Promise<string> {
+  return invoke<string>("add_media_layer", { ...opts });
+}
+
 export async function addColorLayerIn(opts: {
   compositionId: string | null;
   tStartUs: number;

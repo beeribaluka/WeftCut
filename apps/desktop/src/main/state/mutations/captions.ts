@@ -8,7 +8,8 @@ import { frameGrid, snapOnGrid } from '../snap'
 import { quantizeExtentPx, quantizeParam } from '../quantize'
 import { applyAddLayer, defaultTransform } from './add'
 import { DEFAULT_CAPTION_FONT_FAMILY } from '../../../shared/fonts'
-import { TEXT_INTROS, TEXT_OUTROS } from '../../../shared/textAnimation'
+import { TEXT_INTROS, TEXT_OUTROS, type WordMotion } from '../../../shared/textAnimation'
+import { setCue, spokenWords } from './captionEdit'
 import { CAPTION_STYLE_IDS, captionStyle, captionStyleLook } from '../../../shared/captionStyles'
 
 /** subtitles/mod.rs CueStyle — per-cue style hints (all optional; absent ⇒
@@ -143,6 +144,7 @@ export interface CaptionStylePatch {
   words_per_line?: number | null
   /** How much the spoken word grows, 1 to 2; null turns it off. */
   highlight_scale?: number | null
+  word_motion?: WordMotion | null
   /** Vertical position, composition px. Captions on a path keep their place. */
   y?: number | null
   font_weight?: number | null
@@ -303,9 +305,11 @@ export function applyMergeCaptions(p: Project, ids: readonly Uuid[]): MergeCapti
   if (located[0].track.locked) throw new CommandFailure({ error: 'TrackLocked', track: trackId })
   located.sort((x, y) => x.layer.t_start_us - y.layer.t_start_us)
   const keep = located[0].layer
-  const tp = keep.params as TextParams
-  tp.content = located.map((l) => (l.layer.params as TextParams).content).join('\n')
+  const spoken = located.map((l) => spokenWords(l.layer))
+  const text = located.map((l) => (l.layer.params as TextParams).content).join('\n')
   keep.t_end_us = Math.max(...located.map((l) => l.layer.t_end_us))
+  // Every word keeps its own time, when every cue has times.
+  setCue(keep, text, { timing: spoken.every((s) => s.timing) ? spoken[0]!.timing : null, words: spoken.flatMap((s) => s.words) })
   const removed = located.slice(1).map((l) => l.layer.id)
   for (const id of removed) applyDeleteLayer(p, id)
   return { layer: keep.id, removed }

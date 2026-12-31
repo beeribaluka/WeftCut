@@ -203,7 +203,8 @@ function withEffects(style: TextStyle, view: ResolvedTextView): TextStyle {
   const { look, parts } = view;
   // Highlighting draws word by word on every frame, so a word never shifts as
   // it lights.
-  const byWord = shown !== undefined || colour !== undefined || box !== undefined || grow !== undefined;
+  const fill = view.word_fill;
+  const byWord = fill !== undefined || shown !== undefined || colour !== undefined || box !== undefined || grow !== undefined;
   if (blur === undefined && !background && !byWord && !look && !parts) return style;
   const m = CanvasTextMetrics.measureText(view.content, style);
   const fontSize = Number(style.fontSize);
@@ -237,6 +238,7 @@ function withEffects(style: TextStyle, view: ResolvedTextView): TextStyle {
             ...(colour ? { color: cssColor(colour) } : {}),
             ...(box ? { box: cssColor(box) } : {}),
             ...(grow ? { scale: grow } : {}),
+            ...(fill ? { fill: { word: fill.word, share: fill.share, color: cssColor(fill.color) } } : {}),
           },
         }
       : {}),
@@ -379,7 +381,7 @@ export class TextSprite implements StageableSprite {
       `${o ? `${o.width}:${o.color.r},${o.color.g},${o.color.b},${o.color.a}` : "-"}|` +
       `${sh ? `${sh.offset_x},${sh.offset_y},${sh.blur}:${sh.color.r},${sh.color.g},${sh.color.b},${sh.color.a}` : "-"}|` +
       `${view.anim_blur ?? "-"},${view.anim_words ?? "-"},${view.active_word ?? "-"}|` +
-      `${[view.highlight_color, view.highlight_bg, view.background].map((c) => (c ? cssColor(c) : "-")).join(";")}|${view.highlight_scale ?? "-"}|${view.look ? JSON.stringify(view.look) : "-"}|${view.parts ? `${view.parts.unit}@${view.parts.key}` : "-"}`;
+      `${[view.highlight_color, view.highlight_bg, view.background].map((c) => (c ? cssColor(c) : "-")).join(";")}|${view.highlight_scale ?? "-"}|${view.word_fill ? `${view.word_fill.word}+${view.word_fill.share}:${cssColor(view.word_fill.color)}` : "-"}|${view.look ? JSON.stringify(view.look) : "-"}|${view.parts ? `${view.parts.unit}@${view.parts.key}` : "-"}`;
 
     if (fonts && sig !== this.appliedSig) {
       this.appliedSig = sig;

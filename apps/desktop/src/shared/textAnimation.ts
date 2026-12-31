@@ -12,6 +12,24 @@ export type TextIntro = 'FadeIn' | 'SlideUp' | 'SlideDown' | 'Typewriter' | 'Pop
 export type TextOutro = 'FadeOut' | 'SlideUp' | 'SlideDown' | 'ScaleOut' | 'BlurOut'
 export const TEXT_INTROS: readonly TextIntro[] = ['FadeIn', 'SlideUp', 'SlideDown', 'Typewriter', 'Pop', 'ScaleIn', 'BlurIn', 'WordReveal', 'SlideLeft', 'SlideRight', 'ZoomOut', 'Bounce', 'SpinIn']
 export const TEXT_OUTROS: readonly TextOutro[] = ['FadeOut', 'SlideUp', 'SlideDown', 'ScaleOut', 'BlurOut']
+/** How a caption's words come on as they are spoken: each arriving in its own
+ *  way, filling with the highlight colour, or shown one at a time. */
+export type WordMotion = 'Pop' | 'Slide' | 'Fade' | 'Fill' | 'Single'
+export const WORD_MOTIONS: readonly WordMotion[] = ['Pop', 'Slide', 'Fade', 'Fill', 'Single']
+/** How long one word takes to come on. */
+export const WORD_ON_US = 180_000
+
+/** One word `sinceUs` after it began to be spoken; before that it is not there. */
+export function spokenWordAt(motion: WordMotion, sinceUs: number, fontSizePx: number): TextAnimationFrame {
+  const frame: TextAnimationFrame = { opacity: 1, dy: 0, dx: 0, rotation: 0, scale: 1, blur: 0, visibleChars: null, visibleWords: null }
+  if (motion === 'Fill' || motion === 'Single') return frame
+  const x = clamp01(sinceUs / WORD_ON_US)
+  frame.opacity = sinceUs < 0 ? 0 : clamp01(motion === 'Pop' ? x * 3 : x)
+  if (motion === 'Pop') frame.scale = 0.6 + 0.4 * textEase('Back', x)
+  else if (motion === 'Slide') frame.dy = (1 - textEase('EaseOut', x)) * SLIDE_EM * fontSizePx
+  return frame
+}
+
 export type TextEasing = 'Linear' | 'EaseIn' | 'EaseOut' | 'EaseInOut' | 'Back'
 export const TEXT_EASINGS: readonly TextEasing[] = ['Linear', 'EaseIn', 'EaseOut', 'EaseInOut', 'Back']
 /** The longest entrance or exit a layer can be given. */

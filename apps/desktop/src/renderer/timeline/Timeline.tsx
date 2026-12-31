@@ -177,6 +177,7 @@ import {
   revealTrackInPlace,
 } from "../state/navigation";
 import { useProjectStore } from "../state/projectStore";
+import { placeLibraryItem } from "../library/place";
 import { addGroupLayerIn, addTrackIn, applySubtitlesIn } from "../ipc/compositionScoped";
 import {
   clearLayerSelection,
@@ -1059,6 +1060,11 @@ export const Timeline = memo(function Timeline({
         } catch (err) {
           logMutationFailure(err, "Group drop");
         }
+        return;
+      }
+      if (payload.source === "library") {
+        await placeLibraryItem(payload.item, plan.rawStartUs, compositionId);
+        await onMutated();
         return;
       }
       const m = media.find((mm) => mm.id === payload.mediaId);

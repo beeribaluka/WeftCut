@@ -82,6 +82,16 @@ float w = smoothstep(edge - soft * 0.5, edge + soft * 0.5, far);
 if (P_amount > 0.0) { c = c * (1.0 - w * P_amount * 0.01); }
 else { c = c + (vec3(1.0) - c) * (w * P_amount * -0.01); }`,
   },
+  // From edge to edge of the clip at the asked angle.
+  gradient_fill: {
+    params: ["red", "green", "blue", "red2", "green2", "blue2", "angle"],
+    body: `float turn = P_angle * 0.017453292;
+vec2 way = vec2(cos(turn), sin(turn));
+vec2 q = vec2((place.x - 0.5) * shape, place.y - 0.5);
+float reach = abs(way.x) * shape + abs(way.y);
+float along = clamp((q.x * way.x + q.y * way.y) / reach + 0.5, 0.0, 1.0);
+c = mix(vec3(P_red, P_green, P_blue), vec3(P_red2, P_green2, P_blue2), along);`,
+  },
   // New grain every 24th of a second, the same on every play and export.
   grain: {
     params: ["amount", "size"],

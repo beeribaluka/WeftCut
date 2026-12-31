@@ -32,6 +32,9 @@ const FONT_DIRS: Record<string, string[]> = {
   ],
 }
 
+/** The person's own imported fonts, inside the app's data folder. */
+export const USER_FONTS_DIR = 'My Fonts'
+
 /** WOFF/WOFF2 are left out: their tables are compressed. */
 const FONT_FILE = /\.(ttf|otf|ttc|otc)$/i
 
@@ -124,6 +127,13 @@ export class FontCatalog {
       this.#systemScan = null
       throw error
     })
+  }
+
+  /** Scan again: a font was added to the person's own folder. */
+  async rescanSystem(): Promise<void> {
+    await this.#systemScan?.catch(() => {})
+    this.#systemScan = null
+    await this.scanSystem()
   }
 
   async #scanSystem(): Promise<void> {

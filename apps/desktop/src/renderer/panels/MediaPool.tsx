@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
+  Check,
   FilterIcon,
   FolderInputIcon,
   Group as GroupIcon,
@@ -19,9 +20,16 @@ import { MediaThumbnail } from "./MediaThumbnail";
 import { PREPARING_MEDIA, type MediaReadiness } from "./mediaReadiness";
 import { isOptimizing, optimizeReasonText, type OptimizeInfo } from "./importOptimize";
 import { RenameGroupDialog } from "./RenameGroupDialog";
+import { NameBinDialog } from "./NameBinDialog";
+import { PoolViewMenu, type Made } from "./PoolViewMenu";
+import { SourceViewer } from "./SourceViewer";
+import { usePoolView } from "./poolViewStore";
 import {
   filterPoolItems,
   filterUnusedPoolItems,
+  poolBins,
+  poolKindOf,
+  sortPoolItems,
   poolCollator,
   poolItems,
   type GroupPoolItem,
@@ -36,6 +44,7 @@ import {
   compositionDragPayload,
   hideNativeDragPreview,
   mediaDragPayload,
+  parseMediaDrag,
   poolDragVisual,
   useMediaDragStore,
 } from "../timeline/mediaDrag";
@@ -49,9 +58,18 @@ import {
   type MediaSummary,
   type ProjectSummary,
   compositionsDelete,
+  importMedia,
+  replaceMedia,
+  setMediaBin,
   analyzeShots,
   removeMedia,
 } from "../ipc";
+import { open as openDialog } from "@/bridge/dialog";
+import { addColorLayerIn, addMediaLayerIn } from "../ipc/compositionScoped";
+import { addEffect } from "../ipc";
+import { focusedPlayheadUs } from "../state/playheadProjection";
+import { currentOpenComposition } from "../state/projectStore";
+import { setLayerSelection } from "../state/selectionStore";
 import { formatMediaDuration } from "../frames";
 import { parseCommandError } from "../errors/parseCommandError";
 import { registerRevealMedia } from "../state/navigation";
@@ -298,6 +316,10 @@ export function MediaPool({
   // Stable, so the menu's scroll-dismissal listener is registered once per open
   // rather than re-bound by every re-render underneath it.
   const closeMenu = useCallback(() => setMenu(null), []);
+  const { sort, kind } = usePoolView();
+  const [bin, setBin] = useState<string | null>(null);
+  const [binFor, setBinFor] = useState<string[] | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<GroupPoolItem | null>(null);
   const [removalTarget, setRemovalTarget] =
     useState<MediaRemovalTarget | null>(null);
@@ -306,6 +328,8 @@ export function MediaPool({
       registerRevealMedia((id) => {
         setQuery("");
         setUnusedOnly(false);
+        setBin(null);
+        usePoolView.setState({ kind: null });
         setFlashId(id);
       }),
     [],
@@ -338,7 +362,42 @@ export function MediaPool({
     () => (unusedOnly ? filterUnusedPoolItems(items, mediaRefCounts) : items),
     [items, unusedOnly, mediaRefCounts],
   );
-  const visible = useMemo(() => filterPoolItems(unused, query), [unused, query]);
+  const bins = useMemo(() => poolBins(media, collator), [media, collator]);
+  // The bin shown can empty while it is open.
+  const shownBin = bins.some((b) => b.name === bin) ? bin : null;
+  const visible = useMemo(
+    () => sortPoolItems(filterPoolItems(unused, query), sort)
+      .filter((item) => kind === null || poolKindOf(item) === kind)
+      .filter((item) => shownBin === null || (item.kind === "media" && item.media.bin === shownBin)),
+    [unused, query, sort, kind, shownBin],
+  );
+  const moveToBin = (ids: string[], to: string | null) =>
+    void tryMutate(() => setMediaBin(ids, to).then(onMutated), "Move to bin");
+  const addToTimeline = async (id: string, srcInUs: number | null = null, srcOutUs: number | null = null) => {
+    await tryMutate(async () => {
+      const layer = await addMediaLayerIn({
+        compositionId: currentOpenComposition()?.id ?? null, mediaId: id, tStartUs: focusedPlayheadUs(),
+        ...(srcInUs !== null ? { srcInUs } : {}), ...(srcOutUs !== null ? { srcOutUs } : {}),
+      });
+      setLayerSelection(layer, [layer]);
+      await onMutated();
+    }, "Add media");
+  };
+  const replaceFile = async (m: MediaSummary) => {
+    const path = await openDialog({ title: t("media_pool.replace_file"), multiple: false });
+    if (typeof path !== "string") return;
+    await tryMutate(async () => {
+      const next = await importMedia(path);
+      await replaceMedia(m.id, next);
+      await onMutated();
+    }, "Replace file");
+  };
+  const addGenerated = (what: Made) => void tryMutate(async () => {
+    const layer = await addColorLayerIn({ compositionId: currentOpenComposition()?.id ?? null, tStartUs: focusedPlayheadUs(), ...(what === "transparent" ? { color: { r: 0, g: 0, b: 0, a: 0 } } : {}) });
+    if (what === "gradient") await addEffect(layer, "gradient_fill", {});
+    setLayerSelection(layer, [layer]);
+    await onMutated();
+  }, "Add background");
 
   if (media.length === 0 && groupCount === 0) {
     return (
@@ -420,6 +479,13 @@ export function MediaPool({
       canAnalyze: contextReadiness.ready && m.content_hash !== null,
       analyzing: analyzingId === m.id,
       canRemove: copyStatus !== 'Pending' && copyStatus !== 'Copying',
+      onOpenSource: m.available && m.kind !== "Subtitle" ? () => { closeMenu(); setViewing(m.id); } : null,
+      onAddAtPlayhead: contextReadiness.ready && m.kind !== "Subtitle" ? () => { closeMenu(); void addToTimeline(m.id); } : null,
+      onReveal: m.available ? () => { closeMenu(); void window.api.shell.reveal(m.path).catch(() => undefined); } : null,
+      bins: bins.map((b) => b.name),
+      onMoveToBin: (to) => { closeMenu(); moveToBin([m.id], to); },
+      onNewBin: () => { closeMenu(); setBinFor([m.id]); },
+      onReplace: () => { closeMenu(); void replaceFile(m); },
       onProxyModeChange: (mode) => {
         closeMenu();
         const next = mode === "auto" ? null : mode === "proxy" ? true : false;
@@ -470,6 +536,11 @@ export function MediaPool({
           target={menuTarget}
           onClose={closeMenu}
         />
+      )}
+      {binFor && <NameBinDialog onClose={() => setBinFor(null)} onName={(name) => moveToBin(binFor, name)} />}
+      {viewing && media.some((m) => m.id === viewing) && (
+        <SourceViewer key={viewing} media={media.find((m) => m.id === viewing)!} onClose={() => setViewing(null)}
+          onAdd={(a, b) => addToTimeline(viewing, a, b)} />
       )}
       {renaming && (
         <RenameGroupDialog
@@ -539,6 +610,7 @@ export function MediaPool({
         >
           <AppIcon icon={FilterIcon} size="title" aria-hidden />
         </button>
+        <PoolViewMenu onMake={addGenerated} />
         <div
           className="media-layout-switch"
           role="group"
@@ -558,6 +630,18 @@ export function MediaPool({
           ))}
         </div>
       </div>
+      {bins.length > 0 && (
+        <div className="media-bins" role="group" aria-label={t("media_pool.bins")}>
+          {[null, ...bins].map((b) => (
+            <button key={b?.name ?? ""} type="button" className="media-bin" aria-pressed={shownBin === (b?.name ?? null)}
+              onClick={() => setBin(b?.name ?? null)}
+              onDragOver={(e) => { if (e.dataTransfer.types.includes(MEDIA_DRAG_TYPE)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } }}
+              onDrop={(e) => { const dragged = parseMediaDrag(e); if (dragged?.source === "media") { e.preventDefault(); moveToBin([dragged.mediaId], b?.name ?? null); } }}>
+              <span dir="auto">{b?.name ?? t("media_pool.bin_all")}</span>{b && <small>{b.count}</small>}
+            </button>
+          ))}
+        </div>
+      )}
       <ProxyHint media={media} />
       <div className="media-pool-inner">
         {visible.length === 0 ? (
@@ -664,6 +748,7 @@ export function MediaPool({
                   aria-keyshortcuts="Shift+F10"
                   aria-selected={selected}
                   onClick={() => setMediaSelection(m.id)}
+                  onDoubleClick={() => { if (m.available && m.kind !== "Subtitle") setViewing(m.id); }}
                   onContextMenu={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -723,11 +808,17 @@ export function MediaPool({
                         defaultValue: m.kind,
                       })}
                     </span>
+                    {(mediaRefCounts.get(m.id) ?? 0) > 0 && (
+                      <span className="media-used-badge" title={t("media_pool.used", { count: mediaRefCounts.get(m.id)! })}>
+                        <AppIcon icon={Check} size="micro" aria-hidden />
+                      </span>
+                    )}
                     <div className="media-item-metadata">
                       <span className="media-resolution-badge">
                         {m.width !== null && m.height !== null
                           ? `${m.width}×${m.height}`
                           : "—"}
+                        {m.fps ? ` · ${Math.round(m.fps * 100) / 100}` : ""}
                       </span>
                       <span className="media-duration-badge">
                         {m.duration_us !== null

@@ -539,6 +539,28 @@ describe('add_media_layer auto-pair', () => {
     expect([...links[0].members].sort()).toEqual([vidId, audId].sort())
   })
 
+  it('is one undo step, sound and link included', () => {
+    const { actor, mediaId, aRollId } = makeActorWithMedia(true)
+    const before = actor.snapshot()
+    actor.command('add_media_layer', { trackId: aRollId, mediaId, tStartUs: 0 })
+    actor.dispatch('undo', {})
+    expect(actor.snapshot()).toEqual(before)
+  })
+
+  it('places a chosen part on the main lane, and above it when that is taken', () => {
+    const { actor, mediaId, aRollId } = makeActorWithMedia(true)
+    const put = () => actor.command('add_media_layer', { mediaId, tStartUs: 0, srcInUs: 1_000_000, srcOutUs: 3_000_000 })
+    expect(put().ok && put().ok).toBe(true)
+    const tracks = root(actor.snapshot()).tracks.filter((t) => t.layers.length > 0)
+    expect(tracks).toHaveLength(2)
+    expect(tracks.some((t) => t.id === aRollId)).toBe(true)
+    for (const l of tracks.flatMap((t) => t.layers)) {
+      expect([l.t_start_us, l.t_end_us]).toEqual([0, 2_000_000])
+      expect(l.params).toMatchObject({ src_in_us: 1_000_000, src_out_us: 3_000_000 })
+    }
+    expect(actor.command('add_media_layer', { mediaId, tStartUs: 0, srcInUs: 3_000_000, srcOutUs: 9_000_000 }).ok).toBe(false)
+  })
+
   it('video-only media (no audio): no pair, single layer, no link', () => {
     const { actor, mediaId, aRollId } = makeActorWithMedia(false)
     const r = actor.command('add_media_layer', { trackId: aRollId, mediaId, tStartUs: 0 })

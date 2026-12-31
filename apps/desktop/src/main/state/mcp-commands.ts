@@ -2,7 +2,8 @@ import { REVERSE_AUDIO } from './mutations/reverse'
 import { RESTYLE_GROUPS } from './mutations/restyleTaste'
 import { CORRECTION_SCRIPT_MAX } from '../../shared/textCorrectionRequest'
 import { pauseAmpFromDb } from '../../shared/pauseLevel'
-import { TEXT_INTROS, TEXT_OUTROS, TEXT_EASINGS, TEXT_ANIM_MAX_US } from '../../shared/textAnimation'
+import { TEXT_LOOK_IDS, TEXT_SIZE_IDS, TITLE_DESIGN_IDS } from '../../shared/titleDesigns'
+import { TEXT_INTROS, TEXT_OUTROS, TEXT_EASINGS, TEXT_ANIM_MAX_US, WORD_MOTIONS } from '../../shared/textAnimation'
 import { CAPTION_STYLE_IDS } from '../../shared/captionStyles'
 import { validateTimeFraction } from '../../renderer/layerTiming'
 import { readExactTime } from '../../renderer/timeMapping'
@@ -502,7 +503,7 @@ type PatchKeysOf<K extends LayerParamsPatch['kind']> = Exclude<keyof Extract<Lay
  *  its length is `trim_layer`'s, its rate `retime_layers`'. */
 const keysOf = <K extends LayerParamsPatch['kind']>(_kind: K, table: Record<PatchKeysOf<K>, true>): readonly string[] => Object.keys(table).filter((k) => k !== 'src_out_us')
 export const LAYER_PARAMS_KEYS: Readonly<Record<string, readonly string[]>> = {
-  Text: keysOf('Text', { content: true, font_family: true, font_size_px: true, font_weight: true, italic: true, color: true, x: true, y: true, opacity: true, rotation_deg: true, anchor_x: true, anchor_y: true, align: true, valign: true, box_w: true, box_h: true, line_height: true, letter_spacing: true, outline_width: true, outline_color: true, shadow: true, graphic_role: true, intro: true, outro: true, intro_us: true, outro_us: true, intro_easing: true, outro_easing: true, highlight_color: true, highlight_bg: true, background: true, words_per_line: true, highlight_scale: true }),
+  Text: keysOf('Text', { content: true, font_family: true, font_size_px: true, font_weight: true, italic: true, color: true, x: true, y: true, opacity: true, rotation_deg: true, anchor_x: true, anchor_y: true, align: true, valign: true, box_w: true, box_h: true, line_height: true, letter_spacing: true, outline_width: true, outline_color: true, shadow: true, graphic_role: true, intro: true, outro: true, intro_us: true, outro_us: true, intro_easing: true, outro_easing: true, highlight_color: true, highlight_bg: true, background: true, words_per_line: true, highlight_scale: true, word_motion: true }),
   VideoClip: keysOf('VideoClip', { blend_mode: true, media_id: true, crop: true, src_in_us: true, src_out_us: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, flip_h: true, flip_v: true, fade_in_us: true, fade_out_us: true }),
   ImageOverlay: keysOf('ImageOverlay', { blend_mode: true, media_id: true, crop: true, flip_h: true, flip_v: true, x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, fade_in_us: true, fade_out_us: true, graphic_role: true }),
   Motif: keysOf('Motif', { x: true, y: true, scale_x: true, scale_y: true, rotation_deg: true, anchor_x: true, anchor_y: true, opacity: true, src_in_us: true, motif_id: true, props: true, graphic_role: true }),
@@ -535,7 +536,7 @@ function parseOneOf(v: unknown, options: readonly string[], field: string): stri
 function parseLayerParamValue(k: string, v: unknown): unknown {
   const field = `patch.${k}`
   if (v === null) {
-    if (k === 'box_w' || k === 'box_h' || k === 'shadow' || k === 'crop' || k === 'graphic_role' || k === 'intro' || k === 'outro' || k === 'intro_us' || k === 'outro_us' || k === 'intro_easing' || k === 'outro_easing' || k === 'highlight_color' || k === 'highlight_bg' || k === 'background' || k === 'words_per_line' || k === 'highlight_scale') return null
+    if (k === 'box_w' || k === 'box_h' || k === 'shadow' || k === 'crop' || k === 'graphic_role' || k === 'intro' || k === 'outro' || k === 'intro_us' || k === 'outro_us' || k === 'intro_easing' || k === 'outro_easing' || k === 'highlight_color' || k === 'highlight_bg' || k === 'background' || k === 'words_per_line' || k === 'highlight_scale' || k === 'word_motion') return null
     throw new McpArgError(`${field} is null, which is not a value for ${k} — omit the field to leave it alone`, field)
   }
   switch (k) {
@@ -1409,6 +1410,7 @@ const T_START_SCHEMA = US_SCHEMA('Timeline start')
 const SRC_IN_SCHEMA = US_SCHEMA('Source in point')
 const ESCAPE_LINK_SCHEMA = { type: 'boolean', description: 'Act on this layer alone, leaving its link partners in place. Default false.' }
 const RGBA_SCHEMA = { type: 'object', description: 'Colour, integer channels 0..255.', properties: { r: { type: 'integer', description: 'Red 0..255.' }, g: { type: 'integer', description: 'Green 0..255.' }, b: { type: 'integer', description: 'Blue 0..255.' }, a: { type: 'integer', description: 'Alpha 0..255; 255 opaque.' } }, required: ['r', 'g', 'b', 'a'] }
+const WORD_MOTION_SCHEMA = { type: ['string', 'null'], enum: [...WORD_MOTIONS, null], description: 'How words come on as spoken; null off.' }
 const LOOK_COLOR_SCHEMA = { type: ['object', 'null'], description: '{r,g,b,a}' }
 // What the layer is for. Any well-formed name is stored; one outside the
 // built-ins is a custom role the project's taste should declare (lint, not here).
@@ -1668,6 +1670,7 @@ const LAYER_PARAM_FIELD_SCHEMAS: Readonly<Record<string, Record<string, unknown>
   highlight_color: LOOK_COLOR_SCHEMA, highlight_bg: LOOK_COLOR_SCHEMA, background: LOOK_COLOR_SCHEMA,
   words_per_line: { type: ['integer', 'null'], minimum: 1, maximum: 20, description: 'null off.' },
   highlight_scale: { type: ['number', 'null'], minimum: 1, maximum: 2, description: 'Spoken word size; null off.' },
+  word_motion: WORD_MOTION_SCHEMA,
   intro_us: { type: ['integer', 'null'], minimum: 1, maximum: TEXT_ANIM_MAX_US, description: 'µs' },
   outro_us: { type: ['integer', 'null'], minimum: 1, maximum: TEXT_ANIM_MAX_US, description: 'µs' },
   intro_easing: { type: ['string', 'null'], enum: [...TEXT_EASINGS, null], description: 'null: default' },
@@ -2233,6 +2236,21 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
     description: "Remove a media item. Rejects if any layer references it unless force=true. With force=true, also deletes the referencing layers in one atomic commit, exactly as delete_layers would: their links dissolve below two members, a transient lane they empty is pruned, a locked lane refuses as TrackLocked. Unrecorded when nothing used it; the forced cascade records.",
     inputSchema: { type: 'object', properties: { media_id: ID_SCHEMA('Media'), force: { type: 'boolean', description: 'Also delete the layers that use it (their links and emptied lanes go too). Default false: media in use refuses.' } }, required: ['media_id'] },
     parseArgs: (a) => ({ op: 'remove_media', args: { media: parseUuid(a.media_id, 'media_id'), force: parseBoolOpt(a.force, 'force', false) } }) },
+  { name: 'organize_media', exec: 'table', annotations: ANN_SET,
+    description: "Keep media items in a named bin of the pool, or take them out with `bin: null`. A bin exists while something is in it. Sorting only: no layer changes, and it is not an undo step.",
+    inputSchema: { type: 'object', properties: { media_ids: { type: 'array', items: ID_SCHEMA('Media'), description: 'Items to move.' }, bin: { type: ['string', 'null'], description: 'Bin name; null takes them out.' } }, required: ['media_ids', 'bin'] },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['media_ids', 'bin'], 'organize_media', {})
+      if (a.bin !== null && typeof a.bin !== 'string') throw new McpArgError('bin must be a name or null', 'bin')
+      return { op: 'set_media_bin', args: { media: asNonEmptyArray(a.media_ids, 'media_ids', 'name at least one media item').map((s) => parseUuid(s, 'media_ids')), bin: a.bin } }
+    } },
+  { name: 'replace_media', exec: 'table', annotations: ANN_WRITE,
+    description: "Every layer that plays `media_id` plays `with_media_id` instead, one undo step; place, length, effects and sound settings stay. Refused whole when the new item is too short for a layer or of another kind. The old item stays in the pool. For one layer use `update_layer_params { media_id }`.",
+    inputSchema: { type: 'object', properties: { media_id: ID_SCHEMA('Media'), with_media_id: ID_SCHEMA('Media') }, required: ['media_id', 'with_media_id'] },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['media_id', 'with_media_id'], 'replace_media', {})
+      return { op: 'replace_media', args: { from: parseUuid(a.media_id, 'media_id'), to: parseUuid(a.with_media_id, 'with_media_id') } }
+    } },
   // ── table-exec: history ──────────────────────────────────────────────────
   { name: 'undo', exec: 'table', annotations: ANN_DESTRUCTIVE,
     description: "Undo the newest edit by anyone: history is shared, so it may be the user's — check `undone.actor`, and `redo` puts it back. `NothingToUndo` at the origin. Only timeline edits record — layers, tracks, markers, transitions, links, Groups, role gains (`set_role_gain`), and media removals that cascade. Outside the stack and untouched by undo: media imports, the composition envelope (`update_composition`), project settings (`set_project_settings`), track and role flags, and loading a project (which resets history). Answers `undone`: the op reverted.",
@@ -2279,22 +2297,92 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
     description: "Merge two or more captions of ONE caption lane into the earliest, as one recorded edit: its span becomes the union, its text the texts joined by a line break in time order, its style stays; the others are deleted. A gap between them is spanned. Refuses a layer that is not a caption, captions on different lanes, and a union that would overlap another cue of the lane (`LayerOverlap`). Returns the merged caption's record with `removed`.",
     inputSchema: { type: 'object', properties: { layer_ids: LAYER_IDS_SCHEMA('Two or more captions on one caption track.') }, required: ['layer_ids'] },
     parseArgs: (a) => ({ op: 'merge_captions', args: { layers: asArray(a.layer_ids, 'layer_ids').map((s) => parseUuid(s, 'layer_ids')) } }) },
+  { name: 'add_title', exec: 'table', annotations: ANN_WRITE,
+    description: "Add a ready title over the picture as one recorded edit: a plain size, one dressed text, or a `title-*` design of up to three texts that come on in turn, end together and are linked. Every part is an ordinary Text layer. Returns `{ layers }` in the design's order.",
+    inputSchema: { type: 'object', properties: {
+      design: { type: 'string', description: `${TEXT_SIZE_IDS.join(', ')}; a set_text_look design; or ${TITLE_DESIGN_IDS.join(', ')}.` },
+      texts: { type: 'array', items: { type: 'string' }, maxItems: 3, description: "The design's texts in order; one left out or empty keeps its sample." },
+      t_start_us: T_START_SCHEMA, t_end_us: US_SCHEMA('Timeline end (exclusive); at least 1 s after the start'),
+      composition_id: { type: 'string', description: "A Group's composition; omit for the root." },
+    }, required: ['design', 't_start_us', 't_end_us'] },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['design', 'texts', 't_start_us', 't_end_us', 'composition_id'], 'add_title', {})
+      return { op: 'add_title', args: { design: parseStr(a.design, 'design'), texts: a.texts === undefined || a.texts === null ? null : asArray(a.texts, 'texts').map((t, i) => parseStr(t, `texts[${i}]`)),
+        language: 'he', composition: parseCompositionIdOpt(a.composition_id), t_start_us: parseIntNum(a.t_start_us, 't_start_us'), t_end_us: parseIntNum(a.t_end_us, 't_end_us') } }
+    } },
+  { name: 'set_text_look', exec: 'table', annotations: ANN_WRITE,
+    description: "Dress Text layers in a ready look, another font or both, as one recorded edit. A look sets font, colors, outline, shadow, box, entrance and text effects; words, size and place stay. Returns `{ layers }`.",
+    inputSchema: { type: 'object', properties: {
+      layer_ids: LAYER_IDS_SCHEMA('Text layers.'),
+      design: { type: 'string', description: `One of ${TEXT_LOOK_IDS.join(', ')}; or \`preset:<name>\`, one the user saved (list_library).` },
+      font: { type: 'string', description: 'A font family, over the one the look brings.' },
+    }, required: ['layer_ids'] },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['layer_ids', 'design', 'font'], 'set_text_look', {})
+      return { op: 'set_text_look', args: { layer_ids: asNonEmptyArray(a.layer_ids, 'layer_ids', 'name at least one layer').map((s) => parseUuid(s, 'layer_ids')), design: a.design === undefined || a.design === null ? null : parseStr(a.design, 'design'), font: a.font === undefined || a.font === null ? null : parseStr(a.font, 'font') } }
+    } },
+  { name: 'save_text_look', exec: 'table', annotations: ANN_SET,
+    description: "Save how a Text layer looks under a name in the user's library, for every project; the same name replaces. Unrecorded. Returns `{ design }`, what add_title and set_text_look take.",
+    inputSchema: { type: 'object', properties: { layer_id: { type: 'string', description: 'The text to copy the look of.' }, name: { type: 'string', description: 'Name the user will see.' } }, required: ['layer_id', 'name'] },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['layer_id', 'name'], 'save_text_look', {})
+      return { op: 'save_text_look', args: { layer: parseUuid(a.layer_id, 'layer_id'), name: parseStr(a.name, 'name') } }
+    } },
+  { name: 'list_library', exec: 'dedicated', annotations: ANN_READ,
+    description: "The user's own library, kept across projects: saved text looks, and the sound folders they added with every file in them (`path` goes to import_media). `query` narrows the sounds by name. Returns `{ text_looks, sound_folders: [{ folder, sounds: [{ name, path }] }] }`, at most 300 sounds.",
+    inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'Part of a sound or folder name.' } } },
+    parseDedicated: (a) => {
+      refuseUnknownArgs(a, ['query'], 'list_library', {})
+      return { query: a.query === undefined || a.query === null ? '' : parseStr(a.query, 'query') }
+    } },
+  { name: 'split_caption', exec: 'table', annotations: ANN_WRITE,
+    description: "Cut a caption in two after its Nth word; the second starts when its first word is spoken. One recorded edit. Returns `{ left, right }` caption records.",
+    inputSchema: { type: 'object', properties: { layer_id: { type: 'string', description: 'The caption.' }, after_word: { type: 'integer', minimum: 1, description: 'How many words the first caption keeps.' } }, required: ['layer_id', 'after_word'] },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['layer_id', 'after_word'], 'split_caption', {})
+      return { op: 'split_caption', args: { layer: parseUuid(a.layer_id, 'layer_id'), after_word: parseIntNum(a.after_word, 'after_word') } }
+    } },
+  { name: 'replace_in_captions', exec: 'table', annotations: ANN_DESTRUCTIVE,
+    description: "Replace text in every caption, or in `layer_ids`, as one recorded edit; word times are kept. A caption left empty is removed. Captions on locked tracks are left alone. Returns `{ replaced, layers, removed }`.",
+    inputSchema: { type: 'object', properties: {
+      find: { type: 'string', description: 'Text to look for, as is (no patterns).' }, replace: { type: 'string', description: 'What to write in its place; empty removes it.' },
+      match_case: { type: 'boolean', description: 'Default false.' }, whole_word: { type: 'boolean', description: 'Skip matches inside longer words. Default false.' },
+      layer_ids: LAYER_IDS_SCHEMA('Captions to change; omit for all.'),
+    }, required: ['find', 'replace'] },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['find', 'replace', 'match_case', 'whole_word', 'layer_ids'], 'replace_in_captions', {})
+      return { op: 'replace_in_captions', args: { request: { find: parseStr(a.find, 'find'), replace: parseStr(a.replace, 'replace'), match_case: parseBoolTriState(a.match_case, 'match_case') === true, whole_word: parseBoolTriState(a.whole_word, 'whole_word') === true },
+        layer_ids: a.layer_ids === undefined || a.layer_ids === null ? null : asArray(a.layer_ids, 'layer_ids').map((s) => parseUuid(s, 'layer_ids')) } }
+    } },
+  { name: 'wrap_captions', exec: 'table', annotations: ANN_WRITE,
+    description: "Fit captions to a line length and a number of lines, as one recorded edit: lines break between words, and a caption that needs more lines becomes several, cut where the words are spoken. Clears `words_per_line`. Returns `{ layers, added }`: the captions changed and the new ones.",
+    inputSchema: { type: 'object', properties: {
+      max_chars: { type: 'integer', minimum: 4, maximum: 200, description: 'Most characters on a line.' }, max_lines: { type: 'integer', minimum: 1, maximum: 6, description: 'Most lines in a caption; default 2.' },
+      layer_ids: LAYER_IDS_SCHEMA('Captions to change; omit for all.'),
+    }, required: ['max_chars'] },
+    parseArgs: (a) => {
+      refuseUnknownArgs(a, ['max_chars', 'max_lines', 'layer_ids'], 'wrap_captions', {})
+      return { op: 'wrap_captions', args: { max_chars: parseIntNum(a.max_chars, 'max_chars'), max_lines: a.max_lines === undefined || a.max_lines === null ? 2 : parseIntNum(a.max_lines, 'max_lines'),
+        layer_ids: a.layer_ids === undefined || a.layer_ids === null ? null : asArray(a.layer_ids, 'layer_ids').map((s) => parseUuid(s, 'layer_ids')) } }
+    } },
   { name: 'set_caption_highlight', exec: 'table', annotations: ANN_SET,
-    description: "Caption look, one edit, all captions or `layer_ids`: `highlight_color` / `highlight_bg` mark the spoken word (needs word timing, as apply_transcripts keeps), `background` boxes lines, `words_per_line`, `y`. null turns one off.",
+    description: "Caption look, one edit, all captions or `layer_ids`: `highlight_color` / `highlight_bg` mark the spoken word (needs word timing, as apply_transcripts keeps), `word_motion` how words come on, `background` boxes lines, `words_per_line`, `y`. null turns one off.",
     inputSchema: { type: 'object', properties: {
       highlight_color: LOOK_COLOR_SCHEMA, highlight_bg: LOOK_COLOR_SCHEMA, background: LOOK_COLOR_SCHEMA,
       words_per_line: { type: ['integer', 'null'], minimum: 1, maximum: 20, description: 'null off.' },
+      word_motion: WORD_MOTION_SCHEMA,
       y: { type: 'number', description: 'Composition px.' },
       layer_ids: LAYER_IDS_SCHEMA('Captions to change; omit for all.'),
     } },
     parseArgs: (a) => {
-      refuseUnknownArgs(a, ['highlight_color', 'highlight_bg', 'background', 'words_per_line', 'y', 'layer_ids'], 'set_caption_highlight', {})
+      refuseUnknownArgs(a, ['highlight_color', 'highlight_bg', 'background', 'words_per_line', 'word_motion', 'y', 'layer_ids'], 'set_caption_highlight', {})
       const patch: Record<string, unknown> = {}
       for (const k of ['highlight_color', 'highlight_bg', 'background'] as const)
         if (a[k] !== undefined) patch[k] = a[k] === null ? null : parseRgba(a[k], k)
       if (a.words_per_line !== undefined) patch.words_per_line = a.words_per_line === null ? null : parseIntNum(a.words_per_line, 'words_per_line')
+      if (a.word_motion !== undefined) patch.word_motion = a.word_motion === null ? null : parseOneOf(a.word_motion, WORD_MOTIONS, 'word_motion')
       if (a.y !== undefined) patch.y = parseNum(a.y, 'y')
-      if (Object.keys(patch).length === 0) throw new McpArgError('set_caption_highlight needs at least one of highlight_color, highlight_bg, background, words_per_line or y')
+      if (Object.keys(patch).length === 0) throw new McpArgError('set_caption_highlight needs at least one of highlight_color, highlight_bg, background, words_per_line, word_motion or y')
       return { op: 'restyle_captions', args: { patch, layer_ids: a.layer_ids === undefined || a.layer_ids === null ? null : asArray(a.layer_ids, 'layer_ids').map((s) => parseUuid(s, 'layer_ids')) } }
     } },
   { name: 'set_caption_look', exec: 'table', annotations: ANN_SET,
@@ -2565,9 +2653,9 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
     inputSchema: { type: 'object', properties: { label: { type: 'string', description: 'Checkpoint name.' } }, required: ['label'] },
     parseDedicated: (a) => ({ label: parseStr(a.label, 'label') }) },
   { name: 'export_captions', exec: 'dedicated', annotations: ANN_READ,
-    description: "The captions of a composition as a subtitle document — `format` `srt` or `vtt` — read from every caption lane (or one `track_id`) in time order, with the cue text as it stands. `range` (start_export's) clips cues to it and shifts them to 0, in step with a range export. Returns `{ format, cues, body }`, plus the snapped `range`; write `body` to a file yourself. Records nothing.",
+    description: "The captions of a composition as a subtitle document — `format` `srt`, `vtt` or `txt` (no times) — read from every caption lane (or one `track_id`) in time order, with the cue text as it stands. `range` (start_export's) clips cues to it and shifts them to 0, in step with a range export. Returns `{ format, cues, body }`, plus the snapped `range`; write `body` to a file yourself. Records nothing.",
     inputSchema: { type: 'object', properties: {
-      format: { type: 'string', enum: ['srt', 'vtt'], description: 'SubRip or WebVTT.' },
+      format: { type: 'string', enum: ['srt', 'vtt', 'txt'], description: 'SubRip, WebVTT or plain text.' },
       track_id: { type: 'string', description: 'One caption lane only; omit for every caption lane of the composition.' },
       composition_id: CAPTIONS_COMPOSITION_ID_SCHEMA,
       range: { type: 'object', description: 'Snapped to the frame grid as start_export snaps it; omit for all cues.',
@@ -2583,7 +2671,7 @@ export const MCP_TOOL_DEFS: ReadonlyArray<McpToolDef> = [
         if (range.t_start_us < 0 || range.t_end_us <= range.t_start_us) throw new McpArgError(`range must be a nonempty half-open span from t_start_us ≥ 0, got ${range.t_start_us}–${range.t_end_us}`, 'range')
       }
       return {
-        format: parseOneOf(a.format, ['srt', 'vtt'], 'format'),
+        format: parseOneOf(a.format, ['srt', 'vtt', 'txt'], 'format'),
         track_id: a.track_id === undefined || a.track_id === null ? null : parseUuid(a.track_id, 'track_id'),
         composition_id: parseCompositionIdOpt(a.composition_id),
         range,

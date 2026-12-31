@@ -161,7 +161,8 @@ function pictureTool(kind: PictureToolKind): EffectDescriptor {
   return {
     kind,
     nameI18nKey: `effects.${kind}.name`,
-    category: "color",
+    category: kind === "gradient_fill" ? "stylize" : "color",
+    ...(kind === "gradient_fill" ? { colorGroups: [{ params: ["red", "green", "blue"] }, { params: ["red2", "green2", "blue2"] }] } : {}),
     create: () => new PictureToolFilter(kind),
     params: Object.fromEntries(
       Object.entries(VISUAL_EFFECT_PARAMS[kind]!).map(([name, spec]) => [name, {

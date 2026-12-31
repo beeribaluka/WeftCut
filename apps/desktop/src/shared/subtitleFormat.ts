@@ -37,3 +37,8 @@ export function formatVtt(cues: readonly FormatCue[]): string {
   const body = cues.map((c) => `${stamp(c.start_us, '.')} --> ${stamp(c.end_us, '.')}\n${payload(c.text, true)}\n`).join('\n')
   return `WEBVTT\n\n${body}`
 }
+
+/** The words alone, a caption to a line. */
+export function formatTxt(cues: readonly FormatCue[]): string {
+  return cues.map((c) => c.text.replace(/\s+/g, ' ').trim()).filter(Boolean).map((line) => `${line}\n`).join('')
+}
