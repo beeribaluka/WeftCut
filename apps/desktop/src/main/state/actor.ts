@@ -56,6 +56,7 @@ import { applyAttachMarker, applyDetachMarker, applyUpdateMarker, applyRemoveMar
 import { applyDeleteTrack, applyMoveTrack, applyRenameTrack } from './mutations/tracks'
 import { applyAddEffect, applyUpdateEffect, applyMoveEffect, applyRemoveEffect, type EffectPatch } from './mutations/effects'
 import { applyAddTransition, applyRemoveTransition, applyUpdateTransition, type TransitionBounce } from './mutations/transitions'
+import { applyPlaceCopies, type PlacedCopies } from './mutations/clipboard'
 import { videoClipParams, audioParams, imageOverlayParams, mediaExtent, applySeparateAudio, mediaItemTemplate,
   applySetMediaDerivatives, applySetMediaWorkspacePaths, applySetMediaHash, applyRebaseMedia, referencingLayers,
   type MediaDerivativesPatch, type WorkspacePaths } from './mutations/media'
@@ -720,6 +721,13 @@ export function createActor(opts: ActorOptions): ActorHandle {
     runValidate(probe)
     if (probe === cur) return // nothing actually moved → no op_id, no broadcast
 
+    // A new shape that moves the clips with it is an edit of theirs, so it is
+    // recorded and undo gives back both the frame and where they stood.
+    if (patch.reframe === true && !fpsChanged && durationChange === undefined) {
+      commit(HISTORY_SUMMARY.compositionReframe, [], { kind: 'Composition' }, buildProbe)
+      return
+    }
+
     opts.assertWritable?.()
     history.replaceCompositionEverywhere((p) => produce(p, buildProbe))
     broadcastUnrecorded(compositionSummary(fpsChanged, canvasChanges, durationChange !== undefined),
@@ -990,6 +998,8 @@ export function createActor(opts: ActorOptions): ActorHandle {
     history.replaceRoleFlagsEverywhere(role, patch)
     broadcastUnrecorded('Updated role flags', current())
   }
+
+  let clipboard: { project: Project; layers: Uuid[] } | null = null
 
   // ── rename_project — UNRECORDED, like the settings: undo never renames a project. ──
   function renameProject(name: string): void {
@@ -1343,6 +1353,22 @@ export function createActor(opts: ActorOptions): ActorHandle {
         // (`t_offset_us`, which needs no read of the seed — the same-place copy).
         // One commit: one undo removes every clone and their link. Empty `layers`
         // is a caller bug, not a no-op — there is no seed to measure from.
+        // Copy keeps the project as it stands with the clips' ids; Paste and
+        // Duplicate place copies from such a pair (mutations/clipboard.ts).
+        case 'copy_layers': {
+          const layers = [...new Set(a.layers as Uuid[])]
+          requireSameComposition(current(), layers)
+          clipboard = { project: current(), layers }
+          return { ok: true, value: null }
+        }
+        case 'place_copies': {
+          const given = a.layers as Uuid[] | null
+          const from = given ? { project: current(), layers: given } : clipboard
+          if (!from) return { ok: false, error: { error: 'InvalidArgument', field: 'layers', detail: 'nothing was copied' } }
+          const value = commit(given ? HISTORY_SUMMARY.layerDuplicate : HISTORY_SUMMARY.layerPaste, (r: PlacedCopies) => layerRefs(r.layer_ids), { kind: 'Coarse' },
+            (d) => applyPlaceCopies(d, idGen, from.project, from.layers, parseNum(a.t_start_us, 't_start_us'), (a.composition_id as Uuid | null) ?? null))
+          return { ok: true, value }
+        }
         case 'paste_layers': {
           const layers = [...new Set((a.layers as Uuid[]) ?? [])]
           if (layers.length === 0) return { ok: false, error: { error: 'InvalidArgument', field: 'layers', detail: 'at least one layer is required' } }
@@ -1433,6 +1459,15 @@ export function createActor(opts: ActorOptions): ActorHandle {
         }
         case 'delete_checkpoint': deleteCheckpoint(parseUuid(a.checkpoint_id, 'checkpoint_id')); return { ok: true, value: null }
         case 'split_layer': return { ok: true, value: commit(HISTORY_SUMMARY.layerSplit, (s: { left: Uuid; right: Uuid }) => layerRefs([s.left, s.right]), { kind: 'Coarse' }, (d) => applySplitLayer(d, idGen, a.layer as Uuid, parseNum(a.at_t_us, 'at_t_us'), (a.escape_link as boolean) ?? false)) }
+        // Several clips cut at one moment, in one undo step.
+        case 'split_layers': return { ok: true, value: commit(HISTORY_SUMMARY.layerSplit, layerRefs, { kind: 'Coarse' }, (d) => {
+          const at = parseNum(a.at_t_us, 'at_t_us')
+          const escape = (a.escape_link as boolean | undefined) ?? false
+          return (a.layers as Uuid[]).flatMap((layer) => {
+            const { left, right } = applySplitLayer(d, idGen, layer, at, escape)
+            return [left, right]
+          })
+        }) }
         // split_layer_multi — coalesced multi-split for the shot-apply hybrids:
         // split `layer` at every ascending, strictly-interior timeline time in
         // `at_t_us_list` inside ONE commit, so a whole shot-split is a single
@@ -1989,7 +2024,7 @@ export function createActor(opts: ActorOptions): ActorHandle {
           // layer (role=dialogue) on the SAME track and span, then links_create.
           const trackId = parseUuid(wireArgs.trackId, 'trackId')
           const t0 = parseNum(wireArgs.tStartUs, 'tStartUs')
-          const { params, durationUs, autoPairAudio } = prodMediaLayer(wireArgs, current())
+          const { params, durationUs, autoPairAudio } = prodMediaLayer(wireArgs, current(), requireTrack(current(), trackId).comp)
           const t1 = t0 + durationUs
           const videoId = commit(HISTORY_SUMMARY.layerAdd, layerRef, { kind: 'Coarse' }, (d) =>
             applyAddLayer(d, idGen, trackId, params, t0, t1))
@@ -2012,7 +2047,7 @@ export function createActor(opts: ActorOptions): ActorHandle {
           const scope = scopeComposition(current(), wireCompositionId(wireArgs))
           const t0 = parseNum(wireArgs.tStartUs, 'tStartUs')
           const srcInUs = parseNumOpt(wireArgs.srcInUs, 'srcInUs') ?? 0
-          const media = prodMediaLayer(wireArgs, current())
+          const media = prodMediaLayer(wireArgs, current(), scope)
           if (!Number.isInteger(srcInUs) || srcInUs < 0 || srcInUs >= media.durationUs) {
             throw new McpArgError('srcInUs must be a whole number of µs within the recording', 'srcInUs')
           }
@@ -2142,14 +2177,14 @@ export function createActor(opts: ActorOptions): ActorHandle {
         const hasAudio = item.metadata.audio != null
         if (c.audio === 'linked' && !hasAudio) throw new McpArgError(`${at}.content.audio: media ${c.media} has no audio stream to link; omit audio or send "none"`, `${at}.content.audio`)
         const pair = c.audio === 'linked' || (c.audio === null && hasAudio && snap.settings.auto_pair_audio_on_import === true)
-        params = videoClipParams(c.media, c.src_in_us, c.src_in_us + span(), mediaExtent(item))
+        params = videoClipParams(c.media, c.src_in_us, c.src_in_us + span(), mediaExtent(item), comp)
         if (pair) audio = { ...audioParams(c.media, c.src_in_us, c.src_in_us + span()), role: 'dialogue' }
         break
       }
       case 'image': {
         const item = media(c.media)
         if (item.kind !== 'Image') throw new McpArgError(`${at}: media ${c.media} is a ${item.kind} item, not an Image. A Video is kind video, an Audio item kind audio, a subtitle document apply_subtitles.`, `${at}.content.media_id`)
-        params = imageOverlayParams(c.media, mediaExtent(item), c.graphic_role)
+        params = imageOverlayParams(c.media, mediaExtent(item), c.graphic_role, comp)
         break
       }
       case 'audio': {

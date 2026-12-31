@@ -12,6 +12,7 @@ import {
   type MarkerDragBoundsUs,
 } from "../markerAtFrame";
 import { resolveTimelineTimeSnap } from "../snapping";
+import { snapPointsUs } from "../snapPoints";
 import { setTimelineSnapGuide } from "../timelineSnapFeedbackStore";
 import { useModKeyReading } from "../../modKeyReading";
 import { usePointerGesture } from "../../hooks/usePointerGesture";
@@ -70,6 +71,7 @@ export function markerDragSnap(
   deltaUs: number,
   currentTimeUs: number,
   snapSuspended = false,
+  pointsUs: readonly number[] = [],
 ): { timeUs: number; boundaryUs: number | null } {
   const desiredUs = snapFrameRound(
     Math.max(0, ctx.originalTUs + deltaUs),
@@ -81,6 +83,7 @@ export function markerDragSnap(
     enabled: ctx.snap.enabled && !snapSuspended,
     timeUs: desiredUs,
     currentTimeUs,
+    pointsUs,
     fpsNum: ctx.fpsNum,
     fpsDen: ctx.fpsDen,
     pxPerSec: ctx.pxPerSec,
@@ -178,7 +181,7 @@ export function useMarkerDrag(opts: {
         ((clientX - ctx.startClientX) / ctx.pxPerSec) * US_PER_SEC;
       // Event-time read: the playhead is a snap TARGET, and playback moves it
       // while the pointer is down.
-      return markerDragSnap(ctx, deltaUs, playheadClockUs(compositionId), snapSuspended);
+      return markerDragSnap(ctx, deltaUs, playheadClockUs(compositionId), snapSuspended, snapPointsUs(compositionId, false));
     },
     [compositionId],
   );

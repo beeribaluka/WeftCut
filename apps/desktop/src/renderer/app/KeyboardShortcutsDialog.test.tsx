@@ -89,7 +89,7 @@ describe("KeyboardShortcutsDialog", () => {
     const search = screen.getByRole("searchbox", { name: i18n.t("shortcuts_sheet.search") });
     fireEvent.change(search, { target: { value: "Blade" } });
 
-    expect(dialog.querySelector('[data-kbd-key="c"]')?.classList.contains("is-search-match")).toBe(
+    expect(dialog.querySelector('[data-kbd-key="b"]')?.classList.contains("is-search-match")).toBe(
       true,
     );
     expect(dialog.querySelector('[data-sheet-action="toggleBladeMode"]')).not.toBeNull();

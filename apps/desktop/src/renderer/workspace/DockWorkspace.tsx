@@ -1075,7 +1075,7 @@ function DockPanelTab({
             `.dv-active-tab` — this renderer isn't re-run on activation
             changes, so the marker lives in the DOM of every tab. */}
         {LibraryIcon && <AppIcon icon={LibraryIcon} size="heading" aria-hidden="true" />}
-        <span className="weft-dock-tab-label">{title}</span>
+        <span className="weft-dock-tab-label" dir="auto">{title}</span>
         <AppIcon icon={TextAlignStartIcon} size="body" className="weft-dock-tab-active-icon" aria-hidden="true" />
       </div>
       {menuAt && id ? (

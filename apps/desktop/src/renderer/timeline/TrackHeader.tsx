@@ -248,6 +248,12 @@ export function TrackHeader({ compositionId, track, height, isRevealed, isExpand
           x={menu.x}
           y={menu.y}
           canDelete={track.role !== "a-roll" && track.role !== "b-roll"}
+          flags={[
+            ...(controls.showEye ? [{ label: t("timeline.track_hide"), checked: !track.enabled, onSelect: () => toggle({ enabled: !track.enabled }) }] : []),
+            ...(showAudio ? [{ label: t("timeline.track_mute"), checked: track.muted, onSelect: () => toggle({ muted: !track.muted }) },
+              { label: t("timeline.track_solo"), checked: track.solo, onSelect: () => toggle({ solo: !track.solo }) }] : []),
+            { label: t("timeline.track_lock"), checked: track.locked, onSelect: () => toggle({ locked: !track.locked }) },
+          ]}
           onDelete={async () => {
             setMenu(null);
             if (await tryMutate(() => deleteTrack(track.id), "Delete track")) {

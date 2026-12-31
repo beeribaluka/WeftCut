@@ -6,6 +6,7 @@ import { tileEngine } from "./tileEngine/TileEngine";
 import {
   FILMSTRIP_FETCH_DEBOUNCE_MS,
   TimelineFilmstrip,
+  repeatedTile,
   tileDrawRect,
 } from "./TimelineFilmstrip";
 
@@ -331,5 +332,14 @@ describe("TimelineFilmstrip segment visibility", () => {
     expect(requestSpy.mock.calls.map((c) => c[0])).toEqual(
       Array.from({ length: 60 }, (_, i) => filmstripTileKey(mediaId, 2, i)),
     );
+  });
+});
+
+describe("repeatedTile", () => {
+  it("fills the way to the next tile, cutting the last copy there", () => {
+    expect(repeatedTile(30, 80)).toEqual([{ x: 0, w: 30 }, { x: 30, w: 30 }, { x: 60, w: 20 }]);
+  });
+  it("draws a wide picture once", () => {
+    expect(repeatedTile(90, 80)).toEqual([{ x: 0, w: 90 }]);
   });
 });

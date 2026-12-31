@@ -119,7 +119,7 @@ describe("the command catalogue", () => {
   });
 
   it("ranks near ids by the words they share", () => {
-    expect(nearestIds("split", COMMAND_IDS)[0]).toBe("splitAtPlayhead");
+    expect(nearestIds("split", COMMAND_IDS).slice(0, 2)).toEqual(["splitAllAtPlayhead", "splitAtPlayhead"]);
     expect(nearestIds("zzz", COMMAND_IDS)).toEqual([]);
   });
 });

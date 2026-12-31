@@ -1,6 +1,29 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveAccelerator } from "./match";
+import { eventToBinding, matchEvent, parseBinding, resolveAccelerator } from "./match";
+
+// What each key sends while the Windows Hebrew layout is active.
+describe("letter keys under the Hebrew layout", () => {
+  const press = (code: string, key: string, mods: Partial<KeyboardEvent> = {}) =>
+    ({ code, key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods }) as KeyboardEvent;
+
+  it.each([["KeyA", "ש", "A"], ["KeyB", "נ", "B"], ["KeyQ", "/", "Q"], ["KeyW", "'", "W"], ["KeyJ", "ח", "J"], ["KeyV", "ה", "V"]])(
+    "%s typing %s runs %s", (code, key, binding) => {
+      expect(matchEvent(parseBinding(binding), press(code, key))).toBe(true);
+    });
+
+  it("runs chords, and a captured chord is stored by its Latin letter", () => {
+    const event = press("KeyB", "נ", { ctrlKey: true });
+    expect(matchEvent(parseBinding("Ctrl+B"), event)).toBe(true);
+    expect(eventToBinding(press("KeyG", "ע", { altKey: true }))).toBe("Alt+G");
+  });
+
+  it("goes by the letter typed on a Latin layout, wherever its key is", () => {
+    expect(matchEvent(parseBinding("A"), press("KeyQ", "a"))).toBe(true);
+    expect(matchEvent(parseBinding("Q"), press("KeyQ", "a"))).toBe(false);
+    expect(matchEvent(parseBinding("E"), press("KeyE", "é"))).toBe(false);
+  });
+});
 
 // Both platform branches are exercised through the explicit `mac` parameter —
 // same pattern as platform.ts's classifyOS, no DOM or module mocking involved.

@@ -306,14 +306,29 @@ function makeProject(overrides?: Partial<Project> & { tracks?: Composition['trac
   return base
 }
 
+const CANVAS = { width: 1080, height: 1920 }
+
 describe('prodMediaLayer', () => {
+  it.each([
+    ['Video', 720, 1280, 1.5], ['Video', 3840, 2160, 0.28125], ['Video', 1080, 1920, 1], ['Image', 540, 540, 2],
+  ] as const)('%s of %i by %i lands centred and fitted at scale %f', (kind, width, height, scale) => {
+    const p = makeProject({ media_pool: { 'm': { id: 'm', label: null, path_abs: '', path_rel: null,
+      kind, metadata: { duration_us: kind === 'Video' ? 5_000_000 : null, video: { width, height }, audio: null, container_format: null } as never,
+      file_hash_blake3: '0', file_size: 0, file_mtime: 0, imported_at: '',
+      decode_route: { route: 'bypass' }, conform_path: null,
+      waveform_path: null, thumbnails_dir: null } } })
+    expect(prodMediaLayer({ mediaId: 'm' }, p, CANVAS).params).toMatchObject({ transform: {
+      position: { mode: 'XY', x: { value: 540 }, y: { value: 960 } }, scale_x: { value: scale }, scale_y: { value: scale },
+    } })
+  })
+
   it('video: durationUs = media duration', () => {
     const p = makeProject({ media_pool: { 'vid': { id: 'vid', label: null, path_abs: '', path_rel: null,
       kind: 'Video', metadata: { duration_us: 5_000_000, video: null, audio: null, container_format: null },
       file_hash_blake3: '0', file_size: 0, file_mtime: 0, imported_at: '',
       decode_route: { route: 'bypass' }, conform_path: null,
       waveform_path: null, thumbnails_dir: null } } })
-    const r = prodMediaLayer({ mediaId: 'vid' }, p)
+    const r = prodMediaLayer({ mediaId: 'vid' }, p, CANVAS)
     expect(r.durationUs).toBe(5_000_000)
     expect(r.params.kind).toBe('VideoClip')
   })
@@ -324,7 +339,7 @@ describe('prodMediaLayer', () => {
       file_hash_blake3: '0', file_size: 0, file_mtime: 0, imported_at: '',
       decode_route: { route: 'bypass' }, conform_path: null,
       waveform_path: null, thumbnails_dir: null } } })
-    const r = prodMediaLayer({ mediaId: 'vid' }, p)
+    const r = prodMediaLayer({ mediaId: 'vid' }, p, CANVAS)
     expect(r.durationUs).toBe(FALLBACK_MEDIA_DURATION_US)
   })
 
@@ -334,7 +349,7 @@ describe('prodMediaLayer', () => {
       file_hash_blake3: '0', file_size: 0, file_mtime: 0, imported_at: '',
       decode_route: { route: 'bypass' }, conform_path: null,
       waveform_path: null, thumbnails_dir: null } } })
-    const r = prodMediaLayer({ mediaId: 'aud' }, p)
+    const r = prodMediaLayer({ mediaId: 'aud' }, p, CANVAS)
     expect(r.params.kind).toBe('Audio')
     if (r.params.kind === 'Audio') expect(r.params.role).toBe('music')
   })
@@ -345,7 +360,7 @@ describe('prodMediaLayer', () => {
       file_hash_blake3: '0', file_size: 0, file_mtime: 0, imported_at: '',
       decode_route: { route: 'bypass' }, conform_path: null,
       waveform_path: null, thumbnails_dir: null } } })
-    const r = prodMediaLayer({ mediaId: 'img' }, p)
+    const r = prodMediaLayer({ mediaId: 'img' }, p, CANVAS)
     expect(r.params.kind).toBe('ImageOverlay')
     expect(r.durationUs).toBe(DEFAULT_IMAGE_DURATION_US)
   })
@@ -553,7 +568,7 @@ describe('add_media_layer auto-pair', () => {
       file_hash_blake3: '0', file_size: 0, file_mtime: 0, imported_at: '',
       decode_route: { route: 'bypass' }, conform_path: null,
       waveform_path: null, thumbnails_dir: null } } })
-    const r1 = prodMediaLayer({ mediaId: 'vid' }, p1)
+    const r1 = prodMediaLayer({ mediaId: 'vid' }, p1, CANVAS)
     expect(r1.autoPairAudio).not.toBeNull()
     if (r1.autoPairAudio && r1.autoPairAudio.kind === 'Audio') {
       expect(r1.autoPairAudio.role).toBe('dialogue')
@@ -565,7 +580,7 @@ describe('add_media_layer auto-pair', () => {
       file_hash_blake3: '0', file_size: 0, file_mtime: 0, imported_at: '',
       decode_route: { route: 'bypass' }, conform_path: null,
       waveform_path: null, thumbnails_dir: null } } })
-    const r2 = prodMediaLayer({ mediaId: 'vid' }, p2)
+    const r2 = prodMediaLayer({ mediaId: 'vid' }, p2, CANVAS)
     expect(r2.autoPairAudio).toBeNull()
 
     // Video with audio but setting off → autoPairAudio null
@@ -578,7 +593,7 @@ describe('add_media_layer auto-pair', () => {
       settings: { preview_width: 1280, preview_height: 720, autosave_interval_secs: 60,
         history_capacity: 200, auto_pair_audio_on_import: false,
         prefer_proxies: false, proxy_overrides: {}, shot_review: null, pause_review: null, excluded_fonts: [] } })
-    const r3 = prodMediaLayer({ mediaId: 'vid' }, p3)
+    const r3 = prodMediaLayer({ mediaId: 'vid' }, p3, CANVAS)
     expect(r3.autoPairAudio).toBeNull()
   })
 })

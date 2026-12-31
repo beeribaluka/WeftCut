@@ -72,6 +72,9 @@ export const UI_METRICS = {
       slack: 2,
       /** Most vertical padding the chip takes when the slice has room. */
       padding: 4,
+      /** The name strip along a clip's top, and the shortest clip that has one. */
+      strip: 16,
+      stripFrom: 44,
       /** Width cap with full affordances, and when compact. */
       maxWidth: 240,
       compactMaxWidth: 120,

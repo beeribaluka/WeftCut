@@ -1584,6 +1584,11 @@ export interface CutToBeatResult {
 
 /// Lay the video and image clips one after another, each ending on a beat of
 /// the music layer.
+/// Every beat of a sound file, in its own time.
+export async function musicBeats(mediaId: string): Promise<{ beats_us: number[]; bpm: number | null; rhythm: string }> {
+  return JSON.parse(await invoke<string>("music_beats", { mediaId })) as { beats_us: number[]; bpm: number | null; rhythm: string };
+}
+
 export async function cutToBeat(musicLayerId: string, everyBeats: number, sensitivity: number): Promise<CutToBeatResult> {
   return JSON.parse(await invoke<string>("cut_to_beat", { music_layer_id: musicLayerId, every_beats: everyBeats, sensitivity })) as CutToBeatResult;
 }
@@ -1771,6 +1776,11 @@ export async function trimLayer(
   });
 }
 
+/// `splitLayerLinked` for several clips at one moment, in one undo step.
+export async function splitLayersLinked(layerIds: string[], atTUs: number, escapeLink = false): Promise<string[]> {
+  return invoke<string[]>("split_layers_linked", { layerIds, atTUs, escapeLink });
+}
+
 export async function splitLayerLinked(
   layerId: string,
   atTUs: number,
@@ -1892,6 +1902,18 @@ export async function separateAudioToNewTrack(
   layerId: string,
 ): Promise<string> {
   return invoke<string>("separate_audio_to_new_track", { layerId });
+}
+
+/// Remember these clips, as they are now, for `placeCopies` without `layerIds`.
+export async function copyLayers(layerIds: string[]): Promise<void> {
+  return invoke<void>("copy_layers", { layerIds });
+}
+
+/// Copies of these clips, or of the remembered ones, in one undo step: the
+/// earliest starts at `tStartUs`, the rest keep their distance, and the clips of
+/// a lane stay together on it when it is free there.
+export async function placeCopies(args: { layerIds?: string[]; tStartUs: number; compositionId: string }): Promise<{ layer_ids: string[] }> {
+  return invoke<{ layer_ids: string[] }>("place_copies", args);
 }
 
 export async function pasteLayer(

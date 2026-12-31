@@ -433,7 +433,7 @@ describe('the commit window is closed before the first await', () => {
 
     expect(ts.actor.historyView(1).ops[0].label_key).toBe(HISTORY_SUMMARY.layerAdd.key) // the commit did happen
     expect(entries[0].message).toBe('MCP: add_layers')
-    expect(entries[0].i18n_key).toBeUndefined()
+    expect(entries[0].i18n_key).toBe('log.agent_call')
   })
 
   it('two interleaved calls never claim each other\'s commit', async () => {
@@ -496,7 +496,7 @@ describe('hybrids keep the mechanical line — a wrong attribution is worse', ()
     const rows = new Map(entries.map((e) => [detailsOf(e).tool as string, e]))
     for (const tool of ['apply_subtitles', 'import_media']) {
       expect(rows.get(tool)!.message, tool).toBe(`MCP: ${tool}`)
-      expect(rows.get(tool)!.i18n_key, tool).toBeUndefined()
+      expect(rows.get(tool)!.i18n_key, tool).toBe('log.agent_call')
     }
   })
 })

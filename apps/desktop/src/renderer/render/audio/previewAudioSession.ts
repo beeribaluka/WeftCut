@@ -9,6 +9,8 @@ import { previewLocalUs, setPlayheadFromPreview } from "../../state/playheadProj
 import { playheadTimeUs } from "../../state/playheadStore";
 import { layerFxState, readyAudioPath, useAudioFxStore } from "../../state/audioFxStore";
 import { registerTransport, releaseTransport, setTransportSnapshot } from "../../state/playbackStore";
+import { loopEnabled } from "../../state/shuttle";
+import { rangeInUs, rangeOutUs } from "../../state/rangeStore";
 import { subscribeRoleGainOverrides } from "./roleGainOverrides";
 import { prepareRetimedAudio, reportAudioMeter } from "../../ipc";
 import { clearMasterMeter, publishMasterMeter, publishMasterMeterSilent,
@@ -37,6 +39,11 @@ export function previewAudioEngine(): PreviewAudioEngine {
 
 export function startPreviewAudioSession(): () => void {
   const engine = previewAudioEngine();
+  engine.setLoop(() => {
+    if (!loopEnabled()) return null;
+    const [inUs, outUs] = [rangeInUs(), rangeOutUs()];
+    return { startUs: inUs === null ? 0 : previewLocalUs(inUs), endUs: outUs === null ? null : previewLocalUs(outUs) };
+  });
   let stopped = false;
   let syncing = false;
   let target: string | null | undefined;

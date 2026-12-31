@@ -129,6 +129,12 @@
 .player-button:hover, .player-chip:hover:not(:disabled) { background: var(--hover-neutral-strong); }
 .player-button[data-popup-open], .player-chip[data-popup-open], .player-button[data-changed], .player-button[aria-pressed="true"] { color: var(--accent-foreground); background: var(--selection-bg); }
 .player-chip:disabled { opacity: 0.4; cursor: default; }
+.player-rate { flex: none; padding: 0 var(--space-2); border-radius: var(--corner-button); background: var(--selection-bg); color: var(--accent-foreground); font-size: var(--font-size-caption); font-variant-numeric: tabular-nums; }
+.canvas-size-fields { display: flex; align-items: center; gap: var(--space-3); }
+.canvas-size-fields > :not(span) { flex: 1; min-width: 0; }
+.canvas-size-problem { margin: 0; color: var(--danger-text, var(--destructive)); font-size: var(--font-size-caption); }
+/* The moment under the pointer while hover preview is on. */
+.timeline-hover-line { position: absolute; inset-block: 0; left: 0; width: 1px; z-index: 12; visibility: hidden; pointer-events: none; background: color-mix(in srgb, var(--foreground) 55%, transparent); }
 .preview-title { padding: 0 var(--space-2); font-size: var(--font-size-label); font-weight: 600; }
 .preview-target-bar .player-menu { margin-inline-start: auto; }
 .preview-clock { display: inline-flex; align-items: center; gap: var(--space-3); min-width: 0; overflow: hidden; }

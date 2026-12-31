@@ -24,6 +24,7 @@ import {
   type PlacementValidity,
 } from "./placement";
 import { resolveTimelineDragSnap } from "./snapping";
+import { snapPointsUs } from "./snapPoints";
 
 export const MEDIA_DRAG_TYPE = "application/x-weftcut-media";
 
@@ -105,13 +106,14 @@ export interface MediaDropSnapOptions {
   links: readonly LinkSummary[];
   linkByLayerId: ReadonlyMap<string, string>;
   currentTimeUs: number;
+  pointsUs?: readonly number[];
   enabled: boolean;
   strengthPx: number;
 }
 
 /// What a timeline Panel hands its drop rows: everything a media drop snaps
 /// against except the reads that belong to the event.
-export type MediaDropSnapSetup = Omit<MediaDropSnapOptions, "currentTimeUs">;
+export type MediaDropSnapSetup = Omit<MediaDropSnapOptions, "currentTimeUs" | "pointsUs">;
 
 /// The snap options for one dragover or drop event over a Panel's rows. Mod is
 /// read from the event: a native drag fires dragover continuously, so a key
@@ -126,6 +128,7 @@ export function mediaDropSnapAt(
     ...setup,
     enabled: setup.enabled && !modKeyHeld(e),
     currentTimeUs: playheadClockUs(compositionId),
+    pointsUs: snapPointsUs(compositionId),
   };
 }
 
@@ -350,6 +353,7 @@ export function planMediaDrop({
         links: snap.links,
         linkByLayerId: snap.linkByLayerId,
         currentTimeUs: snap.currentTimeUs,
+        pointsUs: snap.pointsUs ?? [],
         fpsNum,
         fpsDen,
         pxPerSec,

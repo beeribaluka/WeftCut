@@ -90,6 +90,7 @@ export const useColorTheme = (): ColorTheme =>
   useAppSettingsStore((s) => readColorTheme(s.settings.color_theme));
 export const useGaplessTimeline = (): boolean =>
   useAppSettingsStore((s) => s.settings.gapless_timeline);
+export const gaplessTimeline = (): boolean => useAppSettingsStore.getState().settings.gapless_timeline;
 export function toggleGaplessTimeline(): Promise<AppSettings> {
   const current = useAppSettingsStore.getState().settings.gapless_timeline;
   return setAppSettings({ gapless_timeline: !current });

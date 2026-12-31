@@ -139,6 +139,20 @@ export type HybridDeps = MediaImportDeps & {
 /** The longest stretch `analyze_audio` reads in one call. */
 const ONSET_WINDOW_US = 60_000_000
 
+interface Rhythm { rhythm: string; src_beats_us: number[]; tempo?: { bpm: number; period_us?: number } }
+
+/** Runs a music reading on one source, its refusal turned into the caller's. */
+function musicAnalyzer(source: MediaItem, deps: HybridDeps) {
+  const analyze = deps.compute.analyzeSource
+  if (!analyze) refuseArg('music_layer_id', 'music analysis is not available in this session')
+  return async <T>(name: 'analyze_rhythm' | 'analyze_audio', extra: Record<string, unknown>): Promise<T> => {
+    const reply = JSON.parse(await analyze(name, JSON.stringify({ media_id: source.id, media: source, ...extra }))) as
+      { ok: boolean; result?: { content: Array<{ text: string }> }; error?: { message: string } }
+    if (!reply.ok) refuseArg('music_layer_id', reply.error?.message ?? `${name} failed`)
+    return JSON.parse(reply.result!.content[0]!.text) as T
+  }
+}
+
 /** Cut the named clips (by default every video and image clip, when they are on
  *  one track) on the beat of a music layer: analyse its stretch, then lay the
  *  clips down in one edit. */
@@ -158,17 +172,10 @@ async function cutToBeat(args: Record<string, unknown>, deps: HybridDeps): Promi
     ids = tracks[0]!.layers.filter((l) => l.params.kind === 'VideoClip' || l.params.kind === 'ImageOverlay').map((l) => l.id)
   }
   const starts = ids.map((id) => locateLayer(snapshot, id)?.layer.t_start_us ?? refuseArg('layer_ids', `no layer ${id}`))
-  const analyze = deps.compute.analyzeSource
-  if (!analyze) refuseArg('music_layer_id', 'music analysis is not available in this session')
-  const run = async <T>(name: 'analyze_rhythm' | 'analyze_audio', extra: Record<string, unknown>): Promise<T> => {
-    const reply = JSON.parse(await analyze(name, JSON.stringify({ media_id: source.id, media: source, ...extra }))) as
-      { ok: boolean; result?: { content: Array<{ text: string }> }; error?: { message: string } }
-    if (!reply.ok) refuseArg('music_layer_id', reply.error?.message ?? `${name} failed`)
-    return JSON.parse(reply.result!.content[0]!.text) as T
-  }
+  const run = musicAnalyzer(source, deps)
   const srcIn = Math.max(0, Math.round(approximateTime(sourceIn(music))))
   const srcOut = Math.round(approximateTime(sourceOut(found.layer)))
-  const rhythm = await run<{ rhythm: string; src_beats_us: number[]; tempo?: { bpm: number; period_us?: number } }>('analyze_rhythm', { src_start_us: srcIn, src_end_us: srcOut })
+  const rhythm = await run<Rhythm>('analyze_rhythm', { src_start_us: srcIn, src_end_us: srcOut })
   const steady = rhythm.rhythm === 'steady' || rhythm.rhythm === 'drifting'
   const onsets: number[] = []
   if (!steady || p.sensitivity < 100) {
@@ -919,6 +926,13 @@ export async function runHybrid(tool: string, args: Record<string, unknown>, dep
     }
     case 'cut_to_beat':
       return cutToBeat(args, deps)
+    // The beats of a whole sound file, for the timeline to draw and snap to.
+    case 'music_beats': {
+      const source = deps.actor.snapshot().media_pool[String(args.mediaId ?? '')]
+      if (!source?.path_abs || !source.metadata.audio) refuseArg('mediaId', 'this media has no sound to read')
+      const rhythm = await musicAnalyzer(source, deps)<Rhythm>('analyze_rhythm', { src_start_us: 0, src_end_us: source.metadata.duration_us })
+      return JSON.stringify({ beats_us: gridFromStart(rhythm.src_beats_us, rhythm.tempo?.period_us, 0), bpm: rhythm.tempo?.bpm ?? null, rhythm: rhythm.rhythm })
+    }
     case 'save_captions_srt': {
       const snapshot = deps.actor.snapshot()
       const composition = snapshot.compositions[String(args.composition_id ?? '')] ?? snapshot.compositions[snapshot.root_id]!

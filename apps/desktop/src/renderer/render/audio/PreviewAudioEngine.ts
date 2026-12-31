@@ -43,11 +43,16 @@ interface Entry {
   url: string | null;
   mixer: AudioMixer | null;
 }
+/// On the target's clock; `endUs` null is the material end.
+export interface LoopSpan { startUs: number; endUs: number | null }
 export interface PreparedAudioStem { role: AudioRole; url: string; duration_us: number }
 const PREPARE_US = 100_000;
 const START_LEAD_S = 0.01;
 const PREPARATION_TIMEOUT_MS = 10_000;
 const SCHEDULE_MS = 16;
+/// How far past a loop's end the position may be found by the tick that turns
+/// it back; further on, the user went there and plays on from there.
+const LOOP_REACH_US = 200_000;
 
 export class PreviewAudioEngine {
   private clock = new SyntheticClock();
@@ -59,6 +64,9 @@ export class PreviewAudioEngine {
   /// clock; null when playing runs to the material end. Any later play,
   /// pause, playhead seek or retarget drops it.
   private stopUs: number | null = null;
+  /// The span a play the user started keeps going round, read each time it is
+  /// needed so switching it, or moving its ends, takes effect while playing.
+  private loopSpan: () => LoopSpan | null = () => null;
   private entries = new Map<string, Entry>();
   private generation = 0;
   private stemSignature = '';
@@ -257,6 +265,17 @@ export class PreviewAudioEngine {
     }
   }
 
+  setLoop(span: () => LoopSpan | null): void { this.loopSpan = span; }
+
+  /// The loop in force: none for a bounded play, or for a span past the end.
+  private loop(): { startUs: number; endUs: number } | null {
+    if (this.stopUs !== null) return null;
+    const span = this.loopSpan();
+    if (!span) return null;
+    const endUs = Math.min(this.playableEndUs, span.endUs ?? this.playableEndUs);
+    return span.startUs < endUs ? { startUs: span.startUs, endUs } : null;
+  }
+
   /// Play from the position. With `untilUs` (exclusive, this clock), pause on
   /// the last frame before it, the way the material end stops; already
   /// playing, that bound replaces the running one. Without it, a bound in
@@ -271,7 +290,7 @@ export class PreviewAudioEngine {
     if (end > 0 && this.clock.positionUs() >= lastFrameAnchorUs(end, comp.fps_num, comp.fps_den)) {
       // At a bound already: nothing of it is left to play.
       if (this.stopUs !== null) { this.stopUs = null; return; }
-      this.clock.setPosition(0);
+      this.clock.setPosition(this.loop()?.startUs ?? 0);
       this.emitTime();
       this.emitSeek();
     }
@@ -414,8 +433,16 @@ export class PreviewAudioEngine {
       const end = this.endUs();
       if (end > 0 && this.clock.rawPositionUs() >= end) {
         const comp = compositionOrRoot(this.summary, this.targetId)!;
+        const loop = this.loop();
         this.invalidate();
         this.previewUs = null;
+        if (loop) {
+          this.clock.setPosition(loop.startUs);
+          this.emitTime();
+          this.emitSeek();
+          this.beginPlay();
+          return;
+        }
         this.stopUs = null;
         this.clock.setPosition(lastFrameAnchorUs(end, comp.fps_num, comp.fps_den));
         this.setState("paused");
@@ -456,8 +483,11 @@ export class PreviewAudioEngine {
     }
   }
 
-  /// Where playing stops: the material end, or a bounded play's stop before it.
+  /// Where playing stops: the material end, or a bounded play's stop before it,
+  /// or the end of the loop the position has not passed yet.
   private endUs(): number {
+    const loop = this.loop();
+    if (loop && this.clock.rawPositionUs() < loop.endUs + LOOP_REACH_US) return loop.endUs;
     return this.stopUs === null ? this.playableEndUs : Math.min(this.playableEndUs, this.stopUs);
   }
   private current(generation: number): boolean { return !this.disposed && generation === this.generation; }

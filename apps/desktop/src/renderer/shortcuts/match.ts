@@ -11,7 +11,19 @@ export function isCompositionKey(e: KeyboardEvent): boolean {
     e.key === "AltGraph" || e.getModifierState?.("AltGraph") === true;
 }
 
+/// The letter printed on a key that a non-Latin layout is typing something else
+/// with: `B` for the key that types a Hebrew nun. Hebrew puts punctuation on two
+/// letter keys; no Latin layout types those characters there.
+function letterUnderOtherScript(e: KeyboardEvent): string | null {
+  const letter = /^Key([A-Z])$/.exec(e.code)?.[1];
+  if (!letter) return null;
+  if ((letter === "Q" && e.key === "/") || (letter === "W" && e.key === "'")) return letter;
+  return e.key.length === 1 && /\p{L}/u.test(e.key) && !/\p{Script=Latin}/u.test(e.key) ? letter : null;
+}
+
 function eventKey(e: KeyboardEvent): string {
+  const letter = letterUnderOtherScript(e);
+  if (letter) return letter;
   // Option can turn a letter into a symbol or a dead key on macOS.
   if (isMac && e.altKey && /^Key[A-Z]$/.test(e.code) && !/^[a-z]$/i.test(e.key)) return e.code.slice(3);
   return normaliseTypedKey(e.key, isMac, { meta: e.metaKey, shift: e.shiftKey, alt: e.altKey });

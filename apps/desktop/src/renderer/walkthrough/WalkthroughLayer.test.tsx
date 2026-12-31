@@ -96,7 +96,7 @@ describe("answering main", () => {
     expect(report.commands.map((c) => c.command)).toEqual([...COMMAND_IDS]);
     expect(report.panels.map((p) => p.panel)).toEqual([...PANEL_KINDS]);
     expect(report.commands.find((c) => c.command === "save")).toMatchObject({ label: t("actions.save"), menu: t("menu.file"), button: false });
-    expect(report.commands.find((c) => c.command === "selectAll")).toMatchObject({ panels: ["timeline"] });
+    expect(report.commands.find((c) => c.command === "selectAll")).toMatchObject({ panels: ["timeline", "preview", "attribute"] });
     expect(report.commands.find((c) => c.command === "openProject")).toMatchObject({ keys: null });
     expect(report.walkthrough).toEqual({ state: "showing", step: 1, steps: 2, client: "claude-code" });
   });

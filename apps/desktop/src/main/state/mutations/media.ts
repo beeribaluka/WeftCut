@@ -10,11 +10,29 @@ import { mediaAtFolder } from '../projectFile'
 import type { PathPlatform } from '../projectPathNative'
 import { MIN_IMAGE_DURATION_US } from '../../../shared/tuning'
 
+interface Extent { width: number; height: number }
+
+/** Where new media lands. On a `canvas` it is centred: a video scaled to
+ *  touch the frame's nearer edges, an image left at its own size (1 = native)
+ *  unless it is larger than the frame. Without one, at its own size from the
+ *  top left corner. */
+function placed(size: Extent | undefined, canvas: Extent | undefined, enlarge: boolean) {
+  if (!canvas) return defaultTransform((size?.width ?? 0) / 2, (size?.height ?? 0) / 2)
+  const transform = defaultTransform(canvas.width / 2, canvas.height / 2)
+  if (!size) return transform
+  const fit = Math.min(canvas.width / size.width, canvas.height / size.height)
+  if (fit !== 1 && (enlarge || fit < 1)) {
+    transform.scale_x = { mode: 'Static', value: fit }
+    transform.scale_y = { mode: 'Static', value: fit }
+  }
+  return transform
+}
+
 /** The canonical VideoClip layer shape. blend_mode
- *  default = Normal, transform default per defaultTransform. */
-export function videoClipParams(media: Uuid, srcInUs: number, srcOutUs: number, size?: { width: number; height: number }): LayerParams {
+ *  default = Normal, transform per `placed`. */
+export function videoClipParams(media: Uuid, srcInUs: number, srcOutUs: number, size?: Extent, canvas?: Extent): LayerParams {
   return { kind: 'VideoClip', media, src_in_us: srcInUs, src_out_us: srcOutUs,
-    transform: defaultTransform((size?.width ?? 0) / 2, (size?.height ?? 0) / 2), opacity: { mode: 'Static', value: 1 }, crop: null,
+    transform: placed(size, canvas, true), opacity: { mode: 'Static', value: 1 }, crop: null,
     flip_h: false, flip_v: false, blend_mode: 'Normal', fade_in_us: 0, fade_out_us: 0 }
 }
 /** Standalone Audio layer. AudioRole is
@@ -38,8 +56,8 @@ export function isAnimatedImage(metadata: MediaMetadata): boolean {
 
 /** Image overlay (no src range; validator checks
  *  only the media ref). Untagged unless the caller names a graphic role. */
-export function imageOverlayParams(media: Uuid, size?: { width: number; height: number }, graphicRole: string | null = null): LayerParams {
-  return { kind: 'ImageOverlay', media, transform: defaultTransform((size?.width ?? 0) / 2, (size?.height ?? 0) / 2),
+export function imageOverlayParams(media: Uuid, size?: Extent, graphicRole: string | null = null, canvas?: Extent, enlarge = false): LayerParams {
+  return { kind: 'ImageOverlay', media, transform: placed(size, canvas, enlarge),
     opacity: { mode: 'Static', value: 1 }, blend_mode: 'Normal', fade_in_us: 0, fade_out_us: 0, crop: null, flip_h: false, flip_v: false, graphic_role: graphicRole }
 }
 

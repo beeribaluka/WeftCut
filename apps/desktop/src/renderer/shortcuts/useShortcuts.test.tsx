@@ -293,7 +293,7 @@ describe("useShortcuts — NLE-style global accelerators", () => {
   //
   // The rule lives with the scope gate in `useShortcuts.ts`.
 
-  it("cuts, deletes and copies clips only while the timeline has focus", () => {
+  it("cuts, deletes and copies clips where clips are worked on, never from the assets", () => {
     const run = vi.fn();
     const ids = ["splitAtPlayhead", "deleteStartToPlayhead", "deleteEndFromPlayhead",
       "deleteSelected", "rippleDeleteSelected", "copySelected", "pasteAtPlayhead"] as const;
@@ -301,14 +301,17 @@ describe("useShortcuts — NLE-style global accelerators", () => {
     const pressAll = () => ids.map((id) =>
       dispatchBinding(document.body, ACTION_DEFS[id].defaultKeys[0]!).defaultPrevented);
 
-    for (const region of ["preview", "media", "attribute", null] as const) {
+    for (const region of ["media", "text", null] as const) {
       setActiveRegion(region);
       expect(pressAll(), String(region)).toEqual(ids.map(() => false));
     }
     expect(run).not.toHaveBeenCalled();
-    setActiveRegion("timeline");
-    pressAll();
-    expect(run.mock.calls.flat()).toEqual([...ids]);
+    for (const region of ["timeline", "preview", "attribute"] as const) {
+      run.mockClear();
+      setActiveRegion(region);
+      pressAll();
+      expect(run.mock.calls.flat(), region).toEqual([...ids]);
+    }
   });
 
   it("switches a view aid on from inside an Attribute field, but only with a key that types nothing", () => {

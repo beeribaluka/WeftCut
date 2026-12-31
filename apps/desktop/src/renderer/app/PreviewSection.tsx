@@ -7,6 +7,7 @@ import {
   LoaderCircleIcon,
   PauseIcon,
   PlayIcon,
+  RepeatIcon,
   SkipBackIcon,
   SkipForwardIcon,
   MenuIcon,
@@ -50,6 +51,7 @@ import { RendererLimitIndicator } from "../preview/RendererLimitIndicator";
 import { MotifProposalIndicator } from "../motifs/MotifProposalIndicator";
 import { AudioPlaybackStatus } from "../preview/AudioPlaybackStatus";
 import { usePlaybackStore } from "../state/playbackStore";
+import { toggleLoop, useLoopEnabled, useShuttleStore } from "../state/shuttle";
 import {
   PREVIEW_ZOOM_STEPS,
   setPreviewZoom,
@@ -159,6 +161,7 @@ export function PreviewSection({
               {formatTimecode(comp.duration_us, comp.fps_num, comp.fps_den)}
             </span>
           )}
+          <ShuttleRate />
           <AudioPlaybackStatus phase={phase} error={playbackError} />
           <RendererLimitIndicator />
           <MotifProposalIndicator />
@@ -200,6 +203,7 @@ export function PreviewSection({
           </button>
         </div>
         <span className="preview-view-controls">
+          <LoopButton />
           <QualityControl />
           <PreviewZoomControl />
           <RatioControl composition={comp ?? null} />
@@ -207,6 +211,24 @@ export function PreviewSection({
         </span>
       </div>
     </section>
+  );
+}
+
+/// How fast J or L is running the picture; nothing while it plays normally.
+function ShuttleRate() {
+  const { t } = useTranslation();
+  const rate = useShuttleStore((s) => s.rate);
+  if (rate === 0) return null;
+  return <span className="player-rate" data-testid="player-rate" title={t("transport.speed_now", { rate })}>{rate}×</span>;
+}
+
+function LoopButton() {
+  const { t } = useTranslation();
+  const on = useLoopEnabled();
+  return (
+    <button type="button" className="player-button" data-testid="player-loop" aria-pressed={on} title={t("transport.loop")} aria-label={t("transport.loop")} onClick={toggleLoop}>
+      <AppIcon icon={RepeatIcon} size="heading" aria-hidden />
+    </button>
   );
 }
 

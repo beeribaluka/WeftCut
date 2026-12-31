@@ -1,13 +1,28 @@
 {
   "overrides": {
-    "splitAtPlayhead": ["Mod+K"],
-    "openSearchPalette": ["Mod+Shift+F"],
+    "saveAs": ["Mod+Shift+S"],
+    "closeProject": ["Mod+Shift+W"],
     "rippleDeleteSelected": ["Shift+Delete", "Alt+Backspace"],
+    "splitAtPlayhead": ["Mod+K"],
+    "export": ["Mod+M"],
+    "selectTool": ["V"],
+    "toggleBladeMode": ["C"],
+    "zoomTimelineFit": ["\\"],
+    "groupSelected": ["Mod+G"],
+    "ungroupSelected": ["Mod+Shift+G"],
+    "toggleLinkOverride": ["Alt+Shift+G"],
+    "dragNewTack": ["N"],
     "clearRange": ["Ctrl+Shift+X", "Alt+X"],
+    "openSearchPalette": ["Mod+Shift+F"],
+    "addTextLayer": [],
     "applyDefaultTransition": ["Shift+D", "Mod+D"],
     "toggleTailSnap": ["S"],
-    "zoomTimelineFit": ["\\"],
-    "export": ["Mod+M"],
-    "closeProject": ["Mod+Shift+W"]
+    "duplicateSelected": [],
+    "linkSelected": [],
+    "unlinkSelected": [],
+    "toggleHoverScrub": [],
+    "toggleClipEnabled": [],
+    "extractAudioSelected": [],
+    "focusClaude": []
   }
 }

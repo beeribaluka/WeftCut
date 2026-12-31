@@ -7,15 +7,14 @@
 //   2. otherwise every straddling layer the user can currently see and edit.
 // That is Premiere's contract — a selection narrows the cut to what you picked,
 // no selection cuts everything under the line — and resolving in that order
-// also keeps the common case (one clip, or one auto-paired A/V couple) to a
-// SINGLE history entry.
+// also keeps a cut from reaching clips the user was not looking at.
 //
 // Reads its inputs live and holds no React state: it runs from a keyboard
 // dispatch, from the Quick Actions strip and from the search palette, and none
 // of those re-render App. Same rule `appCommands.ts` spells out for
 // `clearRange`.
 
-import { splitLayerLinked, type CompositionSummary } from "../ipc";
+import { splitLayersLinked, type CompositionSummary } from "../ipc";
 import { displayMode } from "../settings/appSettingsStore";
 import { focusedPlayheadUs } from "../state/playheadProjection";
 import { currentOpenComposition } from "../state/projectStore";
@@ -117,14 +116,8 @@ export function resolveSplitTargets(
  *
  * Rejections propagate: the registry and the keyboard dispatcher both funnel
  * `run` through `runCommandWithLogging`, which turns one into the single
- * `Shortcut`/Error row with the refusal's curated copy. A failure part-way
- * through a multi-clip cut therefore stops the loop, and the clips already
- * cut stay cut (each split is its own commit).
- *
- * LANDMINE: N straddling clips are N commits, so N undo steps. One commit
- * would need a new actor op — `split_layer_multi` splits one layer at many
- * times, which is the other axis. The target order above is what keeps the
- * common case at N = 1.
+ * `Shortcut`/Error row with the refusal's curated copy. Every cut lands in one
+ * commit, so one refusal leaves all of them uncut and one undo takes back all.
  */
 export async function splitAtPlayhead(): Promise<void> {
   // The OPEN composition: the playhead runs on its axis and the selection is
@@ -146,10 +139,8 @@ export async function splitAtPlayhead(): Promise<void> {
     displayMode() === "AbRoll",
     fanout,
   );
-  for (const target of targets) {
-    // The link-aware split, exactly as the Blade sends it, so a linked A/V
-    // pair cuts in lockstep — escaped only under the link override, where the
-    // resolver has already listed every member on its own.
-    await splitLayerLinked(target.layerId, tUs, !fanout);
-  }
+  // The link-aware split, exactly as the Blade sends it, so a linked A/V pair
+  // cuts in lockstep — escaped only under the link override, where the resolver
+  // has already listed every member on its own.
+  if (targets.length > 0) await splitLayersLinked(targets.map((target) => target.layerId), tUs, !fanout);
 }

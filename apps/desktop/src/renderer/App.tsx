@@ -2,6 +2,10 @@ import { startPreviewAudioSession } from "./render/audio/previewAudioSession";
 import { installCompanionBridge } from "./companion/companionBridge";
 import { installPlayheadReport } from "./state/playheadReport";
 import { transportPlay, transportPause, usePlaybackStore } from "./state/playbackStore";
+import { stopShuttle } from "./state/shuttle";
+import { copySelectedClips } from "./commands/clipCommands";
+import { requestChatFocus } from "./chat/focusRequest";
+import { requestPropSectionExpand } from "./properties/PropSection";
 import { save as saveDialog } from "@/bridge/dialog";
 import { listen } from "@/bridge/events";
 import { invoke } from "@/bridge/ipc";
@@ -18,17 +22,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   moveLayersToNewTrack,
-  pasteLayer,
-  projectRedo,
+  placeCopies,
   projectClose,
   projectOpen,
   projectSave,
   projectSaveAs,
-  projectUndo,
 } from "./ipc";
 import {
   clipboardSlot,
-  copyLayer,
   copySelectedKeyframes,
   pasteKeyframesAtPlayhead,
 } from "./keyframe/clipboard";
@@ -55,6 +56,7 @@ import {
   clearLayerSelection,
   currentSelection,
   layerIdsOf,
+  primaryLayerIdOf,
   setLayerSelection,
   usePrimaryLayerId,
 } from "./state/selectionStore";
@@ -67,6 +69,7 @@ import {
   seekToNextMarker,
   seekToPrevEdit,
   seekToPrevMarker,
+  selectLayers,
 } from "./state/navigation";
 import { AgentMode } from "./agent/AgentMode";
 import { playChangedRange, toggleConfirmChangedRange, walkChangedRange } from "./agent/rangeWalk";
@@ -111,6 +114,7 @@ import { agentViewAllows, agentViewShortcuts } from "./commands/agentView";
 import { buildAppCommands, openProjectAllowed } from "./commands/appCommands";
 import { exportReviewCommands, exportReviewShortcuts } from "./commands/exportReview";
 import { splitAtPlayhead } from "./commands/splitAtPlayhead";
+import { historyStep } from "./commands/historySteps";
 import { deleteEndFromPlayhead, deleteStartToPlayhead } from "./commands/deletePartAtPlayhead";
 import { applyTransitionAtPlayhead } from "./timeline/applyTransition";
 import {
@@ -443,6 +447,7 @@ export function App({ onCloseProject, onWorkspaceReady, onProjectReplaced }: App
   }, [primaryLayerId, comp, revealedTrackId]);
 
   const togglePlay = useCallback(() => {
+    if (stopShuttle()) return;
     if (usePlaybackStore.getState().requestedPlaying) transportPause();
     else transportPlay();
   }, []);
@@ -686,8 +691,8 @@ export function App({ onCloseProject, onWorkspaceReady, onProjectReplaced }: App
   // know which of two clipboards they are addressing.
   const copySelected = useCallback(() => {
     if (copySelectedKeyframes()) return;
-    if (primaryLayerId) copyLayer(primaryLayerId);
-  }, [primaryLayerId]);
+    return copySelectedClips();
+  }, []);
 
   const pasteAtPlayhead = useCallback(async () => {
     const slot = clipboardSlot();
@@ -699,12 +704,13 @@ export function App({ onCloseProject, onWorkspaceReady, onProjectReplaced }: App
     try {
       // Projected: the paste lands in the timeline holding the keyboard, on
       // that timeline's own clock.
-      const pastedLayerId = await pasteLayer(slot.layerId, focusedPlayheadUs());
-      setPendingRevealLayerId(pastedLayerId);
+      const { layer_ids } = await placeCopies({
+        tStartUs: focusedPlayheadUs(),
+        compositionId: currentOpenComposition()?.id ?? "",
+      });
       await settle();
+      selectLayers(layer_ids);
     } catch (err) {
-      // Paste at the playhead is the one keyboard path that can genuinely
-      // hit LayerOverlap — the curated line names both clips.
       logMutationFailure(err, "Paste clip");
     }
   }, [settle]);
@@ -725,8 +731,8 @@ export function App({ onCloseProject, onWorkspaceReady, onProjectReplaced }: App
     save: saveProjectNow,
     saveAs: saveProject,
     closeProject: saveAndClose,
-    undo: () => run(projectUndo),
-    redo: () => run(projectRedo),
+    undo: () => historyStep("undo"),
+    redo: () => historyStep("redo"),
     togglePlay,
     deleteSelected,
     rippleDeleteSelected,
@@ -766,6 +772,17 @@ export function App({ onCloseProject, onWorkspaceReady, onProjectReplaced }: App
     // puts them in the palette and the Edit menu (`commands/groupCommands.ts`).
     groupSelected: () => void groupSelected(),
     ungroupSelected: () => void ungroupSelected(),
+    focusClaude: () => {
+      workspaceController?.openPanel("chat");
+      requestChatFocus();
+    },
+    openSpeed: () => {
+      const primary = primaryLayerIdOf(currentSelection());
+      const layer = currentOpenComposition()?.tracks.flatMap((track) => track.layers).find((l) => l.id === primary);
+      if (!layer) return;
+      requestPropSectionExpand(layer.kind, "timing");
+      workspaceController?.openPanel("attribute");
+    },
     focusNextPanel: () => workspaceController?.focusNextPanel(),
     focusPreviousPanel: () => workspaceController?.focusPreviousPanel(),
     toggleMaximizePanel: () => workspaceController?.toggleMaximize(),

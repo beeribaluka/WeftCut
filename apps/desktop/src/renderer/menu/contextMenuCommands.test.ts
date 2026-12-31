@@ -9,8 +9,11 @@ import {
   ANALYSIS_MENU_COMMAND_IDS,
   GROUP_MENU_COMMAND_IDS,
   LAYER_MENU_COMMAND_IDS,
+  PICTURE_MENU_COMMAND_IDS,
+  VIDEO_EDIT_MENU_COMMAND_IDS,
   VIDEO_MENU_COMMAND_IDS,
 } from "../timeline/LayerContextMenu";
+import { GAP_MENU_COMMAND_IDS } from "../timeline/GapContextMenu";
 import { RULER_MENU_COMMAND_IDS, RULER_RANGE_COMMAND_IDS } from "../timeline/RulerContextMenu";
 import en from "../i18n/locales/en-US";
 
@@ -89,6 +92,9 @@ const MENUS = {
   "layer context menu (analysis tier)": ANALYSIS_MENU_COMMAND_IDS,
   // And the narrowest tier — the rows only a picture clip gets.
   "layer context menu (video tier)": VIDEO_MENU_COMMAND_IDS,
+  "layer context menu (video edits)": VIDEO_EDIT_MENU_COMMAND_IDS,
+  "layer context menu (picture edits)": PICTURE_MENU_COMMAND_IDS,
+  "gap context menu": GAP_MENU_COMMAND_IDS,
   "ruler context menu": RULER_MENU_COMMAND_IDS,
   // The changed-range rows the same menu adds while a range is focused.
   "ruler context menu (changed range tier)": RULER_RANGE_COMMAND_IDS,

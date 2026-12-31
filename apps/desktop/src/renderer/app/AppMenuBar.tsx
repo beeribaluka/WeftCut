@@ -187,7 +187,7 @@ function ProjectName() {
       onBlur={commit}
       onKeyDown={(event) => {
         event.stopPropagation();
-        if (event.key === "Enter") commit();
+        if (event.key === "Enter") { event.preventDefault(); commit(); }
         if (event.key === "Escape") setDraft(null);
       }}
     />

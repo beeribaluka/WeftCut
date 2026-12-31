@@ -47,7 +47,7 @@ export interface KeyframeClipGroup {
 }
 
 export type ClipboardSlot =
-  | { kind: "layer"; layerId: string }
+  | { kind: "clips" }
   | { kind: "keyframes"; groups: KeyframeClipGroup[] };
 
 interface State {
@@ -60,8 +60,10 @@ export function clipboardSlot(): ClipboardSlot | null {
   return useClipboardStore.getState().slot;
 }
 
-export function copyLayer(layerId: string): void {
-  useClipboardStore.setState({ slot: { kind: "layer", layerId } });
+/// The clips themselves are held by main, as they were when copied
+/// (`copy_layers`); the slot only remembers that they were the last copy.
+export function copyClips(): void {
+  useClipboardStore.setState({ slot: { kind: "clips" } });
 }
 
 const newId = (): string => crypto.randomUUID();

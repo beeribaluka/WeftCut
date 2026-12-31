@@ -48,7 +48,7 @@ describe('keybindings store', () => {
   it('reset_all clears everything', () => {
     const s = store()
     s.set('undo', ['F3'])
-    s.set('save', ['Ctrl+Alt+S'])
+    s.set('save', ['Ctrl+Alt+F9'])
     s.resetAll()
     expect(s.get()).toEqual({})
   })
@@ -180,7 +180,7 @@ describe('shortcut ownership', () => {
   it('keeps existing custom chords ahead of newly introduced defaults on load', () => {
     const original = JSON.stringify({ overrides: { save: ['Mod+0'], oldCommand: ['F3'] } })
     const { store: s, files } = storeWithFs({ [PATH]: original })
-    expect(s.get()).toMatchObject({ save: ['Mod+0'], zoomTimelineFit: [], oldCommand: ['F3'] })
+    expect(s.get()).toMatchObject({ save: ['Mod+0'], zoomTimelineFit: ['Shift+Z'], oldCommand: ['F3'] })
     expect(files.get(PATH)).toBe(original)
     s.resetAll()
     expect(s.get()).toEqual({})
@@ -191,7 +191,7 @@ describe('shortcut ownership', () => {
       '/import': JSON.stringify({ overrides: { save: ['Mod+0', 'Mod+A'], toggleLinkSelected: ['Mod+Alt+R'] } }),
     })
     s.set('undo', ['F3'])
-    const imported = { save: ['Mod+0', 'Mod+A'], toggleLinkSelected: ['Mod+Alt+R'], zoomTimelineFit: [], selectAll: [], stopRecording: [] }
+    const imported = { save: ['Mod+0', 'Mod+A'], toggleLinkSelected: ['Mod+Alt+R'], zoomTimelineFit: ['Shift+Z'], selectAll: [], stopRecording: [] }
     expect(s.importFrom('/import')).toEqual(imported)
     expect(createKeybindingsStore({ fs, path: PATH, dir: DIR }).get()).toEqual(imported)
     s.set('redo', ['F5'])

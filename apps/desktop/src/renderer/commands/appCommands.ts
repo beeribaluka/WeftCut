@@ -1,3 +1,11 @@
+import {
+  canFreeze, canLink, canMirror, canRotate, canUnlink, cutSelectedClips, duplicateSelected, extractAudioSelected,
+  freezeAtPlayhead, hasKeyframes, hasPrimaryVideo, hasSelectedClips, linkSelected, mirrorSelected, reverseSelected,
+  musicMedia, rotateSelected, seekKeyframe, toggleBeatsSelected, selectSideOfPlayhead, splitAllAtPlayhead, toggleClipEnabled, unlinkSelected,
+} from "./clipCommands";
+import { beatsShown } from "../timeline/beats";
+import { loopEnabled, shuttle, shuttleStop, stopPlayback, toggleLoop } from "../state/shuttle";
+import { hoverScrubOn, toggleHoverScrub } from "../timeline/hoverScrubStore";
 import { snapFrameRound } from "../frames";
 import { canEditCrop, canResetCrop, editCrop, resetCrop } from './cropCommands';
 import { canScaleLayer, scalePrimaryLayer } from './scaleCommands';
@@ -38,6 +46,8 @@ import {
   tailSnapEnabled,
   toggleSafeAreaGuides,
   toggleTailSnap,
+  gaplessTimeline,
+  toggleGaplessTimeline,
 } from "../settings/appSettingsStore";
 import { useAgentActivity } from "../agent/activityStore";
 import { openTackCompose } from "../agent/tackCompose";
@@ -497,6 +507,29 @@ export function buildAppCommands(
       run: openTackCompose,
       enabled: () => currentOpenComposition() !== null,
     },
+    shuttleBack: { run: () => shuttle(-1), enabled: projectHasLayers },
+    shuttleStop: { run: shuttleStop },
+    shuttleForward: { run: () => shuttle(1), enabled: projectHasLayers },
+    stopPlayback: { run: stopPlayback },
+    toggleLoop: { run: toggleLoop, checked: loopEnabled },
+    toggleHoverScrub: { run: toggleHoverScrub, checked: hoverScrubOn },
+    toggleMainTrackMagnet: { run: () => void toggleGaplessTimeline(), checked: gaplessTimeline },
+    splitAllAtPlayhead: { run: splitAllAtPlayhead, enabled: () => !flags.busy && projectHasLayers() },
+    cutSelected: { run: cutSelectedClips, enabled: hasSelectedClips },
+    duplicateSelected: { run: duplicateSelected, enabled: hasSelectedClips },
+    toggleClipEnabled: { run: toggleClipEnabled, enabled: hasSelectedClips },
+    linkSelected: { run: linkSelected, enabled: canLink },
+    unlinkSelected: { run: unlinkSelected, enabled: canUnlink },
+    extractAudioSelected: { run: extractAudioSelected, enabled: hasPrimaryVideo },
+    mirrorSelected: { run: mirrorSelected, enabled: canMirror },
+    rotateSelected: { run: rotateSelected, enabled: canRotate },
+    freezeAtPlayhead: { run: freezeAtPlayhead, enabled: canFreeze },
+    reverseSelected: { run: reverseSelected, enabled: hasPrimaryVideo },
+    selectBeforePlayhead: { run: () => selectSideOfPlayhead("before"), enabled: projectHasLayers },
+    selectAfterPlayhead: { run: () => selectSideOfPlayhead("after"), enabled: projectHasLayers },
+    toggleBeats: { run: toggleBeatsSelected, enabled: () => musicMedia() !== null, checked: () => beatsShown(musicMedia() ?? "") },
+    seekPrevKeyframe: { run: () => seekKeyframe(-1), enabled: hasKeyframes },
+    seekNextKeyframe: { run: () => seekKeyframe(1), enabled: hasKeyframes },
     // `checked`, not `enabled`: the current value is always re-selectable, and
     // a greyed-out "Full" would say the mode is unavailable rather than
     // already chosen. Same read-live rule as every predicate above.

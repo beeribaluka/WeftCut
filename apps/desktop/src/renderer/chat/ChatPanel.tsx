@@ -1,6 +1,7 @@
 // The chat beside the editor: ask for an edit in words and watch the timeline
 // change. It runs the user's own Claude Code (main/chat).
 
+import { useChatFocusRequest } from './focusRequest'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -125,6 +126,18 @@ export function ChatPanel({ onScreen }: { onScreen: boolean }) {
   const voiceMode = useVoiceStore((s) => s.mode)
   const voiceProblem = useVoiceStore((s) => s.problem)
   const { startDictation, startTalk, stop: stopVoice } = useVoiceStore.getState()
+  const focusAsked = useChatFocusRequest((s) => s.count)
+  const focusGiven = useRef(0)
+  useEffect(() => {
+    if (!onScreen || focusAsked === focusGiven.current) return
+    // A frame later: a panel that has just opened first takes the keyboard itself.
+    const frame = requestAnimationFrame(() => {
+      if (!input.current) return
+      focusGiven.current = focusAsked
+      input.current.focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focusAsked, onScreen, availability])
 
   useEffect(() => openProject(projectId), [projectId, openProject])
   useEffect(() => {

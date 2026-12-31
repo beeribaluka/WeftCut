@@ -25,7 +25,8 @@ History lives in `apps/desktop/src/main/state/history.ts`; per-op routing in
 | `remove_media` with no referencing layers | no — mirror of an import |
 | `remove_media { force: true }` with referencing layers | yes — the cascade is `delete_layers`' delete |
 | `update_project_settings` (incl. `shot_review`, `pause_review`) | no |
-| `set_composition` (any field, incl. `fps`, size, `duration_us`, `duration_pinned`), `fit_composition_to_layers` | **no** — project setup; the patch runs as a transform per snapshot (`History.replaceCompositionEverywhere`), so each snapshot refits/re-snaps against its own content |
+| `set_composition` with `reframe` (the player's shape menu) | yes — the clips move with the frame, so undo gives back both |
+| other `set_composition` (any field, incl. `fps`, size, `duration_us`, `duration_pinned`), `fit_composition_to_layers` | **no** — project setup; the patch runs as a transform per snapshot (`History.replaceCompositionEverywhere`), so each snapshot refits/re-snaps against its own content |
 | passive duration shrink on delete / inward trim (unpinned) | rides the edit that caused it |
 | `replace_state` (open / new project) | no — resets history to one entry, drops checkpoints and the lock |
 | `undo`, `redo`, `jump_to` | cursor-only |
@@ -386,7 +387,7 @@ nesting composes. Pre-compose, ungroup, add to
 Group and move to another composition are each one history entry and are the
 only ops that cross a composition boundary.
 
-**Pre-compose** (`groups_create`; MCP `create_group`; `Mod+G`) turns one or more
+**Pre-compose** (`groups_create`; MCP `create_group`; `Alt+G`) turns one or more
 layers of one composition into a Group in place. The set's earliest start `t0`
 becomes the new composition's zero (members shift by `−t0` on their own
 lattices; keyframes are layer-local). The composition copies the parent's
@@ -490,7 +491,7 @@ classes, Playhead panel video bucket, effects, gizmo) and keyframes `transform`
 and `opacity`. At its right edge a **hatched tail** marks the window past the
 composition's end; a **2 px tick** marks a window shorter than the composition.
 
-`Mod+G` pre-composes the selection and selects the new Group clip;
+`Alt+G` pre-composes the selection and selects the new Group clip;
 `Mod+Shift+G` ungroups the one selected Group layer (two commands: their
 preconditions are not inverses). Each greys with its reason (nothing selected,
 locked member, the field blocking ungroup). Both are in the Edit menu, Quick
@@ -573,8 +574,8 @@ rate; [mcp.md](mcp.md)). Code: `renderer/properties/RetimeFields.tsx`,
 ## Split at the playhead
 
 `Mod+B` cuts every clip the playhead is inside — the Blade's keyboard half,
-through the same `split_layer_linked` channel with `escape_link: false`, so
-linked A/V cuts together. Also in the Edit menu, Quick Actions, clip context
+through `split_layers_linked` with `escape_link: false`, so linked A/V cuts
+together and one undo takes back every cut. Also in the Edit menu, Quick Actions, clip context
 menu and palette. Resolution: `apps/desktop/src/renderer/commands/splitAtPlayhead.ts`.
 
 - **Selection first.** If the selection holds clips straddling the playhead,
@@ -1305,7 +1306,7 @@ presets in `shared/pause-presets.ts`.
 
 ## Global search palette
 
-`Mod+K` (also a menu item) opens one search box over **commands**, **media**,
+`Mod+F` (also a menu item) opens one search box over **commands**, **media**,
 **Groups** (compositions), **tracks**, **clips** (by label), **captions / text**
 (Text layer content — [ADR 0026](adr/0026-captions-as-text-layers.md)),
 **markers** and **descriptions** (cached vision-model text and tags; § Shot

@@ -110,6 +110,7 @@ import { TrackHeightHandle } from "./TrackHeightHandle";
 import { useRowScale } from "./rowScaleStore";
 import { publishViewControls } from "./viewControlStore";
 import { fitPxPerSec } from "./zoom";
+import { useHoverPreview } from "./hooks/useHoverPreview";
 import { useClickSeek, usePlayheadGrab } from "./hooks/usePlayheadGrab";
 import { useShowMainTrack } from "./hooks/useShowMainTrack";
 import { useTrackReorder } from "./hooks/useTrackReorder";
@@ -152,6 +153,7 @@ import { LayerDragTrimMonitor } from "./LayerDragTrimMonitor";
 import { useIsLayerDragging } from "./layerDragStore";
 import { layerIsReadOnly } from "../state/layerEditability";
 import { resolveTimelineTimeSnap } from "./snapping";
+import { snapPointsUs } from "./snapPoints";
 import { TimelineSnapGuide } from "./TimelineSnapGuide";
 import { TimeMarkOverlay } from "./TimeMarkOverlay";
 import { TimelineBladeMark } from "./TimelineBladeMark";
@@ -876,6 +878,17 @@ export const Timeline = memo(function Timeline({
       run: zoomToFit,
     },
     {
+      id: "toggleKeyframeRows",
+      actionId: "toggleKeyframeRows",
+      labelKey: ACTION_DEFS.toggleKeyframeRows.labelKey,
+      enabled: () => primaryLayerIdOf(currentSelection()) !== null,
+      run: () => {
+        const id = primaryLayerIdOf(currentSelection());
+        const track = tracks.find((candidate) => candidate.layers.some((layer) => layer.id === id));
+        if (track) toggleExpanded(track.id);
+      },
+    },
+    {
       id: "zoomTimelineIn",
       actionId: "zoomTimelineIn",
       labelKey: ACTION_DEFS.zoomTimelineIn.labelKey,
@@ -1510,6 +1523,7 @@ export const Timeline = memo(function Timeline({
         // subscription needed. Projected, because it is offered alongside layer
         // boundaries on this Panel's own axis.
         currentTimeUs: playheadClockUs(compositionId),
+        pointsUs: snapPointsUs(compositionId),
         fpsNum,
         fpsDen,
         pxPerSec,
@@ -1666,6 +1680,8 @@ export const Timeline = memo(function Timeline({
   usePlayheadGrab(shellRef, beginRulerScrub, !bladeMode && armedRegion === null,
     (under, event) => tapUnderPlayhead.current(under, event));
   useClickSeek(shellRef, canvasRef, headerColPx, seekFromClientX, !bladeMode && armedRegion === null);
+  const hoverLineRef = useRef<HTMLDivElement>(null);
+  useHoverPreview({ shellRef, canvasRef, lineRef: hoverLineRef, headerColPx, pxPerSec, compositionId, endUs: durationUs });
 
   // The primary at pointerdown, which `resolveMarqueeSelection` needs on every
   // move to keep a surviving primary. It lives on this side of the gesture's
@@ -2089,6 +2105,7 @@ export const Timeline = memo(function Timeline({
               </div>
             </div>
           </div>
+          <div ref={hoverLineRef} className="timeline-hover-line" data-testid="timeline-hover-line" aria-hidden />
           <TackDragOverlay compositionId={compositionId ?? rootCompositionId} headerColPx={headerColPx} {...tackPointer} />
           {/* Paint order: the review focus's column and a tack's range under the
               playhead, as spans it covers; the transient marks over the

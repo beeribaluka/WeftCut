@@ -19,5 +19,10 @@ export function renderLogMessage(
     e.i18n_args && typeof e.i18n_args === "object"
       ? (e.i18n_args as Record<string, unknown>)
       : {};
-  return t(e.i18n_key, { ...args, defaultValue: e.message });
+  // An action is stored by the key of its name, so the row reads in the language
+  // of whoever opens it.
+  const label = typeof args.label_key === "string" ? { label: t(args.label_key, {}) } : {};
+  // An agent's call goes by the name its tool has in the Claude panel's list.
+  const tool = typeof args.tool === "string" ? { tool: t(`agent_panel.tools.${args.tool}`, { defaultValue: args.tool }) } : {};
+  return t(e.i18n_key, { ...args, ...label, ...tool, defaultValue: e.message });
 }

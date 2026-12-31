@@ -37,6 +37,8 @@ import {
 } from "./geometry";
 import { AudioClipControls } from "./AudioClipControls";
 import { VideoFadeControls } from "./VideoFadeControls";
+import { BeatDots } from "./BeatDots";
+import { ClipBadges, clipLength } from "./ClipBadges";
 import { AudioRegionBand } from "./AudioRegionBand";
 import { PauseBands } from "./PauseBands";
 import { ComputeJobBands } from "./ComputeJobBands";
@@ -768,6 +770,9 @@ export function LayerBlock({
   const linkChromeShown = linkTab !== null && !previewOnly && linkHiddenCount > 0 && showLabel;
   // The sound under its own picture needs no name, accent or link tab of its own.
   const mergedSound = merged && layer.params.kind === "Audio";
+  // A tall clip carries its name on a strip along the top, clear of its frames.
+  const strip = showLabel && !mergedSound && layer.params.kind !== "Color" && layer.params.kind !== "Text"
+    && sliceHeight >= CLIP_LABEL.stripFrom * uiScale;
   const mergedClasses = !merged ? "" : layer.params.kind === "Audio" ? "!rounded-t-none !border-t-0" : "!rounded-b-none !border-b-0";
 
   const sliceClasses =
@@ -939,7 +944,9 @@ export function LayerBlock({
             ? "ew-resize"
             : undefined,
         ...linkStyle,
-      }}
+        ...(strip ? { "--clip-strip": `${CLIP_LABEL.strip * uiScale}px` } : {}),
+      } as React.CSSProperties}
+      data-selected={isSelected || undefined}
       onClick={(e) => {
         // Selection happens on pointerdown (onLayerPointerDown, which also arms
         // the drag). This handler exists only to stop the click bubbling to the
@@ -997,6 +1004,7 @@ export function LayerBlock({
         layerHeightPx={sliceHeight}
         pxPerSec={pxPerSec}
       />
+      {strip && <span className="clip-strip" style={{ background: layerTheme.surface }} aria-hidden="true" />}
       {/* Review marks (ADR 0115): paint only, `pointer-events: none`, inside
           this box — no hit-testing or geometry of the clip changes with it. A
           duplicate ghost carries its source's id and stays unmarked. */}
@@ -1064,6 +1072,7 @@ export function LayerBlock({
           heightPx={sliceHeight}
         />
       )}
+      {layer.params.kind === "Audio" && !previewOnly && <BeatDots layer={layer} width={layerWidthPx} height={sliceHeight} pxPerSec={pxPerSec} />}
       {/* Volume line and fade dots. Not while the blade or a region pick owns
           the press, and not on an in-flight duplicate's ghost. */}
       {layer.params.kind === "Audio" && !previewOnly && !bladeMode && !armedHere && (
@@ -1257,11 +1266,13 @@ export function LayerBlock({
           // it pins just past the sticky track-header column and slides along
           // within the clip until the clip's tail scrolls past it. Content-
           // width (capped) so it can actually slide; clips itself with ellipsis.
-          className="sticky z-[2] flex items-center gap-1 overflow-hidden text-ellipsis whitespace-nowrap rounded-sm bg-gradient-to-r from-black/65 via-black/40 to-transparent py-1 pl-1.5 pr-3 text-[length:var(--font-size-micro)] leading-none text-white"
+          className={`sticky z-[2] flex items-center gap-1 overflow-hidden text-ellipsis whitespace-nowrap text-[length:var(--font-size-micro)] leading-none text-white ${
+            strip ? "clip-strip-label self-start" : "rounded-sm bg-gradient-to-r from-black/65 via-black/40 to-transparent py-1 pl-1.5 pr-3"
+          }`}
           style={{
             left: headerColumnPx() + uiPixels(CLIP_LABEL.headerInset),
             maxHeight: "100%",
-            paddingBlock: Math.max(0, Math.min(
+            paddingBlock: strip ? 0 : Math.max(0, Math.min(
               CLIP_LABEL.padding * uiScale,
               (sliceHeight - (CLIP_LABEL.line + CLIP_LABEL.slack) * uiScale) / 2,
             )),
@@ -1282,6 +1293,8 @@ export function LayerBlock({
           <span className="overflow-hidden text-ellipsis whitespace-nowrap">
             {visibleLabel}
           </span>
+          {showFullAffordances && !previewOnly && <ClipBadges layer={layer} />}
+          {strip && showFullAffordances && <span className="clip-length" dir="ltr">{clipLength(liveEnd - liveStart)}</span>}
         </span>
       ) : null}
       {layer.kind === "Motif" && showFullAffordances && (

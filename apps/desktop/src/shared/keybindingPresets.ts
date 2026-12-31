@@ -1,4 +1,5 @@
-// The other editors' key layouts WeftCut ships. Each is an ordinary keybinding
+// The key layouts WeftCut ships beside its own: this editor's earlier one, and
+// other editors'. Each is an ordinary keybinding
 // file, so applying one is an import: it replaces the whole configuration, and
 // an action the file leaves out keeps WeftCut's key.
 //
@@ -7,6 +8,7 @@
 // clip, here they move keyframes or the sound inside the clip, and a borrowed
 // key would shift audio out of sync for a user who expects the clip to move.
 
+import blinkClassic from "./keybinding-presets/blink-classic.json";
 import finalCut from "./keybinding-presets/final-cut.json";
 import premiere from "./keybinding-presets/premiere.json";
 import resolve from "./keybinding-presets/resolve.json";
@@ -15,12 +17,13 @@ import { chordIdentity } from "./chords";
 import { resolveBindings } from "./shortcutPolicy";
 import { ACTION_IDS } from "./shortcutDefs";
 
-export const KEYBINDING_PRESET_IDS = ["premiere", "resolve", "final-cut"] as const;
+export const KEYBINDING_PRESET_IDS = ["blink-classic", "premiere", "resolve", "final-cut"] as const;
 export type KeybindingPresetId = (typeof KEYBINDING_PRESET_IDS)[number];
 
 export const KEYBINDING_PRESETS: Record<
   KeybindingPresetId, { name: string; file: { overrides: KeybindingsMap } }
 > = {
+  "blink-classic": { name: "Blink Editor (earlier keys)", file: blinkClassic },
   premiere: { name: "Premiere Pro", file: premiere },
   resolve: { name: "DaVinci Resolve", file: resolve },
   "final-cut": { name: "Final Cut Pro", file: finalCut },

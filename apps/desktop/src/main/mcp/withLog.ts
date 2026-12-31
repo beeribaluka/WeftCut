@@ -227,7 +227,7 @@ export function withLog<Req extends RequestLike, Res>(
     /** The row's user-facing half: the change summary and the history label key
      *  that translates it once attributed, the mechanical tool line otherwise. */
     const rowText = (): Pick<McpLogEntryInput, 'message' | 'i18n_key' | 'i18n_args'> => {
-      if (summary === null) return { message: toolMessage }
+      if (summary === null) return { message: toolMessage, i18n_key: 'log.agent_call', i18n_args: { tool } }
       return {
         message: summary.message,
         ...(summary.i18n_key !== undefined ? { i18n_key: summary.i18n_key } : {}),

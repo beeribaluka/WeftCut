@@ -64,6 +64,7 @@ export const HISTORY_SUMMARY = {
   layerScaleLink: { key: 'history.layer.scale_link', text: 'Linked scale' },
   layerScaleUnlink: { key: 'history.layer.scale_unlink', text: 'Unlinked scale' },
   layerSeparateAudio: { key: 'history.layer.separate_audio', text: 'Separated audio' },
+  compositionReframe: { key: 'history.composition.reframe', text: 'Changed the frame shape' },
   layerFrame: { key: 'history.layer.frame', text: 'Reframed clip' },
   layerFreeze: { key: 'history.layer.freeze', text: 'Froze a frame' },
   layerPasteAttributes: { key: 'history.layer.paste_attributes', text: 'Pasted attributes' },

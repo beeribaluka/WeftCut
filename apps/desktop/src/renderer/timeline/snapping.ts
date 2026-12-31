@@ -35,6 +35,9 @@ interface TimelineSnapOptions {
   fpsNum: number;
   fpsDen: number;
   pxPerSec: number;
+  /// Moments with no clip edge that a drag still lands on: markers and beats
+  /// (`snapPoints.ts`).
+  pointsUs?: readonly number[];
   enabled: boolean;
   strengthPx: number;
 }
@@ -82,6 +85,7 @@ function timelineBoundaries(
     }
   }
   boundaries.push(snapFrameRound(opts.currentTimeUs, opts.fpsNum, opts.fpsDen));
+  for (const point of opts.pointsUs ?? []) boundaries.push(snapFrameRound(point, opts.fpsNum, opts.fpsDen));
   return boundaries;
 }
 

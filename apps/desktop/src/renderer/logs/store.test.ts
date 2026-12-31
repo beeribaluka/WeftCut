@@ -63,6 +63,12 @@ describe("unseen errors", () => {
 });
 
 describe("latest slot", () => {
+  it("leaves out an action that simply went through", () => {
+    store().append({ ...entry("info"), i18n_key: "log.shortcut_ok", source: { kind: "User" } });
+    expect(store().latest).toBeNull();
+    expect(store().entries).toHaveLength(1);
+  });
+
   it("leaves out the system's own information rows, which only the console shows", () => {
     const { i18n_key: _, ...diagnostic } = entry("info");
     store().append(diagnostic);

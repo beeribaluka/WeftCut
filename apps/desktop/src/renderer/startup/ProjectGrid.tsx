@@ -243,7 +243,7 @@ function RenameDialog({ name, onClose, onRename }: { name: string; onClose: () =
         value={draft}
         ariaLabel={t("header.project_name")}
         onValueChange={setDraft}
-        onKeyDown={(event) => { if (event.key === "Enter") submit(); }}
+        onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submit(); } }}
         spellCheck={false}
         autoFocus
       />

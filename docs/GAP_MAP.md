@@ -57,9 +57,10 @@ Icons, colors, wording and assets are this project's own.
 | Item | Before | Now | Note |
 |---|---|---|---|
 | Play, frame step, In and Out, editable timecode, full screen, quality | ✅ | ✅ | |
-| J K L, loop | ❌ | ❌ | Phase 2 |
+| J K L, loop | ❌ | ✅ | Loop runs between In and Out when they are marked |
+| Rulers | ❌ | ❌ | The grid covers most of it |
 | Zoom, pan, map | ✅ | ✅ | Slider added |
-| Ratios | 🟡 | 🟡 | 4:5 and 21:9 and custom in phase 2 |
+| Ratios | 🟡 | ✅ | 9:16, 16:9, 1:1, 4:5, 3:4, 21:9 and a size of one's own; one undo step, clips move with the frame |
 | On-canvas select, move, scale, rotate, crop, mask handles, text in place | ✅ | ✅ | |
 | Snapping, grid, safe areas | ✅ | ✅ | |
 | Save the frame as PNG | ❌ | ✅ | Player menu |
@@ -68,11 +69,15 @@ Icons, colors, wording and assets are this project's own.
 
 | Item | Before | Now | Note |
 |---|---|---|---|
-| Toolbar | 🟡 | 🟡 | Hover scrub in phase 2 |
+| Toolbar | 🟡 | ✅ | Hover preview, beats |
+| Snap to playhead, cuts, markers, beats | 🟡 | ✅ | Markers and beats added |
+| Right-click menus: clip, gap, track, ruler | 🟡 | ✅ | |
+| Every edit one undo step | 🟡 | ✅ | A cut through several clips and a new frame shape were not |
 | Track lock, hide, mute, solo, rename, resize, reorder | ✅ | ✅ | |
 | Trim, ripple trim, group, link, extract, marquee, duplicate, paste attributes | ✅ | ✅ | |
 | Roll, slip, slide, compound clip | 🟡 | 🟡 | Groups act as compound clips |
-| Disable a clip, badges | 🟡 | 🟡 | Phase 2 |
+| Name, length, badges, disable by key | 🟡 | ✅ | Speed, backward, effects, keyframes, off |
+| New media fills the frame | ❌ | ✅ | Fitted and centred; a set size or position wins |
 
 ## 9 Inspector
 
@@ -102,4 +107,4 @@ Icons, colors, wording and assets are this project's own.
 |---|---|---|---|
 | Export dialog, presets, H.264 and more, hardware encoding, progress | ✅ | ✅ | |
 | Cover frame, GIF, sound only | 🟡 | 🟡 | Phase 7 |
-| Default keys of the specification | 🟡 | 🟡 | Phase 2 and 7 |
+| Default keys of the specification | 🟡 | ✅ | They work with the Hebrew keyboard layout on; the earlier keys are one preset away |

@@ -1,7 +1,7 @@
 import { AppMenuPositioner } from "../components/PopupPositioner";
 import { useTranslation } from "react-i18next";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
-import { contextMenuFinalFocus } from "../menu/Menu";
+import { contextMenuFinalFocus, MenuSeparator } from "../menu/Menu";
 import { CommandContextItem } from "../menu/CommandContextItem";
 import { useCursorAnchor } from "./contextMenuAnchor";
 import { rippleDeleteReason, useRippleDeleteState } from "./rippleEligibility";
@@ -12,12 +12,18 @@ import { rippleDeleteReason, useRippleDeleteState } from "./rippleEligibility";
 /// none of the layer menu's rows — rename,
 /// link, group, transitions — has a meaning over empty space.
 ///
-/// ONE row, *Ripple delete*, and no plain *Delete* beside it: a gap is already
-/// empty, so deleting it can only mean closing it, and the two commands are the
-/// same edit here (`App.tsx`'s `closeSelectedGap`). Premiere's gap menu offers
-/// exactly this row. The row is the registry's `rippleDeleteSelected`, so it
-/// greys through the same predicate the clip menu's row and the strip button
-/// use, and its tooltip is the same curated refusal sentence.
+/// Closing the gap comes first and is named for the gap; the row is still the
+/// registry's `rippleDeleteSelected`, so it greys through the predicate the clip
+/// menu's row and the strip button use, with the same refusal sentence. The rest
+/// is what an empty place invites: pasting there and picking a side.
+export const GAP_MENU_COMMAND_IDS = [
+  "rippleDeleteSelected",
+  "---",
+  "pasteAtPlayhead",
+  "selectBeforePlayhead",
+  "selectAfterPlayhead",
+] as const;
+
 export function GapContextMenu({
   x,
   y,
@@ -56,11 +62,15 @@ export function GapContextMenu({
             data-testid="gap-context-menu"
             finalFocus={contextMenuFinalFocus}
           >
-            <CommandContextItem
-              id="rippleDeleteSelected"
-              onRun={onClose}
-              {...(rippleDeleteHint ? { hint: rippleDeleteHint } : {})}
-            />
+            {GAP_MENU_COMMAND_IDS.map((id) => id === "---" ? <MenuSeparator key={id} /> : (
+              <CommandContextItem
+                key={id}
+                id={id}
+                onRun={onClose}
+                {...(id === "rippleDeleteSelected" ? { label: t("timeline.close_gap") } : {})}
+                {...(id === "rippleDeleteSelected" && rippleDeleteHint ? { hint: rippleDeleteHint } : {})}
+              />
+            ))}
           </MenuPrimitive.Popup>
         </AppMenuPositioner>
       </MenuPrimitive.Portal>

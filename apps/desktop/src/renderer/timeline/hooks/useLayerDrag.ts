@@ -31,6 +31,7 @@ import {
   type DragSubject,
 } from "../layerDragStore";
 import { constrainedAnchorUs, resolveTimelineDragSnap } from "../snapping";
+import { snapPointsUs } from "../snapPoints";
 import { setTimelineSnapGuide } from "../timelineSnapFeedbackStore";
 import { refuseCrossCompositionCopy } from "../crossCompositionRefusal";
 import { timelineDestination } from "../timelineDestination";
@@ -640,6 +641,7 @@ export function useLayerDrag(opts: {
         // its value at the event is what snapping should use. Projected, because
         // it is offered alongside layer boundaries on this Panel's own axis.
         currentTimeUs: playheadClockUs(compositionId),
+        pointsUs: snapPointsUs(compositionId),
         fpsNum,
         fpsDen,
         pxPerSec,

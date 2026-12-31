@@ -92,12 +92,16 @@ import {
 /// separating them would hide the choice at the moment it is being made.
 /// Premiere lists the pair adjacently for the same reason.
 export const LAYER_MENU_COMMAND_IDS = [
+  "cutSelected",
   "copySelected",
   "pasteAtPlayhead",
+  "duplicateSelected",
   "deleteSelected",
   "rippleDeleteSelected",
   "---",
   "splitAtPlayhead",
+  "deleteStartToPlayhead",
+  "deleteEndFromPlayhead",
   "moveToNewTrack",
   "---",
   "toggleLinkSelected",
@@ -144,6 +148,16 @@ export const ANALYSIS_MENU_COMMAND_IDS = [
   "autoCaptionSelected",
   "detectPausesSelected",
 ] as const;
+
+/// What a video clip can have done to it as a whole: its speed, its direction,
+/// its sound, a held frame. Above the crop rows and the shot tier, which read
+/// or reframe it.
+export const VIDEO_EDIT_MENU_COMMAND_IDS = [
+  "openSpeed", "freezeAtPlayhead", "reverseSelected", "extractAudioSelected",
+] as const;
+
+/// Turning the picture, on anything that has one.
+export const PICTURE_MENU_COMMAND_IDS = ["mirrorSelected", "rotateSelected"] as const;
 
 /// The rows only a `VideoClip` gets. Registry-driven like the tiers above and
 /// swept by the same test.
@@ -589,6 +603,7 @@ export function LayerContextMenu({
             {layerKind === "Audio" && (
               <>
                 <MenuSeparator />
+                <CommandContextItem id="toggleBeats" onRun={onClose} />
                 <MenuItem
                   label={t("timeline.separate_audio", {
                     defaultValue: "Separate audio to new track",
@@ -653,13 +668,19 @@ export function LayerContextMenu({
             {layerKind === "ImageOverlay" && (
               <>
                 <MenuSeparator />
-                {CROP_MENU_COMMAND_IDS.map(id => <CommandContextItem key={id} id={id} onRun={onClose} />)}
+                <SubMenu label={t("timeline.picture_submenu")}>
+                  {[...PICTURE_MENU_COMMAND_IDS, ...CROP_MENU_COMMAND_IDS].map(id => <CommandContextItem key={id} id={id} onRun={onClose} />)}
+                </SubMenu>
               </>
             )}
             {layerKind === "VideoClip" && (
               <>
                 <MenuSeparator />
-                {CROP_MENU_COMMAND_IDS.map(id => <CommandContextItem key={id} id={id} onRun={onClose} />)}
+                {VIDEO_EDIT_MENU_COMMAND_IDS.map((id) => <CommandContextItem key={id} id={id} onRun={onClose} />)}
+                <MenuSeparator />
+                <SubMenu label={t("timeline.picture_submenu")}>
+                  {[...PICTURE_MENU_COMMAND_IDS, ...CROP_MENU_COMMAND_IDS].map(id => <CommandContextItem key={id} id={id} onRun={onClose} />)}
+                </SubMenu>
                 <MenuSeparator />
                 {VIDEO_MENU_COMMAND_IDS.map((id) => (
                   <CommandContextItem

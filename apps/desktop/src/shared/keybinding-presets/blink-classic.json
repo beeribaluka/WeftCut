@@ -1,0 +1,20 @@
+{
+  "overrides": {
+    "saveAs": ["Mod+Shift+S"],
+    "selectTool": ["V"],
+    "toggleBladeMode": ["C"],
+    "zoomTimelineFit": ["Mod+0"],
+    "groupSelected": ["Mod+G"],
+    "ungroupSelected": ["Mod+Shift+G"],
+    "toggleLinkOverride": ["Alt+Shift+G"],
+    "dragNewTack": ["N"],
+    "openSearchPalette": ["Mod+K"],
+    "addTextLayer": [],
+    "toggleTailSnap": [],
+    "linkSelected": [],
+    "unlinkSelected": [],
+    "toggleClipEnabled": [],
+    "extractAudioSelected": [],
+    "focusClaude": []
+  }
+}

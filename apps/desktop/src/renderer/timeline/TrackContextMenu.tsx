@@ -20,7 +20,10 @@ export function TrackContextMenu({
   canDelete,
   onDelete,
   ordering,
+  flags,
 }: {
+  /** The header's own switches, with their names. */
+  flags: { label: string; checked: boolean; onSelect: () => void }[];
   ordering?: TrackOrdering | undefined;
   x: number;
   y: number;
@@ -57,6 +60,8 @@ export function TrackContextMenu({
               label={t("timeline.rename", { defaultValue: "Rename" })}
               onSelect={onRename}
             />
+            <MenuSeparator />
+            {flags.map((flag) => <MenuItem key={flag.label} {...flag} />)}
             {ordering && (
               <>
                 <MenuSeparator />

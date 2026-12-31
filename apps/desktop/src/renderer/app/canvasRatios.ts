@@ -1,5 +1,5 @@
 export const CANVAS_RATIOS = [
-  [16, 9], [9, 16], [1, 1], [4, 3], [3, 4], [2, 1], [2.35, 1], [1.85, 1],
+  [9, 16], [16, 9], [1, 1], [4, 5], [3, 4], [4, 3], [2, 1], [21, 9], [2.35, 1], [1.85, 1],
 ] as const;
 
 const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);

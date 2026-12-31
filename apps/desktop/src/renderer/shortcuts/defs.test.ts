@@ -30,13 +30,26 @@ describe("ACTION_DEFS", () => {
     ]);
   });
 
-  // The other named pair: the Text tool took the bare `T` Premiere gives its
-  // Type tool, and the display-mode toggle that held it moved to the chord.
-  // Pinned because the swap is the kind of change a merge could half-revert,
-  // leaving `T` on the toggle and the tool with no key.
+  // The keys the workspace specification names, which an editor's hands already
+  // know. Pinned because a merge from upstream would quietly bring others back.
+  it("answers the keys the workspace promises", () => {
+    const keys = Object.fromEntries(ACTION_IDS.map((id) => [id, ACTION_DEFS[id].defaultKeys]));
+    expect(keys).toMatchObject({
+      togglePlay: ["Space"], shuttleBack: ["J"], shuttleStop: ["K"], shuttleForward: ["L"],
+      selectTool: ["A"], toggleBladeMode: ["B"], splitAtPlayhead: ["Mod+B"], splitAllAtPlayhead: ["Mod+Shift+B"],
+      deleteStartToPlayhead: ["Q"], deleteEndFromPlayhead: ["W"],
+      seekFrameBack: ["ArrowLeft"], seekFrameForward: ["ArrowRight"], seekPrevEdit: ["ArrowUp"], seekNextEdit: ["ArrowDown"],
+      markIn: ["I"], markOut: ["O"], addMarkerAtPlayhead: ["M"], toggleMainTrackMagnet: ["P"], toggleTailSnap: ["N"],
+      linkSelected: ["Mod+G"], unlinkSelected: ["Mod+Shift+G"], groupSelected: ["Alt+G"], ungroupSelected: ["Alt+Shift+G"],
+      openSpeed: ["Mod+R"], toggleKeyframeRows: ["Alt+K"], extractAudioSelected: ["Mod+Shift+S"],
+      undo: ["Mod+Z"], redo: ["Mod+Shift+Z"], importMedia: ["Mod+I"], export: ["Mod+E"], focusClaude: ["Mod+K"],
+    });
+    expect(keys.zoomTimelineFit).toContain("Shift+Z");
+  });
+
   it("keeps the tool keys bare and the display toggle on the Shift chord", () => {
-    expect(ACTION_DEFS.selectTool.defaultKeys).toEqual(["V"]);
-    expect(ACTION_DEFS.toggleBladeMode.defaultKeys).toEqual(["C"]);
+    expect(ACTION_DEFS.selectTool.defaultKeys).toEqual(["A"]);
+    expect(ACTION_DEFS.toggleBladeMode.defaultKeys).toEqual(["B"]);
     expect(ACTION_DEFS.selectTextTool.defaultKeys).toEqual(["T"]);
     expect(ACTION_DEFS.toggleDisplayMode.defaultKeys).toEqual(["Shift+T"]);
   });

@@ -73,10 +73,12 @@ export interface MediaLayerResult {
 
 /** add_media_layer: kind-dispatch on the pool item. The 2 s fallback covers a
  *  pool item with no probed duration; `duration_us` is normalized content
- *  duration, so a container start PTS never leaks into the span. */
+ *  duration, so a container start PTS never leaks into the span. A picture
+ *  lands fitted to `canvas`, the composition it goes into. */
 export function prodMediaLayer(
   a: Record<string, unknown>,
   project: Project,
+  canvas: { width: number; height: number },
 ): MediaLayerResult {
   const mediaId = parseStr(a.mediaId, 'mediaId')
   const item = project.media_pool[mediaId]
@@ -87,13 +89,13 @@ export function prodMediaLayer(
       const autoPair = item.metadata.audio != null && project.settings.auto_pair_audio_on_import
         ? { ...audioParams(mediaId, 0, totalSrc), role: 'dialogue' as const }
         : null
-      return { params: videoClipParams(mediaId, 0, totalSrc, mediaExtent(item)), durationUs: totalSrc, autoPairAudio: autoPair }
+      return { params: videoClipParams(mediaId, 0, totalSrc, mediaExtent(item), canvas), durationUs: totalSrc, autoPairAudio: autoPair }
     }
     case 'Audio':
       return { params: audioParams(mediaId, 0, totalSrc), durationUs: totalSrc, autoPairAudio: null }
     case 'Image': {
       const span = imageLayerSpanUs(item.metadata)
-      return { params: imageOverlayParams(mediaId, mediaExtent(item)), durationUs: span, autoPairAudio: null }
+      return { params: imageOverlayParams(mediaId, mediaExtent(item), null, canvas, true), durationUs: span, autoPairAudio: null }
     }
     default:
       throw new Error(`unsupported media kind for add_media_layer: ${item.kind}`)
@@ -155,11 +157,14 @@ const MECHANICAL: Record<string, (a: Record<string, unknown>) => { op: string; a
   // The whole-link duplicate: a set in (the first id is the seed the drop
   // position refers to), one undo entry out. `targetTrackId` re-lanes the seed's
   // clone only; absent means "stay on the seed's track".
+  copy_layers: (a) => ({ op: 'copy_layers', args: { layers: a.layerIds } }),
+  place_copies: (a) => ({ op: 'place_copies', args: { layers: a.layerIds ?? null, t_start_us: a.tStartUs, composition_id: a.compositionId ?? null } }),
   paste_layers: (a) => ({ op: 'paste_layers', args: { layers: a.layerIds, t_start_us: a.tStartUs, target_track_id: a.targetTrackId ?? null } }),
   // The set the renderer resolved (a link's members unless escaped) — the op
   // toggles exactly what it is handed.
   set_layers_enabled: (a) => ({ op: 'set_layers_enabled', args: { layers: a.layerIds, enabled: a.enabled } }),
   split_layer_linked: (a) => ({ op: 'split_layer', args: { layer: a.layerId, at_t_us: a.atTUs, escape_link: a.escapeLink ?? false } }),
+  split_layers_linked: (a) => ({ op: 'split_layers', args: { layers: a.layerIds, at_t_us: a.atTUs, escape_link: a.escapeLink ?? false } }),
   links_create: (a) => ({ op: 'links_create', args: { layers: a.layerIds, reassign: a.reassign ?? false } }),
   links_dissolve: (a) => ({ op: 'links_dissolve', args: { link: a.linkId } }),
   // Groups (ADR 0052): pre-compose takes the selection, add-members takes it
@@ -258,7 +263,7 @@ export const PRODUCTION_OPS = new Set<string>([
   'add_track', 'update_layer',
   'add_color_layer', 'add_text_layer', 'add_media_layer', 'place_recording', 'paste_layer',
   // Remaining mechanical + meta channels
-  'move_layer', 'move_layers', 'move_layers_to_new_track', 'restack_layer', 'trim_layer', 'delete_layers', 'ripple_delete_layers', 'ripple_delete_gap', 'ripple_delete_part', 'remove_media', 'paste_layers', 'set_layers_enabled', 'split_layer_linked',
+  'move_layer', 'move_layers', 'move_layers_to_new_track', 'restack_layer', 'trim_layer', 'delete_layers', 'ripple_delete_layers', 'ripple_delete_gap', 'ripple_delete_part', 'remove_media', 'copy_layers', 'place_copies', 'paste_layers', 'set_layers_enabled', 'split_layer_linked', 'split_layers_linked',
   'links_create', 'links_dissolve',
   'groups_create', 'groups_add_members', 'move_layers_to_composition', 'groups_ungroup', 'groups_rename', 'compositions_delete', 'add_group_layer',
   'update_layer_params', 'frame_layers', 'extract_audio', 'paste_attributes', 'update_layer_param_track', 'update_layer_param_tracks', 'update_param_tracks_multi', 'set_scale_linked',

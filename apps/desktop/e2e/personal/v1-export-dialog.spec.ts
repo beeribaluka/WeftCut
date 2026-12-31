@@ -7,7 +7,7 @@ test('export dialog offers the social sizes, custom size and any rate', async ({
   const { app, page } = await launchApp({ locale: 'he-IL' })
   try {
     await newProject(page, { parentFolder: tmpDir('weftcut-dialog-'), name: 'd', canvas: { width: 1080, height: 1920, fpsNum: 30, fpsDen: 1 } })
-    await page.getByRole('button', { name: 'ייצוא' }).click()
+    await page.getByRole('button', { name: 'ייצוא', exact: true }).click()
     await page.locator('.settings-panel').getByRole('button', { name: 'וידאו' }).or(page.getByRole('tab', { name: 'וידאו' })).first().click()
     const size = page.getByRole('combobox', { name: 'רזולוציה' })
     await size.click()

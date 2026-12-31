@@ -15,7 +15,9 @@ export const EXPORT_REVIEW_COMMANDS: ReadonlySet<string> = new Set([
   "toggleMarkersVisible",
   "zoomTimelineIn", "zoomTimelineOut", "zoomTimelineFit",
   "focusNextPanel", "focusPreviousPanel", "toggleMaximizePanel",
-  "openSettings", "openSearchPalette", "toggleLog",
+  "openSettings", "openSearchPalette", "toggleLog", "focusClaude",
+  "shuttleBack", "shuttleStop", "shuttleForward", "stopPlayback", "toggleLoop", "toggleHoverScrub",
+  "seekPrevKeyframe", "seekNextKeyframe", "toggleKeyframeRows", "selectBeforePlayhead", "selectAfterPlayhead",
   // Its own gate keeps the way back to the editor open (`appCommands.ts`).
   "toggleAgentMode",
 ] satisfies ActionId[]);

@@ -283,3 +283,14 @@ describe("magnetic feedback contract (#156)", () => {
     })).toEqual({ timeUs: 2_966_667, boundaryUs: null });
   });
 });
+
+describe("points besides the clip edges", () => {
+  it("draw a trimmed edge like a cut does", () => {
+    const opts = {
+      visibleTracks: [], links: [], linkByLayerId: new Map<string, string>(), currentTimeUs: 0,
+      fpsNum: 30, fpsDen: 1, pxPerSec: 100, enabled: true, strengthPx: 8, timeUs: 4_966_667,
+    };
+    expect(resolveTimelineTimeSnap(opts).boundaryUs).toBeNull();
+    expect(resolveTimelineTimeSnap({ ...opts, pointsUs: [5_000_000] })).toEqual({ timeUs: 5_000_000, boundaryUs: 5_000_000 });
+  });
+});

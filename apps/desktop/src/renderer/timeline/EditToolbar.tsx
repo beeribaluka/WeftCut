@@ -10,12 +10,12 @@ import { Popover } from "@base-ui/react/popover";
 import { useTranslation } from "react-i18next";
 import {
   Activity, AudioLines, Captions, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown,
-  ClipboardPaste, Gauge, LayoutGrid, Mic, MoveHorizontal, Palette, Redo2, Sparkles, Trash2, Type,
+  ClipboardPaste, Drum, Gauge, LayoutGrid, Mic, MoveHorizontal, Palette, Redo2, Sparkles, Trash2, Type,
   Undo2, ZoomIn, ZoomOut,
 } from "lucide-react";
 import type { LucideProps } from "lucide-react";
 import {
-  BladeToolIcon, CropIcon, FreezeIcon, KeyframeIcon, LinkageIcon, MainTrackMagnetIcon, MarkerIcon,
+  BladeToolIcon, CropIcon, FreezeIcon, HoverScrubIcon, KeyframeIcon, LinkageIcon, MainTrackMagnetIcon, MarkerIcon,
   MirrorIcon, PlayheadReturnIcon, ReverseIcon, RotateIcon, SelectToolIcon, SnapIcon, SplitIcon,
   TrimEndIcon, TrimStartIcon,
 } from "../icons/editor";
@@ -32,23 +32,25 @@ import { commandRegistryVersion, getCommand, subscribeCommandRegistry } from "..
 import { useCanEditCrop } from "../commands/cropCommands";
 import { logMutationFailure } from "../errors/tryMutate";
 import { snapFrameRound } from "../frames";
-import { extractAudio, frameLayers, freezeFrame, reverseClip, updateLayerParams, updateParamTracksMulti, type LayerSummary } from "../ipc";
+import { updateParamTracksMulti, type LayerSummary } from "../ipc";
 import { requestPropSectionExpand } from "../properties/PropSection";
 import { useCopiedAttributes } from "../properties/PasteAttributes";
-import { useGaplessTimeline, useTailSnapEnabled, toggleGaplessTimeline } from "../settings/appSettingsStore";
+import { useGaplessTimeline, useTailSnapEnabled } from "../settings/appSettingsStore";
 import { useLinkOverride } from "../state/linkOverrideStore";
 import { useOpenComposition, useProjectStore } from "../state/projectStore";
 import { useFocusedPlayheadUsThrottled, focusedPlayheadUs } from "../state/playheadProjection";
 import { useSelectedGap, useSelectedLayerIds, useSelectedTransitionId, usePrimaryLayerId } from "../state/selectionStore";
 import { useActiveTool } from "../state/toolStore";
+import { useBeats } from "./beats";
+import { useHoverScrub } from "./hoverScrubStore";
 import { ROW_SCALES, stepRowScale, useRowScale } from "./rowScaleStore";
 import { setKeyframeFocus } from "../keyframe/focusStore";
 import type { PanelKind } from "../workspace/panelRegistry";
 
-const FREEZE_US = 2_000_000;
-
 interface Tool {
   id: string;
+  /** The command whose key the tooltip shows, when the tool goes by another id. */
+  action?: string;
   icon: ComponentType<LucideProps>;
   label: string;
   title?: string | undefined;
@@ -57,8 +59,8 @@ interface Tool {
   onClick: () => void;
 }
 
-function ToolButton({ id, icon, label, title, pressed, disabled, onClick, inSheet = false }: Tool & { inSheet?: boolean }) {
-  const binding = useEffectiveBindings(id in ACTION_DEFS ? (id as ActionId) : undefined);
+function ToolButton({ id, action = id, icon, label, title, pressed, disabled, onClick, inSheet = false }: Tool & { inSheet?: boolean }) {
+  const binding = useEffectiveBindings(action in ACTION_DEFS ? (action as ActionId) : undefined);
   const button = (
     <button
       type="button"
@@ -171,6 +173,7 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
   const magnet = useGaplessTimeline();
   const snapping = useTailSnapEnabled();
   const linkOverride = useLinkOverride();
+  const hoverScrub = useHoverScrub((s) => s.on);
   const canCrop = useCanEditCrop();
   const playheadUs = useFocusedPlayheadUsThrottled(200, true);
   const [busy, setBusy] = useState(false);
@@ -178,6 +181,7 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
 
   const layers: LayerSummary[] = comp?.tracks.flatMap((track) => track.layers) ?? [];
   const primary = layers.find((l) => l.id === primaryId) ?? null;
+  const beatsOn = useBeats((s) => primary?.params.kind === "Audio" && s.shown.includes(primary.params.media_id));
   const kind = primary?.params.kind;
   const selected = layers.filter((l) => selectedIds.has(l.id));
   const flippable = selected.filter((l) => l.params.kind === "VideoClip" || l.params.kind === "ImageOverlay");
@@ -190,6 +194,7 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
     const def = getCommand(id);
     return {
       id,
+      action: id,
       disabled: locked || !def || def.enabled?.() === false,
       onClick: () => void def?.run(),
     };
@@ -221,33 +226,22 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
   const clip: Record<string, Tool> = Object.fromEntries(([
     { ...command("deleteStartToPlayhead"), icon: TrimStartIcon, label: L("trim_start"), disabled: off || !hasLayers },
     { ...command("deleteEndFromPlayhead"), icon: TrimEndIcon, label: L("trim_end"), disabled: off || !hasLayers },
-    { id: "speed", icon: Gauge, label: L("speed"), title: needs(retimable, L("speed"), "needs_clip"),
-      disabled: locked || !primary || !retimable, onClick: primary ? reveal(primary, "timing") : () => {} },
+    { ...command("openSpeed"), id: "speed", icon: Gauge, label: L("speed"), title: needs(retimable, L("speed"), "needs_clip"),
+      disabled: locked || !retimable },
     { ...command("editCrop"), icon: CropIcon, label: L("crop"), title: needs(canCrop, L("crop"), "needs_picture"), disabled: off || !canCrop },
-    { id: "mirror", icon: MirrorIcon, label: L("mirror"), title: needs(flippable.length > 0, L("mirror"), "needs_picture"),
-      disabled: off || flippable.length === 0,
-      onClick: act("Mirror clip", () => Promise.all(flippable.map((l) => {
-        const p = l.params as Extract<LayerSummary["params"], { kind: "VideoClip" | "ImageOverlay" }>;
-        return updateLayerParams(l.id, { kind: p.kind, flip_h: !p.flip_h });
-      }))) },
-    { id: "rotate", icon: RotateIcon, label: L("rotate"), title: needs(framable.length > 0, L("rotate"), "needs_picture"),
-      disabled: off || framable.length === 0, onClick: act("Rotate clip", () => frameLayers(framable.map((l) => l.id), "rotate_90")) },
-    { id: "freeze", icon: FreezeIcon, label: L("freeze"),
-      title: needs(!!video && playheadInside, L("freeze"), "needs_video_under_playhead"),
-      disabled: off || !video || !playheadInside,
-      onClick: act("Freeze frame", async () => {
-        const at = snapFrameRound(focusedPlayheadUs(), fpsNum, fpsDen);
-        await freezeFrame(video!.id, Math.min(Math.max(at, video!.t_start_us), video!.t_end_us), FREEZE_US, "insert");
-      }) },
-    { id: "reverse", icon: ReverseIcon, label: L("reverse"), title: needs(!!video, L("reverse"), "needs_video"),
-      pressed: video?.reversed === true, disabled: off || !video,
-      onClick: act("Reverse clip", () => reverseClip(video!.id, !video!.reversed, "reverse")) },
-    { id: "extract", icon: AudioLines, label: L("extract_audio"), title: needs(!!video, L("extract_audio"), "needs_video"),
-      disabled: off || !video, onClick: act("Extract audio", () => extractAudio(video!.id)) },
+    { ...command("mirrorSelected"), id: "mirror", icon: MirrorIcon, label: L("mirror"), title: needs(flippable.length > 0, L("mirror"), "needs_picture") },
+    { ...command("rotateSelected"), id: "rotate", icon: RotateIcon, label: L("rotate"), title: needs(framable.length > 0, L("rotate"), "needs_picture") },
+    { ...command("freezeAtPlayhead"), id: "freeze", icon: FreezeIcon, label: L("freeze"), title: needs(!!video && playheadInside, L("freeze"), "needs_video_under_playhead"),
+      disabled: off || !video || !playheadInside },
+    { ...command("reverseSelected"), id: "reverse", icon: ReverseIcon, label: L("reverse"), title: needs(!!video, L("reverse"), "needs_video"),
+      pressed: video?.reversed === true },
+    { ...command("extractAudioSelected"), id: "extract", icon: AudioLines, label: L("extract_audio"), title: needs(!!video, L("extract_audio"), "needs_video") },
     { ...command("autoCaptionSelected"), icon: Captions, label: L("transcribe"),
       title: needs(!command("autoCaptionSelected").disabled, L("transcribe"), "needs_sound") },
     { id: "beat", icon: Activity, label: L("beat"), title: needs(kind === "Audio", L("beat"), "needs_music"),
       disabled: locked || kind !== "Audio", onClick: primary ? reveal(primary, "cut_to_beat") : () => {} },
+    { ...command("toggleBeats"), icon: Drum, label: L("beats"), title: needs(kind === "Audio", L("beats_hint"), "needs_music"),
+      pressed: beatsOn },
     { id: "attributes", icon: ClipboardPaste, label: L("attributes"), title: needs(!!primary, L("attributes_hint"), "needs_clip"),
       disabled: locked || !primary,
       onClick: () => {
@@ -259,7 +253,7 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
 
   // What the selection can use comes first in the scrolling row.
   const order = kind === "Audio"
-    ? ["speed", "beat", "autoCaptionSelected", "attributes", "extract", "crop", "editCrop", "mirror", "rotate", "freeze", "reverse"]
+    ? ["speed", "toggleBeats", "beat", "autoCaptionSelected", "attributes", "extract", "crop", "editCrop", "mirror", "rotate", "freeze", "reverse"]
     : ["speed", "editCrop", "mirror", "rotate", "freeze", "reverse", "extract", "autoCaptionSelected", "attributes", "beat"];
   // A clip tool shows only once a clip it can work on is selected.
   const hasClip = !!primary || selected.length > 0;
@@ -273,16 +267,17 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
     extract: !!video,
     autoCaptionSelected: kind === "VideoClip" || kind === "Audio",
     beat: kind === "Audio",
+    toggleBeats: kind === "Audio",
   };
   const shows = (tool: Tool) => hasClip && (applies[tool.id] ?? true);
   const scrolling = order.flatMap((id) => (clip[id] && shows(clip[id]!) ? [clip[id]!] : []));
 
   const keyed = !!primary && hasKeyframeAt(primary, playheadUs);
   const switches: Tool[] = [
-    { id: "magnet", icon: MainTrackMagnetIcon, label: L("magnet"), title: L("magnet_hint"),
-      pressed: magnet, disabled: locked, onClick: () => void toggleGaplessTimeline() },
+    { ...command("toggleMainTrackMagnet"), id: "magnet", icon: MainTrackMagnetIcon, label: L("magnet"), title: L("magnet_hint"), pressed: magnet },
     { ...command("toggleTailSnap"), icon: SnapIcon, label: L("snap"), title: L("snap_hint"), pressed: snapping },
     { ...command("toggleLinkOverride"), icon: LinkageIcon, label: L("link"), title: L("link_hint"), pressed: !linkOverride },
+    { ...command("toggleHoverScrub"), icon: HoverScrubIcon, label: L("hover_scrub"), title: L("hover_scrub_hint"), pressed: hoverScrub },
     { ...command("addMarkerAtPlayhead"), icon: MarkerIcon, label: L("marker") },
     { ...command("record"), icon: Mic, label: L("record") },
     { id: "keyframe", icon: KeyframeIcon, label: L("keyframe"), pressed: keyed,
@@ -307,7 +302,7 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
   const sheet: [string, Tool[]][] = [
     ["cut", [fixed[1]!, fixed[2]!, clip.deleteStartToPlayhead!, clip.deleteEndFromPlayhead!, fixed[3]!]],
     ["picture", [clip.editCrop!, clip.mirror!, clip.rotate!, clip.freeze!]],
-    ["time", [clip.speed!, clip.reverse!, clip.extract!, clip.autoCaptionSelected!, clip.beat!]],
+    ["time", [clip.speed!, clip.reverse!, clip.extract!, clip.autoCaptionSelected!, clip.beat!, clip.toggleBeats!]],
     ["layers", [
       { ...command("addTextLayer"), icon: Type, label: L("add_text") },
       { ...command("addColorLayer"), icon: Palette, label: L("add_color") },
@@ -318,9 +313,9 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
       { ...command("undo"), icon: Undo2, label: L("undo"), disabled: off || !canUndo },
       { ...command("redo"), icon: Redo2, label: L("redo"), disabled: off || !canRedo },
       clip.attributes!,
-      ...switches.slice(0, 3),
+      ...switches.slice(0, 4),
     ]],
-    ["mark", [...switches.slice(3), ...zoom]],
+    ["mark", [...switches.slice(4), ...zoom]],
   ];
 
   const separator = <span className="edit-toolbar-separator" aria-hidden />;
@@ -360,7 +355,7 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
         </AllTools>
       </div>
       <div className="edit-toolbar-side edit-toolbar-side--view">
-        {byId(switches, "record", "magnet", "toggleTailSnap", "toggleLinkOverride").map((entry) => <ToolButton key={entry.id} {...entry} />)}
+        {byId(switches, "record", "magnet", "toggleTailSnap", "toggleLinkOverride", "toggleHoverScrub").map((entry) => <ToolButton key={entry.id} {...entry} />)}
         {separator}
         <ToolButton
           id="revealPlayhead"

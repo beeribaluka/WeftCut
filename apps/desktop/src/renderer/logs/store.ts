@@ -49,6 +49,7 @@ interface LogStoreActions {
 /// translated text is for a problem report; the console keeps it.
 function isNews(e: LogEntry): boolean {
   if (e.level === "trace" || e.level === "debug") return false;
+  if (e.i18n_key === "log.shortcut_ok" || e.i18n_key === "log.shortcut_started") return false;
   return e.level !== "info" || e.source.kind !== "System" || !!e.i18n_key;
 }
 

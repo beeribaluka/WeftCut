@@ -68,6 +68,16 @@ export function tileDrawRect(
   return { x, w, h };
 }
 
+/// A narrow picture (vertical video) ends before the next tile's time comes, so
+/// it is drawn again until there: the strip reads as one row of film with no
+/// bare clip between its frames. The last copy is cut at the next tile.
+export function repeatedTile(width: number, pitchPx: number): { x: number; w: number }[] {
+  const parts = [{ x: 0, w: width }];
+  // Half a pixel short is rounding, not a gap.
+  for (let x = width; width > 1 && x < pitchPx - 0.5; x += width) parts.push({ x, w: Math.min(width, pitchPx - x) });
+  return parts;
+}
+
 type FilmstripDataState = "pending" | "not_ready" | "ready";
 
 /// One thumbnail box's screen-time extent, in source microseconds: the
@@ -128,7 +138,7 @@ function tileRangeForPxWindow(
   const span = srcOutUs - srcInUs;
   const loUs = srcInUs + (Math.max(0, window.loPx) / totalWidthPx) * span;
   const hiUs = srcInUs + (Math.min(totalWidthPx, window.hiPx) / totalWidthPx) * span;
-  return visibleTileRange(loUs, hiUs, spacing, thumbWidthUs, mediaDurationUs);
+  return visibleTileRange(loUs, hiUs, spacing, Math.max(thumbWidthUs, spacing), mediaDurationUs);
 }
 
 /// Runs the debounced request pass: for the TARGET lod only, and only for
@@ -482,14 +492,17 @@ function FilmstripTileCanvas({
 
     for (const lod of paintLodOrder(targetLod)) {
       const spacing = spacingUs(lod);
-      const { first, last } = visibleTileRange(srcInUs, srcOutUs, spacing, thumbWidthUs, mediaDurationUs);
+      const { first, last } = visibleTileRange(srcInUs, srcOutUs, spacing, Math.max(thumbWidthUs, spacing), mediaDurationUs);
       for (let i = first; i <= last; i++) {
         const entry = tileEngine.get<FilmstripTileValue>(filmstripTileKey(mediaId, lod, i));
         if (entry?.state !== "ready") continue;
         const { bitmap, tUs } = entry.value;
         const r = tileDrawRect(tUs, srcInUs, srcOutUs, totalWidthPx, laneHeightPx, bitmap.width, bitmap.height);
         if (r.w <= 0) continue;
-        ctx.drawImage(bitmap, r.x - segmentStartPx, 0, r.w, r.h);
+        const pitch = srcOutUs > srcInUs ? (spacing / (srcOutUs - srcInUs)) * totalWidthPx : r.w;
+        for (const part of repeatedTile(r.w, pitch)) {
+          ctx.drawImage(bitmap, 0, 0, bitmap.width * (part.w / r.w), bitmap.height, r.x + part.x - segmentStartPx, 0, part.w, r.h);
+        }
       }
     }
     // dprVersion is intentionally unused in the body: the resolution readback

@@ -72,6 +72,7 @@ describe("KeybindingPanel", () => {
       "application",
       "panel:timeline",
       "panel:preview",
+      "panel:timeline+preview+attribute",
       "system",
     ]);
 
@@ -79,7 +80,7 @@ describe("KeybindingPanel", () => {
       ACTION_IDS.length,
     );
     expect(
-      container.querySelector('[data-scope-group="panel:timeline"] [data-action="deleteSelected"]'),
+      container.querySelector('[data-scope-group="panel:timeline+preview+attribute"] [data-action="deleteSelected"]'),
     ).not.toBeNull();
     expect(container.querySelector('[data-action="toggleAgentMode"]')).not.toBeNull();
     expect(container.querySelector('[data-action="createCheckpoint"]')).not.toBeNull();
@@ -93,14 +94,14 @@ describe("KeybindingPanel", () => {
       [...container.querySelectorAll<HTMLElement>("[data-scope-group]")].map(
         (el) => el.dataset.scopeGroup,
       ),
-    ).toEqual(["panel:timeline"]);
+    ).toEqual(["panel:timeline", "panel:timeline+preview+attribute"]);
 
     fireEvent.click(container.querySelector('[data-scope-tab="panel:preview"]')!);
     expect(
       [...container.querySelectorAll<HTMLElement>("[data-scope-group]")].map(
         (el) => el.dataset.scopeGroup,
       ),
-    ).toEqual(["panel:preview"]);
+    ).toEqual(["panel:preview", "panel:timeline+preview+attribute"]);
 
     fireEvent.click(container.querySelector('[data-scope-tab="system"]')!);
     expect(

@@ -238,7 +238,7 @@ describe("QuickActionsPanel", () => {
   it("shows the effective binding in the tooltip", () => {
     render(<QuickActionsPanel geometry={geometry(400, 44)} />);
     expect(button("toggleBladeMode").getAttribute("aria-label")).toContain("Blade tool");
-    expect(button("toggleBladeMode").getAttribute("aria-description")).toContain("C");
+    expect(button("toggleBladeMode").getAttribute("aria-description")).toContain("B");
     // The custom tooltip is the only one: a native `title` would open a second.
     expect(button("toggleBladeMode").hasAttribute("title")).toBe(false);
   });

@@ -2443,6 +2443,104 @@ describe('dispatch: move to a new track', () => {
   })
 })
 
+describe('split_layers', () => {
+  it('cuts several clips at one moment in one undo, or none of them', () => {
+    const idGen = seededGen(); const initial = blankProject(idGen, 'split')
+    const actor = createActor({ initial, idGen, clock: () => '<TS>' })
+    const add = (track: string, t0: number, t1: number) => {
+      const r = actor.dispatch('add_layer', { track, kind: 'color', t_start_us: t0, t_end_us: t1 })
+      if (!r.ok) throw new Error(JSON.stringify(r.error))
+      return r.value as string
+    }
+    const [aRoll, bRoll] = root(initial).tracks.map((t) => t.id) as [string, string]
+    const layers = [add(aRoll, 0, 2_000_000), add(bRoll, 0, 2_000_000)]
+    const count = () => root(actor.snapshot()).tracks.flatMap((t) => t.layers).length
+    expect(actor.command('split_layers_linked', { layerIds: layers, atTUs: 1_000_000 }).ok).toBe(true)
+    expect(count()).toBe(4)
+    actor.dispatch('undo', {})
+    expect(count()).toBe(2)
+    const short = add(bRoll, 3_000_000, 4_000_000)
+    expect(actor.command('split_layers_linked', { layerIds: [layers[0], short], atTUs: 1_000_000 }).ok).toBe(false)
+    expect(count()).toBe(3)
+  })
+})
+
+describe('a new frame shape that moves the clips', () => {
+  it('is one undo step that gives back the frame and the clips', () => {
+    const idGen = seededGen(); const initial = blankProject(idGen, 'shape')
+    const actor = createActor({ initial, idGen, clock: () => '<TS>' })
+    const comp = root(initial)
+    const added = actor.dispatch('add_layer', { track: comp.tracks[0]!.id, kind: 'color', t_start_us: 0, t_end_us: 1_000_000 })
+    expect(added.ok).toBe(true)
+    const before = actor.snapshot()
+    actor.dispatch('set_composition', { width: 1080, height: 1920, reframe: true })
+    expect([root(actor.snapshot()).width, root(actor.snapshot()).height]).toEqual([1080, 1920])
+    expect(actor.dispatch('undo', {}).ok).toBe(true)
+    expect(actor.snapshot()).toEqual(before)
+    // Without the clips it stays project setup, which undo walks past.
+    actor.dispatch('set_composition', { width: 720, height: 720 })
+    actor.dispatch('undo', {})
+    expect(root(actor.snapshot()).width).toBe(720)
+  })
+})
+
+describe('copy_layers and place_copies', () => {
+  function setup() {
+    const idGen = seededGen(); const initial = blankProject(idGen, 'clipboard')
+    const actor = createActor({ initial, idGen, clock: () => '<TS>' })
+    const add = (track: string, t0: number, t1: number): string => {
+      const r = actor.dispatch('add_layer', { track, kind: 'color', t_start_us: t0, t_end_us: t1 })
+      if (!r.ok) throw new Error(JSON.stringify(r.error))
+      return r.value as string
+    }
+    const place = (args: Record<string, unknown>): string[] => {
+      const r = actor.command('place_copies', args)
+      if (!r.ok) throw new Error(JSON.stringify(r.error))
+      return (r.value as { layer_ids: string[] }).layer_ids
+    }
+    const at = (id: string) => {
+      const track = root(actor.snapshot()).tracks.find((t) => t.layers.some((l) => l.id === id))!
+      const layer = track.layers.find((l) => l.id === id)!
+      return [track.id, layer.t_start_us, layer.t_end_us] as const
+    }
+    return { actor, add, place, at, aRoll: root(initial).tracks[0].id, bRoll: root(initial).tracks[1].id }
+  }
+
+  it('pastes a cut set as it was, on its own lanes, linked, in one undo', () => {
+    const { actor, add, place, at, aRoll, bRoll } = setup()
+    const a = add(aRoll, 1_000_000, 2_000_000)
+    const b = add(bRoll, 1_500_000, 2_500_000)
+    actor.dispatch('links_create', { layers: [a, b], reassign: false })
+    expect(actor.command('copy_layers', { layerIds: [a, b] }).ok).toBe(true)
+    actor.dispatch('delete_layers', { layers: [a, b] })
+    const [pa, pb] = place({ tStartUs: 5_000_000 })
+    expect(at(pa)).toEqual([aRoll, 5_000_000, 6_000_000])
+    expect(at(pb)).toEqual([bRoll, 5_500_000, 6_500_000])
+    expect(root(actor.snapshot()).links.map((l) => [...l.members].sort())).toEqual([[pa, pb].sort()])
+    actor.dispatch('undo', {})
+    expect(root(actor.snapshot()).tracks.flatMap((t) => t.layers)).toEqual([])
+    // The copy outlives the undo.
+    expect(place({ tStartUs: 0 })).toHaveLength(2)
+  })
+
+  it('moves a lane that is taken there onto a lane of its own', () => {
+    const { add, place, at, aRoll } = setup()
+    const a = add(aRoll, 0, 1_000_000)
+    add(aRoll, 1_000_000, 4_000_000)
+    const [copy] = place({ layerIds: [a], tStartUs: 1_000_000 })
+    const [track, start, end] = at(copy)
+    expect(track).not.toBe(aRoll)
+    expect([start, end]).toEqual([1_000_000, 2_000_000])
+  })
+
+  it('refuses a paste with nothing copied and records nothing', () => {
+    const { actor } = setup()
+    const before = actor.historyStatus().len
+    expect(actor.command('place_copies', { tStartUs: 0 }).ok).toBe(false)
+    expect(actor.historyStatus().len).toBe(before)
+  })
+})
+
 // paste_layers — the whole-link duplicate. The mutation's own geometry (per-
 // member lattice, seed-only lane change, all-or-nothing) is pinned in
 // mutations/delete-duplicate.test.ts; what is tested here is the ACTOR's half:

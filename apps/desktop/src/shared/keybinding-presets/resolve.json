@@ -1,19 +1,28 @@
 {
   "overrides": {
-    "selectTool": ["A"],
-    "toggleBladeMode": ["B"],
-    "splitAtPlayhead": ["Mod+B", "Mod+\\"],
+    "saveAs": ["Mod+Shift+S"],
     "deleteSelected": ["Backspace"],
     "rippleDeleteSelected": ["Delete"],
+    "splitAtPlayhead": ["Mod+B", "Mod+\\"],
     "deleteStartToPlayhead": ["Mod+Shift+["],
     "deleteEndFromPlayhead": ["Mod+Shift+]"],
-    "applyDefaultTransition": ["Mod+T"],
-    "toggleTailSnap": ["N"],
-    "dragNewTack": ["Shift+N"],
+    "selectTool": ["A"],
+    "toggleBladeMode": ["B"],
+    "zoomTimelineFit": ["Shift+Z"],
+    "groupSelected": ["Mod+G"],
+    "ungroupSelected": ["Mod+Shift+G"],
     "toggleLinkSelected": ["Mod+Alt+L"],
     "toggleLinkOverride": ["Mod+Shift+L"],
-    "zoomTimelineFit": ["Shift+Z"],
+    "dragNewTack": ["Shift+N"],
     "seekPrevMarker": ["Shift+ArrowUp"],
-    "seekNextMarker": ["Shift+ArrowDown"]
+    "seekNextMarker": ["Shift+ArrowDown"],
+    "openSearchPalette": ["Mod+K"],
+    "addTextLayer": [],
+    "applyDefaultTransition": ["Mod+T"],
+    "toggleTailSnap": ["N"],
+    "linkSelected": [],
+    "unlinkSelected": [],
+    "extractAudioSelected": [],
+    "focusClaude": []
   }
 }
