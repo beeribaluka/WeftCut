@@ -221,6 +221,7 @@ const MECHANICAL: Record<string, (a: Record<string, unknown>) => { op: string; a
   correct_caption_text: (a) => ({ op: 'correct_caption_text', args: a }),
   set_correction_script: (a) => ({ op: 'set_correction_script', args: a }),
   apply_transcripts: (a) => ({ op: 'apply_transcripts', args: a }),
+  rename_project: (a) => ({ op: 'rename_project', args: { name: a.name } }),
   update_project_settings: (a) => ({ op: 'update_project_settings', args: { patch: a.patch } }),
   project_undo: () => ({ op: 'undo', args: {} }),
   project_redo: () => ({ op: 'redo', args: {} }),
@@ -271,7 +272,7 @@ export const PRODUCTION_OPS = new Set<string>([
   'separate_audio_to_new_track', 'restyle_captions',
   'correct_caption_text', 'apply_transcripts',
   'set_correction_script',
-  'update_project_settings', 'project_undo', 'project_redo', 'project_restore_checkpoint',
+  'rename_project', 'update_project_settings', 'project_undo', 'project_redo', 'project_restore_checkpoint',
   'project_jump_to', 'project_create_checkpoint', 'project_delete_checkpoint',
   // add_motif as a pure TS recorded mutation
   'add_motif',

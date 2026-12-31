@@ -72,6 +72,8 @@ const ALL_CHANNELS: readonly string[] = [
   'workspace_rename_profile', 'workspace_delete_profile',
   'view_state_get', 'view_state_set', 'export_settings_get',
   'export_settings_set', 'workspace_dir', 'recents_list', 'recents_remove',
+  'projects_list', 'projects_rename', 'projects_duplicate', 'projects_trash', 'projects_backups',
+  'projects_restore_backup', 'project_save_cover', 'rename_project',
   'recents_get_reopen_on_launch', 'recents_set_reopen_on_launch', 'recents_most_recent',
   'recents_last_new_project_parent', 'keybindings_get', 'keybindings_set', 'keybindings_reset_all',
   'keybindings_export', 'keybindings_import', 'keybindings_apply_preset', 'log_list', 'log_clear',
@@ -270,6 +272,10 @@ describe('routeChannel', () => {
   it('routes all 6 recents channels to the recents TS handler (migrated off rust)', () => {
     for (const ch of ['recents_list', 'recents_remove', 'recents_get_reopen_on_launch', 'recents_set_reopen_on_launch', 'recents_most_recent', 'recents_last_new_project_parent'])
       expect(routeChannel(ch).kind, ch).toBe('recents')
+  })
+  it('routes the home screen\'s project operations to the project library', () => {
+    for (const ch of ['projects_list', 'projects_rename', 'projects_duplicate', 'projects_trash', 'projects_backups', 'projects_restore_backup', 'project_save_cover'])
+      expect(routeChannel(ch).kind, ch).toBe('projectLibrary')
   })
   it('routes import_media to hybrid', () => {
     expect(routeChannel('import_media').kind).toBe('hybrid')

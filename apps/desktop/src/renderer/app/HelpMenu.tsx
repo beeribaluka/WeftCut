@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Menu, MenuItem, MenuSeparator } from "../menu/Menu";
@@ -12,9 +12,9 @@ import { KeyboardShortcutsDialog } from "./KeyboardShortcutsDialog";
 
 /// The Help menu — the in-app update check (UpdateDialog), issue reporting
 /// (diagnostic export + a GitHub draft), this version's release notes and the
-/// About box. Self-contained: the dialog open state lives here, so AppMenuBar
-/// stays prop-driven chrome.
-export function HelpMenu() {
+/// About box. The menu and its dialogs come apart: a menu nested in the app
+/// menu unmounts as it closes, and the dialog it opened must not go with it.
+export function useHelpMenu(): { menu: ReactNode; dialogs: ReactNode; openShortcuts: () => void } {
   const { t } = useTranslation();
   const [aboutOpen, setAboutOpen] = useState(false);
   const [updatesOpen, setUpdatesOpen] = useState(false);
@@ -34,8 +34,7 @@ export function HelpMenu() {
     return () => { alive = false; };
   }, []);
   const notes = versions === null ? [] : releaseHistory(versions.app);
-  return (
-    <>
+  const menu = (
       <Menu label={t("menu.help")}>
         <MenuItem
           label={t("help.keyboard_shortcuts")}
@@ -61,6 +60,9 @@ export function HelpMenu() {
           onSelect={() => setAboutOpen(true)}
         />
       </Menu>
+  );
+  const dialogs = (
+    <>
       {aboutOpen && <AboutDialog versions={versions} onClose={() => setAboutOpen(false)} />}
       {updatesOpen && <UpdateDialog onClose={() => setUpdatesOpen(false)} />}
       {notesOpen && (
@@ -70,4 +72,10 @@ export function HelpMenu() {
       {shortcutsOpen && <KeyboardShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
     </>
   );
+  return { menu, dialogs, openShortcuts: () => setShortcutsOpen(true) };
+}
+
+export function HelpMenu() {
+  const { menu, dialogs } = useHelpMenu();
+  return <>{menu}{dialogs}</>;
 }

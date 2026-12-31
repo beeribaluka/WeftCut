@@ -47,6 +47,8 @@ export interface AutosaveDeps {
   clearTimer?: (h: ReturnType<typeof setTimeout>) => void
   /** Called when the save state changes, never twice with the same state. */
   onSaveState?: (state: AutosaveSaveState) => void
+  /** Called when edits start waiting for the disk, and when they reach it. */
+  onActivity?: (activity: { unsaved: boolean; savedAt: Date | null }) => void
 }
 
 /** `failing`: edits have been unsaved for at least the autosave interval and the
@@ -128,6 +130,7 @@ export function createAutosave(deps: AutosaveDeps): AutosaveController {
     dirty = false
     dirtySince = null
     lastSavedAt = now()
+    deps.onActivity?.({ unsaved: false, savedAt: lastSavedAt })
     if (reported.kind === 'failing') report({ kind: 'ok', cause: 'saved' })
   }
 
@@ -235,7 +238,10 @@ export function createAutosave(deps: AutosaveDeps): AutosaveController {
   }
 
   function markDirty(): void {
-    if (!dirty) dirtySince = now()
+    if (!dirty) {
+      dirtySince = now()
+      deps.onActivity?.({ unsaved: true, savedAt: lastSavedAt })
+    }
     dirty = true
     if (quiet !== null) clearTimer(quiet)
     // A coalesced save belongs to its latest edit; never attribute a later,

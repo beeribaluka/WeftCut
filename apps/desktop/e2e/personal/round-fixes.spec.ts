@@ -144,13 +144,13 @@ test('the comfort round', async () => {
     await expect.poll(async () => { const p = await params(page, videoId); return (p.scale_x as { value: number }).value }).toBeCloseTo(1, 3)
 
     await page.getByRole('button', { name: /איכות תצוגה/ }).click()
-    await page.getByRole('menuitemradio', { name: 'איכות נמוכה' }).click()
-    await expect(page.getByRole('button', { name: /איכות תצוגה/ })).toContainText('איכות נמוכה')
+    await page.getByRole('menuitemradio', { name: /^נמוכה/ }).click()
+    await expect(page.getByRole('button', { name: /איכות תצוגה/ })).toContainText('נמוכה')
 
     // Magnify: the small map appears and dragging its box moves the picture.
-    await page.getByRole('button', { name: 'זום', exact: false }).first().waitFor()
-    await page.locator('.preview-zoom-select').click()
-    await page.getByRole('menuitemradio', { name: '200%' }).click()
+    await page.getByTestId('preview-zoom').click()
+    await page.getByTestId('preview-zoom-popup').getByRole('button', { name: '200%' }).click()
+    await page.keyboard.press('Escape')
     const map = page.getByTestId('preview-minimap')
     await expect(map).toBeVisible()
     const viewBox = () => map.locator('.preview-minimap-view').boundingBox()
@@ -161,8 +161,9 @@ test('the comfort round', async () => {
     await page.mouse.up()
     await expect.poll(async () => (await viewBox())!.x).toBeGreaterThan(from.x + 5)
     await shot(page, '10-magnified')
-    await page.locator('.preview-zoom-select').click()
-    await page.getByRole('menuitemradio').first().click()
+    await page.getByTestId('preview-zoom').click()
+    await page.getByTestId('preview-zoom-popup').getByRole('button', { name: 'התאמה' }).click()
+    await page.keyboard.press('Escape')
     await expect(map).toHaveCount(0)
 
     await page.getByTestId('preview-fullscreen').click()
@@ -197,6 +198,7 @@ test('the comfort round', async () => {
     await page.mouse.up()
     await expect.poll(layoutOf).not.toBe(original)
     await shot(page, '13-moved')
+    await page.getByTestId('layout-menu').getByRole('button').click()
     await page.getByTestId('reset-layout-button').click()
     await expect.poll(layoutOf).toBe(original)
     await shot(page, '14-reset')

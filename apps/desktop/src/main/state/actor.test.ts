@@ -1538,6 +1538,18 @@ describe('dispatch: role gain + flags + project settings', () => {
     expect(root(actor.snapshot()).tracks[0].layers).toHaveLength(0) // edit undone
     expect(actor.snapshot().audio_roles.music).toEqual({ gain_db: 0, muted: false, solo: true }) // flag persists
   })
+  it('rename_project trims, refuses an empty name, and no undo brings the old name back', () => {
+    const { actor, a } = setup()
+    actor.dispatch('add_layer', { track: a, kind: 'color', t_start_us: 0, t_end_us: 1_000_000 })
+    expect(actor.dispatch('rename_project', { name: '  Summer ad ' }).ok).toBe(true)
+    expect(actor.snapshot().metadata.name).toBe('Summer ad')
+    actor.dispatch('undo', {})
+    expect(root(actor.snapshot()).tracks[0].layers).toHaveLength(0)
+    expect(actor.snapshot().metadata.name).toBe('Summer ad')
+    const empty = actor.dispatch('rename_project', { name: '   ' })
+    expect(!empty.ok && empty.error.error).toBe('InvalidArgument')
+    expect(actor.snapshot().metadata.name).toBe('Summer ad')
+  })
   it('update_project_settings sets prefer_proxies + proxy_overrides (unrecorded, survives undo)', () => {
     const { actor, a } = setup()
     // The override names a POOL item: an id the pool does not hold is refused

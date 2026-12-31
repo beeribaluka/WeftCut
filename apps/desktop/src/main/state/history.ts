@@ -508,6 +508,15 @@ export class History {
     if (this.review) this.review.base = { ...this.review.base, settings: { ...settings } }
   }
 
+  /** Set the project's name on EVERY snapshot + checkpoint, so an undo never
+   *  brings back an old name. */
+  replaceProjectNameEverywhere(name: string): void {
+    const named = (p: Project): Project => ({ ...p, metadata: { ...p.metadata, name } })
+    for (const e of this.snapshots) e.snapshot = named(e.snapshot)
+    for (const cp of this.checkpoints.values()) cp.snapshot = named(cp.snapshot)
+    if (this.review) this.review.base = named(this.review.base)
+  }
+
   /** Patch one track's flags into EVERY snapshot + checkpoint where the track
    *  exists — in whichever composition holds it (a track id lives in exactly
    *  one); skip snapshots that lack it; cursor unchanged; never recorded

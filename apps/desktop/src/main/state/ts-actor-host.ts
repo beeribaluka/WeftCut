@@ -22,7 +22,7 @@ import { tackReviewAt } from '../agent/tackReview'
 import { mcpActor } from './mcp-actor'
 import { AGENT_VIEW_EVENT } from '../../shared/agent-activity'
 import { PROJECT_OPENED_EVENT, type ProjectOpenOutcome, type ProjectOpenedPayload } from '../../shared/project-events'
-import { SAVE_STATUS_EVENT, type SaveStatus } from '../../shared/save-status'
+import { SAVE_ACTIVITY_EVENT, SAVE_STATUS_EVENT, type SaveActivity, type SaveStatus } from '../../shared/save-status'
 import { PUBLICATION_BASE_ARG, type ProjectVersion, type ProjectPublication, type PublishedResult } from '../../shared/projectPublication'
 import { createPublicationAnswers } from './publicationAnswers'
 import { REVIEW_CHANGED_EVENT, type ReviewActivityArgs, type ReviewActivityView, type ReviewActionArgs, type ReviewActionResult, type ReviewChangedPayload, type ReviewSeenArgs, type ReviewVersion, type ReviewView, type ReviewViewArgs, type ReviewViewUnchanged } from '../../shared/review'
@@ -53,6 +53,7 @@ import { viewStateDefaults, type ViewState } from '../../shared/view-state'
 import type { ExportSettingsStore } from '../export-settings'
 import type { KeybindingsStore } from '../keybindings'
 import type { RecentsStore } from '../recents'
+import type { ProjectLibrary } from '../projectLibrary'
 import { tasteView } from '../taste/view'
 import { collectExtendedStyle, styleOutsideProject } from '../taste/projectStyles'
 import { portabilityReport } from './portability'
@@ -204,6 +205,7 @@ export interface TsActorHostDeps {
   /** Recent-projects list + startup prefs (config-dir JSON, owned in TS main). Optional → the
    *  'recents' route throws if a renderer hits it without one wired. */
   recents?: RecentsStore
+  projectLibrary?: ProjectLibrary
   /** App-level Workspace document (Dock arrangement; config-dir JSON, owned in TS
    *  main). Optional → the 'workspace' route throws if a renderer hits it without
    *  one wired. */
@@ -509,6 +511,12 @@ export function createTsActorHost(deps: TsActorHostDeps): TsActorHost {
     join: deps.join,
     serialize: serializeProjectToJson,
     onSaveState,
+    onActivity: ({ unsaved, savedAt }) => {
+      if (!emitting) return
+      const activity: SaveActivity = { unsaved, saved_at: savedAt?.toISOString() ?? null }
+      try { deps.send(SAVE_ACTIVITY_EVENT, activity) }
+      catch (error) { console.warn('[ts-actor-host] save activity notification failed', error) }
+    },
   })
 
   let importGeneration = 0
@@ -1438,6 +1446,21 @@ export function createTsActorHost(deps: TsActorHostDeps): TsActorHost {
           case 'keybindings_apply_preset': { const a = args as { id: string }; return store.applyPreset(a.id) }
         }
         return reject(`keybindings: unhandled channel ${channel}`)
+      }
+      case 'projectLibrary': {
+        const library = deps.projectLibrary
+        if (!library) return reject('projectLibrary: not configured')
+        const a = args as { path: string; name: string; suffix: string; file: string; data_url: string }
+        switch (channel) {
+          case 'projects_list': return library.list()
+          case 'projects_rename': library.rename(a.path, a.name); return null
+          case 'projects_duplicate': return library.duplicate(a.path, a.suffix)
+          case 'projects_trash': await library.trash(a.path); return null
+          case 'projects_backups': return library.backups(a.path)
+          case 'projects_restore_backup': library.restore(a.path, a.file); return null
+          case 'project_save_cover': library.saveCover(a.data_url); return null
+        }
+        return reject(`projectLibrary: unhandled channel ${channel}`)
       }
       case 'recents': {
         const store = deps.recents

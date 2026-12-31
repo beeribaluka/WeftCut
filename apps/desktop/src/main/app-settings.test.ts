@@ -683,10 +683,11 @@ describe('app-settings store', () => {
     expect(store().get().timeline_wheel_axis).toBe('vertical')
     expect(store().apply({ timeline_wheel_axis: 'horizontal' }).timeline_wheel_axis).toBe('horizontal')
     // A file from design 2 saved the old default: it moves to the new one, and
-    // keeps its color theme. A later choice stays.
+    // to the workspace's theme. A later choice stays.
     const before = store({ [PATH]: '{ "design_generation": 2, "color_theme": "glass-dark", "timeline_wheel_axis": "horizontal" }' }).get()
-    expect([before.timeline_wheel_axis, before.color_theme]).toEqual(['vertical', 'glass-dark'])
+    expect([before.timeline_wheel_axis, before.color_theme]).toEqual(['vertical', 'studio'])
     expect(store({ [PATH]: '{ "design_generation": 3, "timeline_wheel_axis": "horizontal" }' }).get().timeline_wheel_axis).toBe('horizontal')
+    expect(store({ [PATH]: '{ "design_generation": 4, "color_theme": "glass" }' }).get().color_theme).toBe('glass')
     // Hand-edited / wrong-typed values degrade to the default.
     expect(store({ [PATH]: '{ "design_generation": 3, "timeline_wheel_axis": "diagonal" }' }).get().timeline_wheel_axis).toBe('vertical')
     expect(store({ [PATH]: '{ "design_generation": 3, "timeline_wheel_axis": 1 }' }).get().timeline_wheel_axis).toBe('vertical')

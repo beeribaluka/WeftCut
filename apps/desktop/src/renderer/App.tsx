@@ -91,6 +91,7 @@ import { SearchPalette } from "./search/SearchPalette";
 import { AppMenuBar } from "./app/AppMenuBar";
 import { ClaudePointer } from "./chat/ClaudePointer";
 import { useAppWiring, useWindowTitle } from "./app/useAppWiring";
+import { useProjectCover } from "./app/useProjectCover";
 import { useExportFlow } from "./app/useExportFlow";
 import { useImportReadiness } from "./app/useImportReadiness";
 import { ExportPanel } from "./panels/ExportPanel";
@@ -497,6 +498,7 @@ export function App({ onCloseProject, onWorkspaceReady, onProjectReplaced }: App
     toggleAgentMode,
   } = useAppWiring();
   useWindowTitle(summary?.name);
+  useProjectCover();
 
   const run = useCallback(
     async (action: () => Promise<unknown>, describe: (e: unknown) => string = String) => {

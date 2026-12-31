@@ -65,6 +65,20 @@ describe('autosave forceFlush', () => {
   })
 })
 
+describe('autosave activity', () => {
+  it('says once when edits start waiting, and again when they reach the disk', () => {
+    const onActivity = vi.fn()
+    const { actor, ctl } = setup({ onActivity })
+    ctl.start()
+    actor.dispatch('add_track', { name: 'A' })
+    actor.dispatch('add_track', { name: 'B' })
+    expect(onActivity.mock.calls).toEqual([[{ unsaved: true, savedAt: null }]])
+    ctl.forceFlush()
+    ctl.stop()
+    expect(onActivity).toHaveBeenLastCalledWith({ unsaved: false, savedAt: new Date('2026-06-23T12:00:00.000Z') })
+  })
+})
+
 describe('autosave debounce', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())

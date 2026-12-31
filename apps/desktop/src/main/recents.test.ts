@@ -231,3 +231,14 @@ describe('recents store — push dedup is platform-conditional (Rust same_path p
     expect(entries.map((e) => e.path).sort()).toEqual(['/Proj/A', '/proj/a'])
   })
 })
+
+describe('recents store — rename', () => {
+  it('changes the display name in place and ignores a path it does not hold', () => {
+    const store = fresh(makeFs())
+    store.push('/proj/a', 'a')
+    store.push('/proj/b', 'b')
+    store.rename('/proj/a', 'Summer ad')
+    store.rename('/proj/none', 'x')
+    expect(store.list().map((e) => [e.path, e.name])).toEqual([['/proj/b', 'b'], ['/proj/a', 'Summer ad']])
+  })
+})

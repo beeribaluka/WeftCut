@@ -32,6 +32,8 @@ export interface RecentsStore {
   list(): RecentEntry[]
   /** Remove an entry by path. No-op if the path isn't in the list. */
   remove(path: string): void
+  /** Give an entry another display name. No-op if the path isn't in the list. */
+  rename(path: string, displayName: string): void
   /** Top entry, if any. Used by the "Reopen last project on launch" path. */
   mostRecent(): RecentEntry | null
   getReopenOnLaunch(): boolean
@@ -100,6 +102,14 @@ export function createRecentsStore(deps: {
       const file = read()
       const norm = normPath(path)
       file.entries = file.entries.filter((e) => normPath(e.path) !== norm)
+      write(file)
+    },
+
+    rename(path: string, displayName: string): void {
+      const file = read()
+      const entry = file.entries.find((e) => normPath(e.path) === normPath(path))
+      if (!entry) return
+      entry.name = displayName
       write(file)
     },
 

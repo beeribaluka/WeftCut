@@ -65,8 +65,7 @@ test('Hebrew captions light each spoken word and export as SRT', async ({}, info
 
     // The same controls in the Captions panel.
     await page.keyboard.press('Escape')
-    await page.locator('.menu-trigger').nth(2).click()
-    await page.locator('.app-menu-item').filter({ hasText: /^כתובית|^כתוביות$/ }).first().click()
+    await page.locator('.weft-dock-tab[data-panel-kind="caption"]').click()
     const panel = dockPanel(page, 'caption')
     await expect(panel).toHaveCount(1)
     await panel.screenshot({ path: info.outputPath('captions-panel.png') })

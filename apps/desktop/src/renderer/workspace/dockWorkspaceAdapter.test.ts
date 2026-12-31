@@ -16,6 +16,7 @@ import {
   panelMinimum,
   stripThickness,
 } from "./panelRegistry";
+import { WEFTCUT_LAYOUT_VERSION } from "./workspaceLayout";
 
 interface AddedPanel {
   id: string;
@@ -397,22 +398,22 @@ describe("DockWorkspaceAdapter", () => {
       position: { referencePanel: "media", direction: "within" },
     });
     expect(byId.get("preview")).toMatchObject({
-      initialWidth: 420,
+      initialWidth: 460,
       ...panelMinimum("preview"),
       position: { referencePanel: "media", direction: "right" },
     });
     expect(byId.get("attribute")).toMatchObject({
-      initialWidth: 290,
+      initialWidth: 250,
       position: { referencePanel: "preview", direction: "right" },
     });
     expect(byId.get("timeline")).toMatchObject({
-      initialHeight: 376,
+      initialHeight: 360,
       ...panelMinimum("timeline"),
       position: { direction: "below" },
     });
     expect(dock.panels.get("media")?.api.setSize).toHaveBeenCalledWith({ width: 290 });
-    expect(dock.panels.get("attribute")?.api.setSize).toHaveBeenCalledWith({ width: 290 });
-    expect(dock.panels.get("timeline")?.api.setSize).toHaveBeenCalledWith({ height: 376 });
+    expect(dock.panels.get("attribute")?.api.setSize).toHaveBeenCalledWith({ width: 250 });
+    expect(dock.panels.get("timeline")?.api.setSize).toHaveBeenCalledWith({ height: 360 });
 
     for (const panel of dock.added) {
       expect(panel).toMatchObject({
@@ -439,11 +440,11 @@ describe("DockWorkspaceAdapter", () => {
     };
     const headerHidden = (id: string) => groupOf(id).model.header.hidden;
 
-    // Preview sits alone; every other group keeps its strip. Media and
-    // Timeline are solo too, but the hidden strip is Preview's alone.
+    // Preview and Timeline sit alone and carry their own rows of controls;
+    // every other group keeps its strip.
     expect(headerHidden("preview")).toBe(true);
     expect(headerHidden("media")).toBe(false);
-    expect(headerHidden("timeline")).toBe(false);
+    expect(headerHidden("timeline")).toBe(true);
     expect(headerHidden("attribute")).toBe(false);
 
     // A Panel dropped into Preview's group brings the strip back for tab
@@ -856,7 +857,7 @@ describe("DockWorkspaceAdapter", () => {
 
     const snapshot = adapter.serialize();
     expect(snapshot.empty).toBe(false);
-    expect(snapshot.version).toBe(5);
+    expect(snapshot.version).toBe(WEFTCUT_LAYOUT_VERSION);
     expect(Object.keys((snapshot.dockview as { panels: object }).panels).sort()).toEqual(
       [...EDITING_OPEN_PANEL_KINDS].sort(),
     );
@@ -871,7 +872,7 @@ describe("DockWorkspaceAdapter", () => {
     for (const kind of EDITING_OPEN_PANEL_KINDS) adapter.closePanel(kind);
 
     const snapshot = adapter.serialize();
-    expect(snapshot).toMatchObject({ version: 5, empty: true, dockview: null });
+    expect(snapshot).toMatchObject({ version: WEFTCUT_LAYOUT_VERSION, empty: true, dockview: null });
     // Closed Panels keep their last placement so they reopen deterministically.
     expect(Object.keys(snapshot.placements).sort()).toEqual(
       [...EDITING_OPEN_PANEL_KINDS].sort(),
@@ -899,7 +900,7 @@ describe("DockWorkspaceAdapter", () => {
     adapter.initializeEditingLayout();
 
     expect(
-      adapter.restore({ version: 5, empty: true, dockview: null, placements: {} }),
+      adapter.restore({ version: WEFTCUT_LAYOUT_VERSION, empty: true, dockview: null, placements: {} }),
     ).toBe(true);
     expect(dock.rawApi.clear).toHaveBeenCalledOnce();
     expect(dock.rawApi.fromJSON).not.toHaveBeenCalled();
@@ -942,7 +943,7 @@ describe("DockWorkspaceAdapter", () => {
 
     expect(
       adapter.restore({
-        version: 5,
+        version: WEFTCUT_LAYOUT_VERSION,
         empty: false,
         dockview: { grid: { root: {} } } as never,
         placements: {},

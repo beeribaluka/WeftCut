@@ -991,6 +991,16 @@ export function createActor(opts: ActorOptions): ActorHandle {
     broadcastUnrecorded('Updated role flags', current())
   }
 
+  // ── rename_project — UNRECORDED, like the settings: undo never renames a project. ──
+  function renameProject(name: string): void {
+    opts.assertWritable?.()
+    const next = name.trim()
+    if (next === '') throw new CommandFailure({ error: 'InvalidArgument', field: 'name', detail: 'A project needs a name' })
+    if (next === current().metadata.name) return
+    history.replaceProjectNameEverywhere(next)
+    broadcastUnrecorded('Renamed the project', current())
+  }
+
   // ── update_project_settings — UNRECORDED.
   //    Clone settings, apply the present fields, replace-everywhere + broadcast. ──
   function updateProjectSettings(patch: {
@@ -1777,6 +1787,7 @@ export function createActor(opts: ActorOptions): ActorHandle {
         case 'remove_media': removeMedia(a.media as Uuid, (a.force as boolean) ?? false); return { ok: true, value: null }
         case 'set_role_gain': setRoleGain(a.role as string, parseNum(a.gain_db, 'gain_db')); return { ok: true, value: null }
         case 'update_role_flags': updateRoleFlags(a.role as string, a.patch as RoleFlagsPatch); return { ok: true, value: null }
+        case 'rename_project': renameProject(String(a.name ?? '')); return { ok: true, value: null }
         case 'update_project_settings': updateProjectSettings(a.patch as { correction_script?: string; auto_pair_audio_on_import?: boolean | null; prefer_proxies?: boolean | null; proxy_override?: { media_id: string; value: boolean | null } | null; shot_review?: { sensitivity: number; min_shot_us: number } | null; pause_review?: { threshold_amp: number; min_pause_us: number; pad_us: number } | null }); return { ok: true, value: null }
         case 'add_caption_track': { const comp = compositionArg(a); return { ok: true, value: commit(HISTORY_SUMMARY.trackAddCaption, trackRef, { kind: 'Coarse' }, (d) => applyAddCaptionTrack(d, idGen, a.cues as Cue[], a.comp_w as number, a.comp_h as number, (a.label as string) ?? null, comp)) } }
         case 'set_correction_script': {

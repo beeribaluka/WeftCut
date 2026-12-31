@@ -34,7 +34,7 @@ export type MediaPoolLayout = "large" | "grid" | "list";
 export type TimelineWheelAxis = "horizontal" | "vertical";
 
 /** The current look of the editor (`design_generation`). */
-export const DESIGN_GENERATION = 3
+export const DESIGN_GENERATION = 4
 
 export interface AppSettings {
   export_presets?: import('./export-presets').ExportPreset[];

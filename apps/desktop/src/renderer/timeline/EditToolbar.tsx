@@ -1,22 +1,28 @@
-// The editing toolbar above the tracks, in two short rows. The first keeps the
-// four everyday tools in place, scrolls the rest (ordered for what is selected)
-// and opens the full list; the second holds the timeline's switches and zoom.
-// Commands resolve through the registry, so a button can never drift from its
+// The editing toolbar above the tracks: one row of icons, each named (with its
+// key) by its tooltip. The editing side holds the everyday tools, then those of
+// the selected clip, which scroll; the view side holds the timeline's switches
+// and zoom. The full list opens beside them, with names. Commands resolve through the registry, so a button can never drift from its
 // menu row or shortcut; the clip operations that had only an inspector button
 // call the same IPC it calls.
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { useTranslation } from "react-i18next";
 import {
-  Activity, AudioLines, Bookmark, Captions, ClipboardPaste, Crop, FlipHorizontal2,
-  Gauge, Link2, Magnet, Maximize2, Mic, MousePointer2, Redo2, Rewind, RotateCw,
-  Scissors, Snowflake, Sparkles, SquareSplitHorizontal, Trash2, Undo2, ZoomIn,
-  ZoomOut, ArrowLeftToLine, ArrowRightToLine, AlignHorizontalJustifyStart,
-  ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown, Diamond, LayoutGrid, Palette, Type,
-  type LucideIcon,
-  LocateFixed,
+  Activity, AudioLines, Captions, ChevronLeft, ChevronRight, ChevronsDownUp, ChevronsUpDown,
+  ClipboardPaste, Gauge, LayoutGrid, Mic, MoveHorizontal, Palette, Redo2, Sparkles, Trash2, Type,
+  Undo2, ZoomIn, ZoomOut,
 } from "lucide-react";
+import type { LucideProps } from "lucide-react";
+import {
+  BladeToolIcon, CropIcon, FreezeIcon, KeyframeIcon, LinkageIcon, MainTrackMagnetIcon, MarkerIcon,
+  MirrorIcon, PlayheadReturnIcon, ReverseIcon, RotateIcon, SelectToolIcon, SnapIcon, SplitIcon,
+  TrimEndIcon, TrimStartIcon,
+} from "../icons/editor";
+import { AppTooltip } from "../components/AppTooltip";
+import { useEffectiveBindings } from "../shortcuts/bindings-context";
+import { resolveAccelerator } from "../shortcuts/match";
+import { ACTION_DEFS, type ActionId } from "../shortcuts/defs";
 import { AppIcon } from "@/components/AppIcon";
 import { AppSlider } from "../components/AppSlider";
 import { useTimelineViewControls, viewControlKey } from "./viewControlStore";
@@ -43,7 +49,7 @@ const FREEZE_US = 2_000_000;
 
 interface Tool {
   id: string;
-  icon: LucideIcon;
+  icon: ComponentType<LucideProps>;
   label: string;
   title?: string | undefined;
   pressed?: boolean | undefined;
@@ -52,7 +58,8 @@ interface Tool {
 }
 
 function ToolButton({ id, icon, label, title, pressed, disabled, onClick, inSheet = false }: Tool & { inSheet?: boolean }) {
-  return (
+  const binding = useEffectiveBindings(id in ACTION_DEFS ? (id as ActionId) : undefined);
+  const button = (
     <button
       type="button"
       className="edit-toolbar-button"
@@ -60,13 +67,16 @@ function ToolButton({ id, icon, label, title, pressed, disabled, onClick, inShee
       {...(inSheet ? { "data-sheet-action": id } : { "data-toolbar-action": id })}
       aria-label={label}
       {...(pressed === undefined ? {} : { "aria-pressed": pressed })}
-      title={title ?? label}
+      {...(inSheet ? { title: title ?? label } : {})}
       disabled={disabled}
       onClick={onClick}
     >
       <AppIcon icon={icon} size="heading" aria-hidden />
-      <span className="edit-toolbar-label">{label}</span>
+      {inSheet && <span className="edit-toolbar-label">{label}</span>}
     </button>
+  );
+  return inSheet ? button : (
+    <AppTooltip label={title ?? label} side="top" keyCap={binding ? resolveAccelerator(binding) : undefined}>{button}</AppTooltip>
   );
 }
 
@@ -201,35 +211,35 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
   const off = locked || busy;
 
   const fixed: Tool[] = [
-    { ...command("selectTool"), icon: MousePointer2, label: L("select"), pressed: tool === "select" },
-    { ...command("toggleBladeMode"), icon: Scissors, label: L("blade"), pressed: tool === "blade", disabled: off || !hasLayers },
-    { ...command("splitAtPlayhead"), icon: SquareSplitHorizontal, label: L("split"), disabled: off || !hasLayers },
+    { ...command("selectTool"), icon: SelectToolIcon, label: L("select"), pressed: tool === "select" },
+    { ...command("toggleBladeMode"), icon: BladeToolIcon, label: L("blade"), pressed: tool === "blade", disabled: off || !hasLayers },
+    { ...command("splitAtPlayhead"), icon: SplitIcon, label: L("split"), disabled: off || !hasLayers },
     { ...command("deleteSelected"), icon: Trash2, label: L("delete"),
       disabled: off || (selectedIds.size === 0 && transitionId === null && gap === null) },
   ];
 
   const clip: Record<string, Tool> = Object.fromEntries(([
-    { ...command("deleteStartToPlayhead"), icon: ArrowLeftToLine, label: L("trim_start"), disabled: off || !hasLayers },
-    { ...command("deleteEndFromPlayhead"), icon: ArrowRightToLine, label: L("trim_end"), disabled: off || !hasLayers },
+    { ...command("deleteStartToPlayhead"), icon: TrimStartIcon, label: L("trim_start"), disabled: off || !hasLayers },
+    { ...command("deleteEndFromPlayhead"), icon: TrimEndIcon, label: L("trim_end"), disabled: off || !hasLayers },
     { id: "speed", icon: Gauge, label: L("speed"), title: needs(retimable, L("speed"), "needs_clip"),
       disabled: locked || !primary || !retimable, onClick: primary ? reveal(primary, "timing") : () => {} },
-    { ...command("editCrop"), icon: Crop, label: L("crop"), title: needs(canCrop, L("crop"), "needs_picture"), disabled: off || !canCrop },
-    { id: "mirror", icon: FlipHorizontal2, label: L("mirror"), title: needs(flippable.length > 0, L("mirror"), "needs_picture"),
+    { ...command("editCrop"), icon: CropIcon, label: L("crop"), title: needs(canCrop, L("crop"), "needs_picture"), disabled: off || !canCrop },
+    { id: "mirror", icon: MirrorIcon, label: L("mirror"), title: needs(flippable.length > 0, L("mirror"), "needs_picture"),
       disabled: off || flippable.length === 0,
       onClick: act("Mirror clip", () => Promise.all(flippable.map((l) => {
         const p = l.params as Extract<LayerSummary["params"], { kind: "VideoClip" | "ImageOverlay" }>;
         return updateLayerParams(l.id, { kind: p.kind, flip_h: !p.flip_h });
       }))) },
-    { id: "rotate", icon: RotateCw, label: L("rotate"), title: needs(framable.length > 0, L("rotate"), "needs_picture"),
+    { id: "rotate", icon: RotateIcon, label: L("rotate"), title: needs(framable.length > 0, L("rotate"), "needs_picture"),
       disabled: off || framable.length === 0, onClick: act("Rotate clip", () => frameLayers(framable.map((l) => l.id), "rotate_90")) },
-    { id: "freeze", icon: Snowflake, label: L("freeze"),
+    { id: "freeze", icon: FreezeIcon, label: L("freeze"),
       title: needs(!!video && playheadInside, L("freeze"), "needs_video_under_playhead"),
       disabled: off || !video || !playheadInside,
       onClick: act("Freeze frame", async () => {
         const at = snapFrameRound(focusedPlayheadUs(), fpsNum, fpsDen);
         await freezeFrame(video!.id, Math.min(Math.max(at, video!.t_start_us), video!.t_end_us), FREEZE_US, "insert");
       }) },
-    { id: "reverse", icon: Rewind, label: L("reverse"), title: needs(!!video, L("reverse"), "needs_video"),
+    { id: "reverse", icon: ReverseIcon, label: L("reverse"), title: needs(!!video, L("reverse"), "needs_video"),
       pressed: video?.reversed === true, disabled: off || !video,
       onClick: act("Reverse clip", () => reverseClip(video!.id, !video!.reversed, "reverse")) },
     { id: "extract", icon: AudioLines, label: L("extract_audio"), title: needs(!!video, L("extract_audio"), "needs_video"),
@@ -249,8 +259,8 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
 
   // What the selection can use comes first in the scrolling row.
   const order = kind === "Audio"
-    ? ["deleteStartToPlayhead", "deleteEndFromPlayhead", "speed", "beat", "autoCaptionSelected", "attributes", "extract", "crop", "editCrop", "mirror", "rotate", "freeze", "reverse"]
-    : ["deleteStartToPlayhead", "deleteEndFromPlayhead", "speed", "editCrop", "mirror", "rotate", "freeze", "reverse", "extract", "autoCaptionSelected", "attributes", "beat"];
+    ? ["speed", "beat", "autoCaptionSelected", "attributes", "extract", "crop", "editCrop", "mirror", "rotate", "freeze", "reverse"]
+    : ["speed", "editCrop", "mirror", "rotate", "freeze", "reverse", "extract", "autoCaptionSelected", "attributes", "beat"];
   // A clip tool shows only once a clip it can work on is selected.
   const hasClip = !!primary || selected.length > 0;
   const applies: Record<string, boolean> = {
@@ -266,18 +276,16 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
   };
   const shows = (tool: Tool) => hasClip && (applies[tool.id] ?? true);
   const scrolling = order.flatMap((id) => (clip[id] && shows(clip[id]!) ? [clip[id]!] : []));
-  const canDelete = selectedIds.size > 0 || transitionId !== null || gap !== null;
-  const shownFixed = fixed.filter((tool) => tool.id !== "deleteSelected" || canDelete);
 
   const keyed = !!primary && hasKeyframeAt(primary, playheadUs);
   const switches: Tool[] = [
-    { id: "magnet", icon: AlignHorizontalJustifyStart, label: L("magnet"), title: L("magnet_hint"),
+    { id: "magnet", icon: MainTrackMagnetIcon, label: L("magnet"), title: L("magnet_hint"),
       pressed: magnet, disabled: locked, onClick: () => void toggleGaplessTimeline() },
-    { ...command("toggleTailSnap"), icon: Magnet, label: L("snap"), title: L("snap_hint"), pressed: snapping },
-    { ...command("toggleLinkOverride"), icon: Link2, label: L("link"), title: L("link_hint"), pressed: !linkOverride },
-    { ...command("addMarkerAtPlayhead"), icon: Bookmark, label: L("marker") },
+    { ...command("toggleTailSnap"), icon: SnapIcon, label: L("snap"), title: L("snap_hint"), pressed: snapping },
+    { ...command("toggleLinkOverride"), icon: LinkageIcon, label: L("link"), title: L("link_hint"), pressed: !linkOverride },
+    { ...command("addMarkerAtPlayhead"), icon: MarkerIcon, label: L("marker") },
     { ...command("record"), icon: Mic, label: L("record") },
-    { id: "keyframe", icon: Diamond, label: L("keyframe"), pressed: keyed,
+    { id: "keyframe", icon: KeyframeIcon, label: L("keyframe"), pressed: keyed,
       title: needs(!!primary && canKeyframe(primary, playheadUs), L("keyframe_hint"), "needs_clip_under_playhead"),
       disabled: off || !primary || !canKeyframe(primary, playheadUs),
       onClick: act("Toggle keyframe", async () => {
@@ -293,7 +301,7 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
     { id: "rowsTaller", icon: ChevronsUpDown, label: L("rows_taller"), disabled: rowScale === ROW_SCALES[ROW_SCALES.length - 1], onClick: () => stepRowScale(1) },
     { ...command("zoomTimelineOut"), icon: ZoomOut, label: L("zoom_out") },
     { ...command("zoomTimelineIn"), icon: ZoomIn, label: L("zoom_in") },
-    { ...command("zoomTimelineFit"), icon: Maximize2, label: L("zoom_fit") },
+    { ...command("zoomTimelineFit"), icon: MoveHorizontal, label: L("zoom_fit") },
   ];
 
   const sheet: [string, Tool[]][] = [
@@ -315,21 +323,26 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
     ["mark", [...switches.slice(3), ...zoom]],
   ];
 
+  const separator = <span className="edit-toolbar-separator" aria-hidden />;
+  const byId = (tools: Tool[], ...ids: string[]) => ids.map((id) => tools.find((tool) => tool.id === id)!);
+  const editing: Tool[] = [
+    fixed[0]!, fixed[1]!,
+    { ...command("undo"), icon: Undo2, label: L("undo"), disabled: off || !canUndo },
+    { ...command("redo"), icon: Redo2, label: L("redo"), disabled: off || !canRedo },
+  ];
   return (
-    <div className="edit-toolbar" role="toolbar" aria-label={L("label")}>
-      <div className="edit-toolbar-row">
-        <div className="edit-toolbar-pill">
-          {shownFixed.map((entry) => <ToolButton key={entry.id} {...entry} />)}
-        </div>
-        <div className="edit-toolbar-pill edit-toolbar-pill--scroll">
-          {hasClip ? (
-            <ScrollStrip back={L("scroll_back")} forward={L("scroll_forward")}>
-              {scrolling.map((entry) => <ToolButton key={entry.id} {...entry} />)}
-            </ScrollStrip>
-          ) : (
-            <span className="edit-toolbar-empty">{L("pick_clip")}</span>
-          )}
-        </div>
+    <div className="edit-toolbar" dir="ltr" role="toolbar" aria-label={L("label")}>
+      <div className="edit-toolbar-side">
+        {editing.map((entry) => <ToolButton key={entry.id} {...entry} />)}
+        {separator}
+        {[fixed[2]!, clip.deleteStartToPlayhead!, clip.deleteEndFromPlayhead!, fixed[3]!, ...byId(switches, "addMarkerAtPlayhead", "keyframe")]
+          .map((entry) => <ToolButton key={entry.id} {...entry} />)}
+        {hasClip && scrolling.length > 0 && separator}
+        {hasClip && (
+          <ScrollStrip back={L("scroll_back")} forward={L("scroll_forward")}>
+            {scrolling.map((entry) => <ToolButton key={entry.id} {...entry} />)}
+          </ScrollStrip>
+        )}
         <AllTools label={L("all_tools")}>
           {(close) => sheet
             .map(([group, tools]): [string, Tool[]] => [group, tools.filter((tool) => !clip[tool.id] || shows(tool))])
@@ -346,19 +359,21 @@ export function EditToolbar({ compositionId = null, fpsNum, fpsDen, locked, onMu
           ))}
         </AllTools>
       </div>
-      <div className="edit-toolbar-row edit-toolbar-row--switches">
-        {switches.map((entry) => <ToolButton key={entry.id} {...entry} />)}
-        <span className="edit-toolbar-spacer" />
+      <div className="edit-toolbar-side edit-toolbar-side--view">
+        {byId(switches, "record", "magnet", "toggleTailSnap", "toggleLinkOverride").map((entry) => <ToolButton key={entry.id} {...entry} />)}
+        {separator}
         <ToolButton
           id="revealPlayhead"
-          icon={LocateFixed}
+          icon={PlayheadReturnIcon}
           label={L("to_playhead")}
           title={L("to_playhead_hint")}
           onClick={() => useTimelineViewControls.getState()[viewControlKey(compositionId)]?.revealPlayhead()}
         />
-        {zoom.slice(0, 3).map((entry) => <ToolButton key={entry.id} {...entry} />)}
+        {byId(zoom, "rowsShorter", "rowsTaller").map((entry) => <ToolButton key={entry.id} {...entry} />)}
+        {separator}
+        {byId(zoom, "zoomTimelineFit", "zoomTimelineOut").map((entry) => <ToolButton key={entry.id} {...entry} />)}
         <ZoomSlider compositionId={compositionId} label={L("zoom_slider")} />
-        {zoom.slice(3).map((entry) => <ToolButton key={entry.id} {...entry} />)}
+        {byId(zoom, "zoomTimelineIn").map((entry) => <ToolButton key={entry.id} {...entry} />)}
       </div>
     </div>
   );
@@ -369,13 +384,12 @@ function AllTools({ label, children }: { label: string; children: (close: () => 
   const [open, setOpen] = useState(false);
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger className="edit-toolbar-all" data-toolbar-action="allTools">
-        <AppIcon icon={LayoutGrid} size="body" aria-hidden />
-        <span>{label}</span>
+      <Popover.Trigger className="edit-toolbar-button edit-toolbar-all" data-toolbar-action="allTools" aria-label={label} title={label}>
+        <AppIcon icon={LayoutGrid} size="heading" aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>
         <AppPopoverPositioner side="top" align="center" sideOffset={8} className="app-popup-positioner">
-          <Popover.Popup className="tool-sheet" data-testid="tool-sheet">
+          <Popover.Popup className="tool-sheet" dir={document.documentElement.dir || undefined} data-testid="tool-sheet">
             {children(() => setOpen(false))}
           </Popover.Popup>
         </AppPopoverPositioner>

@@ -1,13 +1,11 @@
 import { useKeybindings } from "../shortcuts/useKeybindings";
 import { open as openDialog } from "@/bridge/dialog";
 import { documentDir } from "@/bridge/path";
-import type { TFunction } from "i18next";
 import {
   useCallback,
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
 } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -44,9 +42,7 @@ import { UpdateButton } from '../app/UpdateButton';
 import { ProgressRing } from "@/components/ProgressRing";
 import { Button } from "@/components/ui/button";
 import {
-  ChevronDownIcon,
   BugIcon,
-  ChevronUpIcon,
   FolderOpenIcon,
   GlobeIcon,
   PlusIcon,
@@ -57,10 +53,9 @@ import {
   projectNewWorkspace,
   projectOpen,
   recentsLastNewProjectParent,
-  recentsList,
+  projectsList,
   recentsRemove,
   type PackJobProgress,
-  type RecentEntry,
 } from "../ipc";
 import {
   DEFAULT_CANVAS,
@@ -78,6 +73,8 @@ import {
   isDeadRecentError,
 } from "./openError";
 import { AppIcon } from "@/components/AppIcon";
+import { ProjectGrid } from "./ProjectGrid";
+import type { ProjectCard } from "../../shared/projectLibrary";
 
 interface Props {
   /// Called once the user has successfully picked or created a workspace.
@@ -90,19 +87,13 @@ interface Props {
 /// the editor.
 export function StartupScreen({ onWorkspaceReady }: Props) {
   const { t, i18n } = useTranslation();
-  const [recents, setRecents] = useState<RecentEntry[] | null>(null);
+  const [recents, setRecents] = useState<ProjectCard[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [keybindings, setKeybindings] = useKeybindings();
-  const [recentsExpanded, setRecentsExpanded] = useState(readRecentsExpanded);
-  const toggleRecentsExpanded = useCallback(() => {
-    const next = !recentsExpanded;
-    setRecentsExpanded(next);
-    writeRecentsExpanded(next);
-  }, [recentsExpanded]);
 
   // A first-launch user on a foreign locale needs a way to switch *before*
   // they can read any of the buttons. Mirrors the editor's header toggle.
@@ -117,7 +108,7 @@ export function StartupScreen({ onWorkspaceReady }: Props) {
 
   const refreshRecents = useCallback(async () => {
     try {
-      setRecents(await recentsList());
+      setRecents(await projectsList());
     } catch (e) {
       // Reading the list has no refusal vocabulary of its own — a failure here
       // is the store's fs or JSON, which stays English (see cleanIpcDetail).
@@ -200,7 +191,7 @@ export function StartupScreen({ onWorkspaceReady }: Props) {
   useNativeMenu({ handlers, overrides });
 
   const openRecent = useCallback(
-    async (entry: RecentEntry) => {
+    async (entry: ProjectCard) => {
       await runProtected(
         async () => {
           const token = beginProjectOpen(entry.name);
@@ -232,7 +223,7 @@ export function StartupScreen({ onWorkspaceReady }: Props) {
       {/* Frameless window: the startup screen has no app header, so a
           slim strip along the top carries the drag region + caption
           buttons. */}
-      <div className="startup-titlebar" data-drag-region>
+      <div className="startup-titlebar" dir="ltr" data-drag-region>
         {/* Top-left app-level affordances: settings apply below-project
             scope, so they're reachable before a workspace exists. The
             locale toggle + caption buttons stay on the right. */}
@@ -314,77 +305,11 @@ export function StartupScreen({ onWorkspaceReady }: Props) {
 
         {error && <p className="startup-error">{error}</p>}
 
-        <section className="startup-recent" style={RECENT_BODY_STYLE}>
-          <div className="startup-recent-header">
-            <h2>{t("startup.recent_heading")}</h2>
-            {recents !== null && recents.length > COLLAPSED_RECENT_COUNT && (
-              <button
-                type="button"
-                className="startup-recent-toggle"
-                onClick={toggleRecentsExpanded}
-                aria-expanded={recentsExpanded}
-              >
-                <span
-                  className="startup-recent-toggle-chevron"
-                  aria-hidden="true"
-                >
-                  {recentsExpanded ? (
-                    <AppIcon icon={ChevronUpIcon} size="body" />
-                  ) : (
-                    <AppIcon icon={ChevronDownIcon} size="body" />
-                  )}
-                </span>
-                {recentsExpanded
-                  ? t("startup.recent_show_less")
-                  : t("startup.recent_show_all", { count: recents.length })}
-              </button>
-            )}
-          </div>
-          {recents === null ? (
-            <p className="startup-recent-empty">{t("startup.recent_loading")}</p>
-          ) : recents.length === 0 ? (
-            <p className="startup-recent-empty">{t("startup.recent_empty")}</p>
-          ) : (
-            <ul
-              className="startup-recent-list"
-              data-expanded={recentsExpanded || undefined}
-            >
-              {(recentsExpanded
-                ? recents
-                : recents.slice(0, COLLAPSED_RECENT_COUNT)
-              ).map((entry) => (
-                <li key={entry.path}>
-                  <button
-                    type="button"
-                    className="startup-recent-item"
-                    onClick={() => openRecent(entry)}
-                    disabled={busy}
-                    title={entry.path}
-                  >
-                    <span className="startup-recent-name">{entry.name}</span>
-                    <span className="startup-recent-meta">
-                      {formatLastOpened(entry.last_opened, t)}
-                    </span>
-                    <span className="startup-recent-path">{entry.path}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="startup-recent-remove"
-                    onClick={async (e) => {
-                      e.stopPropagation();
-                      await recentsRemove(entry.path).catch(() => {});
-                      await refreshRecents();
-                    }}
-                    title={t("startup.recent_remove_hint")}
-                    aria-label={t("startup.recent_remove_hint")}
-                  >
-                    <AppIcon icon={XIcon} size="title" aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        {recents === null ? (
+          <p className="home-empty">{t("startup.recent_loading")}</p>
+        ) : (
+          <ProjectGrid cards={recents} busy={busy} onOpen={openRecent} onChanged={refreshRecents} onError={setError} />
+        )}
       </div>
 
       {newProjectOpen && (
@@ -452,30 +377,6 @@ function UnpackCard({ work: { job, opening } }: { work: OpenWork }) {
       )}
     </div>
   );
-}
-
-/// How many recents to show before the disclosure toggle appears. Main caps
-/// the store at `MAX_RECENTS` (`shared/tuning.ts`), so the "expanded" view
-/// reveals at most `MAX_RECENTS - COLLAPSED_RECENT_COUNT` more entries.
-const COLLAPSED_RECENT_COUNT = 3;
-
-/// The recents body is this many rows tall (see `.startup-recent` in
-/// startup.css), so CSS reads the count from here rather than keeping a twin.
-const RECENT_BODY_STYLE = {
-  "--startup-recent-visible-rows": COLLAPSED_RECENT_COUNT,
-} as CSSProperties;
-
-/// The recents disclosure is remembered for the window's session: it survives
-/// the hop back from the editor and a renderer reload, and a new window or app
-/// launch starts collapsed. Not an app setting.
-const RECENTS_EXPANDED_KEY = "weftcut.startup.recentsExpanded";
-
-function readRecentsExpanded(): boolean {
-  return sessionStorage.getItem(RECENTS_EXPANDED_KEY) === "1";
-}
-
-function writeRecentsExpanded(expanded: boolean): void {
-  sessionStorage.setItem(RECENTS_EXPANDED_KEY, expanded ? "1" : "0");
 }
 
 /// Join a parent folder + project name into a full path. Picks the
@@ -748,27 +649,4 @@ export function NewProjectForm({
         </footer>
     </AppDialog>
   );
-}
-
-function formatLastOpened(iso: string, t: TFunction): string {
-  const opened = new Date(iso);
-  if (isNaN(opened.getTime())) return iso;
-  const now = new Date();
-  const diffMs = now.getTime() - opened.getTime();
-  const minute = 60 * 1000;
-  const hour = 60 * minute;
-  const day = 24 * hour;
-  if (diffMs < minute) return t("startup.time_just_now");
-  if (diffMs < hour) {
-    return t("startup.time_minutes_ago", {
-      count: Math.floor(diffMs / minute),
-    });
-  }
-  if (diffMs < day) {
-    return t("startup.time_hours_ago", { count: Math.floor(diffMs / hour) });
-  }
-  if (diffMs < 7 * day) {
-    return t("startup.time_days_ago", { count: Math.floor(diffMs / day) });
-  }
-  return opened.toLocaleDateString();
 }

@@ -1,3 +1,4 @@
+import type { ProjectBackup, ProjectCard } from "../../shared/projectLibrary";
 import type { MotifStatus } from '../../shared/motifs/projectMotifs';
 import type { TextEasing } from "../../shared/textAnimation";
 import type { PortabilityReport } from '../../shared/portability';
@@ -971,6 +972,33 @@ export async function projectNewWorkspace(args: {
 
 export async function recentsList(): Promise<RecentEntry[]> {
   return invoke<RecentEntry[]>("recents_list");
+}
+
+// The home screen's projects (main/projectLibrary.ts). None of these touches the
+// open project; `renameProject` is that one's.
+export async function projectsList(): Promise<ProjectCard[]> {
+  return invoke<ProjectCard[]>("projects_list");
+}
+export async function projectsRename(path: string, name: string): Promise<void> {
+  return invoke<void>("projects_rename", { path, name });
+}
+export async function projectsDuplicate(path: string, suffix: string): Promise<string> {
+  return invoke<string>("projects_duplicate", { path, suffix });
+}
+export async function projectsTrash(path: string): Promise<void> {
+  return invoke<void>("projects_trash", { path });
+}
+export async function projectsBackups(path: string): Promise<ProjectBackup[]> {
+  return invoke<ProjectBackup[]>("projects_backups", { path });
+}
+export async function projectsRestoreBackup(path: string, file: string): Promise<void> {
+  return invoke<void>("projects_restore_backup", { path, file });
+}
+export async function projectSaveCover(dataUrl: string): Promise<void> {
+  return invoke<void>("project_save_cover", { data_url: dataUrl });
+}
+export async function renameProject(name: string): Promise<void> {
+  return invoke<void>("rename_project", { name });
 }
 
 export async function recentsRemove(path: string): Promise<void> {

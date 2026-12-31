@@ -7,7 +7,7 @@ import {
   EMPTY_DOCK_WORKSPACE_SNAPSHOT,
   type DockWorkspaceController,
 } from "./dockWorkspaceAdapter";
-import type { WeftCutLayout } from "./workspaceLayout";
+import { WEFTCUT_LAYOUT_VERSION, type WeftCutLayout } from "./workspaceLayout";
 import {
   EDITING_WORKSPACE_ID,
   isBuiltinWorkspace,
@@ -55,7 +55,6 @@ vi.mock("../state/compositionAnchorStore", () => ({
   restoreCompositionTabs: tabs.restore,
 }));
 
-const WEFTCUT_LAYOUT_VERSION = 5;
 
 /** A layout snapshot whose one open Panel is `kind` — normalizes cleanly and is
  *  distinguishable after restore. */
@@ -119,6 +118,7 @@ function fakeController() {
     setHoveredPanel: () => {},
     toggleMaximize: () => {},
     restoreMaximizedPanel: () => {},
+    applyPreset: () => {},
     resetWorkspace: () => {
       calls.reset++;
       liveKind = "preview";

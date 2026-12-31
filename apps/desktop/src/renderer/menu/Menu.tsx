@@ -17,6 +17,33 @@ import { AppIcon } from "@/components/AppIcon";
 /// menu closes the previous (only one dropdown open at a time).
 const MenuBarContext = createContext(false);
 
+/// True inside `AppMenu`: a `Menu` there is a row that opens sideways.
+const AppMenuContext = createContext(false);
+
+/// The header's one application menu. Every `Menu` inside it keeps its own
+/// content and becomes a submenu, so File, Edit and the rest stay one component
+/// each wherever they are shown.
+export function AppMenu({ label, icon, children }: { label: string; icon: ReactNode; children: ReactNode }) {
+  return (
+    <MenuPrimitive.Root>
+      <MenuPrimitive.Trigger className="menu-trigger app-menu-trigger" data-testid="app-menu">
+        {icon}
+        <span className="menu-trigger-label">{label}</span>
+        <span className="menu-chevron" aria-hidden="true">
+          <AppIcon icon={ChevronDownIcon} size="caption" />
+        </span>
+      </MenuPrimitive.Trigger>
+      <MenuPrimitive.Portal>
+        <AppMenuPositioner sticky={false} align="start" sideOffset={4} className="app-popup-positioner">
+          <MenuPrimitive.Popup className="app-menu-list">
+            <AppMenuContext.Provider value={true}>{children}</AppMenuContext.Provider>
+          </MenuPrimitive.Popup>
+        </AppMenuPositioner>
+      </MenuPrimitive.Portal>
+    </MenuPrimitive.Root>
+  );
+}
+
 export function MenuBar({ children }: { children: ReactNode }) {
   return (
     <MenuBarContext.Provider value={true}>
@@ -38,7 +65,11 @@ interface MenuProps {
 /// Escape close, ArrowDown/Up item navigation, and typeahead. The
 /// .menu-* classes carry the visual identity; placement is via the
 /// Positioner (align start, 4px below the trigger).
-export function Menu({ label, hint, children }: MenuProps) {
+export function Menu(props: MenuProps) {
+  return useContext(AppMenuContext) ? <SubMenu {...props} /> : <MenuDropdown {...props} />;
+}
+
+function MenuDropdown({ label, hint, children }: MenuProps) {
   const inMenuBar = useContext(MenuBarContext);
   return (
     <MenuPrimitive.Root>
@@ -137,7 +168,7 @@ export function MenuItem({
       </span>
       <span className="app-menu-item-label">{label}</span>
       {accelerator && (
-        <span className="app-menu-item-accelerator" aria-hidden="true">
+        <span className="app-menu-item-accelerator" dir="ltr" aria-hidden="true">
           {accelerator}
         </span>
       )}

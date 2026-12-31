@@ -1,24 +1,33 @@
 // @vitest-environment jsdom
 //
-// The recents disclosure on the startup screen: a choice the user makes is
-// remembered for the window's session (sessionStorage), so returning from the
-// editor (which unmounts and remounts the screen) keeps it, while a fresh
-// session opens collapsed. And Open project, which takes a pack too and whose
-// unpack this screen shows itself: it has no work pill.
+// The home screen: its project grid, and Open project, which takes a pack too
+// and whose unpack this screen shows itself: it has no work pill.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import type { RecentEntry } from "../ipc";
+import type { ProjectCard } from "../../shared/projectLibrary";
 
-const RECENTS: RecentEntry[] = Array.from({ length: 6 }, (_, i) => ({
+const RECENTS: ProjectCard[] = Array.from({ length: 6 }, (_, i) => ({
   path: `/home/u/Videos/Project ${i}`,
   name: `Project ${i}`,
   last_opened: "2026-01-01T00:00:00.000Z",
+  missing: i === 5,
+  modified_at: i === 5 ? null : `2026-01-0${i + 1}T00:00:00.000Z`,
+  duration_us: i === 5 ? null : (i + 1) * 15_000_000,
+  width: 1080,
+  height: 1920,
+  cover: null,
 }));
 
 const ipc = vi.hoisted(() => ({
-  recentsList: vi.fn(),
+  projectsList: vi.fn(),
+  projectsRename: vi.fn(async () => {}),
+  projectsDuplicate: vi.fn(async () => ""),
+  projectsTrash: vi.fn(async () => {}),
+  projectsBackups: vi.fn(async () => [] as { file: string; saved_at: string }[]),
+  projectsRestoreBackup: vi.fn(async () => {}),
+  recentsRemove: vi.fn(async () => {}),
   logEmit: vi.fn(async () => {}),
   keybindingsGet: vi.fn(async () => ({})),
   projectUnpackInspect: vi.fn(),
@@ -50,22 +59,19 @@ import { resetProjectOpenOverlay, useProjectOpenOverlayStore } from "./projectOp
 import { usePackJobStore } from "../pack/packJobStore";
 import { PackFailure } from "../../shared/projectPack";
 
-/// Renders the screen and waits for the recents to load; returns the toggle.
-async function renderScreen(): Promise<HTMLElement> {
+async function renderScreen(): Promise<void> {
   render(<StartupScreen onWorkspaceReady={() => {}} />);
   await screen.findByText(RECENTS[0]!.name);
-  return document.querySelector<HTMLElement>(".startup-recent-toggle")!;
 }
 
 function shownProjects(): string[] {
-  return [...document.querySelectorAll(".startup-recent-name")].map(
+  return [...document.querySelectorAll(".home-card-name")].map(
     (el) => el.textContent ?? "",
   );
 }
 
 beforeEach(() => {
-  sessionStorage.clear();
-  ipc.recentsList.mockResolvedValue(RECENTS);
+  ipc.projectsList.mockResolvedValue(RECENTS);
 });
 
 afterEach(() => {
@@ -76,32 +82,56 @@ afterEach(() => {
   ipc.projectOpen.mockReset();
 });
 
-describe("recents disclosure", () => {
-  it("opens collapsed in a fresh session", async () => {
-    const toggle = await renderScreen();
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(shownProjects().length).toBeLessThan(RECENTS.length);
+describe("the project grid", () => {
+  it("lists every project with its length, and says which folder is gone", async () => {
+    await renderScreen();
+    expect(shownProjects()).toHaveLength(RECENTS.length);
+    expect(screen.getByText("0:15")).toBeTruthy();
+    expect(screen.getByText("1:15")).toBeTruthy();
+    expect(screen.getByText("Folder not found")).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: /^Project 5/ }).disabled).toBe(true);
   });
 
-  it("keeps the user's expansion across a remount in the same session", async () => {
+  it("searches by name", async () => {
     const user = userEvent.setup();
-    await user.click(await renderScreen());
-    expect(shownProjects()).toHaveLength(RECENTS.length);
-
-    cleanup();
-    const toggle = await renderScreen();
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(shownProjects()).toHaveLength(RECENTS.length);
+    await renderScreen();
+    await user.type(screen.getByRole("searchbox"), "ect 3");
+    expect(shownProjects()).toEqual(["Project 3"]);
+    await user.type(screen.getByRole("searchbox"), "x");
+    expect(screen.getByText(/No project matches/)).toBeTruthy();
   });
 
-  it("keeps a collapse made after expanding", async () => {
+  it("deletes only after the question is answered", async () => {
     const user = userEvent.setup();
-    const toggle = await renderScreen();
-    await user.click(toggle);
-    await user.click(toggle);
+    await renderScreen();
+    await user.click(screen.getByRole("button", { name: "More for Project 2" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete…" }));
+    expect(ipc.projectsTrash).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: "Move to recycle bin" }));
+    expect(ipc.projectsTrash).toHaveBeenCalledWith(RECENTS[2]!.path);
+  });
 
-    cleanup();
-    expect((await renderScreen()).getAttribute("aria-expanded")).toBe("false");
+  it("renames, and lists again", async () => {
+    const user = userEvent.setup();
+    await renderScreen();
+    ipc.projectsList.mockClear();
+    await user.click(screen.getByRole("button", { name: "More for Project 1" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Rename…" }));
+    const field = await screen.findByRole("textbox", { name: "Project name" });
+    await user.clear(field);
+    await user.type(field, "Summer ad{Enter}");
+    expect(ipc.projectsRename).toHaveBeenCalledWith(RECENTS[1]!.path, "Summer ad");
+    expect(ipc.projectsList).toHaveBeenCalled();
+  });
+
+  it("restores the backup that was picked", async () => {
+    const user = userEvent.setup();
+    ipc.projectsBackups.mockResolvedValueOnce([{ file: "20260102T100000000Z.json", saved_at: "2026-01-02T10:00:00Z" }]);
+    await renderScreen();
+    await user.click(screen.getByRole("button", { name: "More for Project 0" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Automatic backups…" }));
+    await user.click(await screen.findByRole("button", { name: "Restore" }));
+    expect(ipc.projectsRestoreBackup).toHaveBeenCalledWith(RECENTS[0]!.path, "20260102T100000000Z.json");
   });
 });
 
@@ -212,7 +242,7 @@ describe("recent project open overlay", () => {
     render(<StartupScreen onWorkspaceReady={entered} />);
     await screen.findByText(RECENTS[0]!.name);
 
-    await user.click(screen.getByRole("button", { name: new RegExp(RECENTS[0]!.name) }));
+    await user.click(screen.getByRole("button", { name: new RegExp(`^${RECENTS[0]!.name}`) }));
     expect(useProjectOpenOverlayStore.getState()).toMatchObject({
       phase: "opening",
       projectName: RECENTS[0]!.name,
@@ -228,7 +258,7 @@ describe("recent project open overlay", () => {
     ipc.projectOpen.mockRejectedValueOnce(new Error("boom"));
 
     await renderScreen();
-    await user.click(screen.getByRole("button", { name: new RegExp(RECENTS[0]!.name) }));
+    await user.click(screen.getByRole("button", { name: new RegExp(`^${RECENTS[0]!.name}`) }));
     expect(useProjectOpenOverlayStore.getState().phase).toBe("idle");
   });
 });

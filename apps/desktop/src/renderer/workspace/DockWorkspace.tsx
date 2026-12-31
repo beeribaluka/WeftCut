@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
   type ReactElement,
   type RefObject,
+  type ComponentType,
   type CSSProperties,
 } from "react";
 import {
@@ -27,7 +28,6 @@ import {
 } from "dockview-react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import {
-  BlendIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -36,14 +36,9 @@ import {
   GripVerticalIcon,
   LockIcon,
   TextAlignStartIcon,
-  CaptionsIcon,
-  FilmIcon,
-  MusicIcon,
-  SparklesIcon,
-  SquaresUniteIcon,
-  TypeIcon,
-  type LucideIcon,
+  type LucideProps,
 } from "lucide-react";
+import { AudioIcon, CaptionsIcon, EffectsIcon, MediaIcon, TextIcon, TransitionsIcon } from "../icons/editor";
 import { useTranslation } from "react-i18next";
 import { useUiScale } from "../settings/layoutTheme";
 import { UI_METRICS } from "../settings/uiMetrics";
@@ -1034,13 +1029,12 @@ function PanelTabContextMenu({
   );
 }
 
-const LIBRARY_ICONS: Partial<Record<PanelKind, LucideIcon>> = {
-  media: FilmIcon,
-  "role-mixer": MusicIcon,
-  text: TypeIcon,
-  effect: SparklesIcon,
-  filters: BlendIcon,
-  transitions: SquaresUniteIcon,
+const LIBRARY_ICONS: Partial<Record<PanelKind, ComponentType<LucideProps>>> = {
+  media: MediaIcon,
+  "role-mixer": AudioIcon,
+  text: TextIcon,
+  effect: EffectsIcon,
+  transitions: TransitionsIcon,
   caption: CaptionsIcon,
 };
 

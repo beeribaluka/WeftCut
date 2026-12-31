@@ -4,14 +4,17 @@
 
 import { create } from "zustand";
 import { listen } from "@/bridge/events";
+import { SAVE_ACTIVITY_EVENT, type SaveActivity } from "../../shared/save-status";
 import { SAVE_STATUS_EVENT, projectSaveStatus, type SaveStatus } from "../ipc";
 
 interface SaveStatusState {
   status: SaveStatus;
+  activity: SaveActivity;
 }
 
 export const useSaveStatusStore = create<SaveStatusState>(() => ({
   status: { state: "ok", revision: 0 },
+  activity: { unsaved: false, saved_at: null },
 }));
 
 /// Takes `next` unless the mirror already holds a newer revision: a pull that
@@ -31,6 +34,10 @@ export async function wireSaveStatus(): Promise<() => void> {
   const stop = await listen<SaveStatus>(SAVE_STATUS_EVENT, (e) => {
     if (!disposed) receiveSaveStatus(e.payload);
   });
+  const stopActivity = await listen<SaveActivity>(SAVE_ACTIVITY_EVENT, (e) => {
+    if (!disposed) useSaveStatusStore.setState({ activity: e.payload });
+  });
+  useSaveStatusStore.setState({ activity: { unsaved: false, saved_at: null } });
   try {
     const current = await projectSaveStatus();
     if (!disposed) receiveSaveStatus(current);
@@ -40,5 +47,6 @@ export async function wireSaveStatus(): Promise<() => void> {
   return () => {
     disposed = true;
     stop();
+    stopActivity();
   };
 }

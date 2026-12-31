@@ -1,4 +1,4 @@
-import { COLOR_PALETTES, readColorTheme, type ColorPalette } from "../../shared/color-themes";
+import { COLOR_PALETTES, isDarkTheme, readColorTheme, type ColorPalette } from "../../shared/color-themes";
 
 /** Every variable a palette overrides, so switching themes (or back to the
  * upstream dark one) leaves nothing of the previous theme behind. */
@@ -80,6 +80,7 @@ export function applyColorTheme(value: unknown, root: HTMLElement = document.doc
   for (const name of applied) root.style.removeProperty(name);
   applied = [];
   root.dataset.colorTheme = theme;
+  root.dataset.colorScheme = isDarkTheme(theme) ? "dark" : "light";
   if (theme === "dark") {
     root.style.removeProperty("color-scheme");
     return;

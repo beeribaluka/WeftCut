@@ -45,6 +45,8 @@ test('the glass layout, the toolbar, sound clips, Claude and the color themes', 
   try {
     await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]!; w.setContentSize(1536, 832) })
     await newProject(page, { parentFolder: tmpDir('weftcut-design-project-'), name: 'first-video', canvas: { width: 1080, height: 1920, fpsNum: 30, fpsDen: 1 } })
+    await expect(page.locator('html')).toHaveAttribute('data-color-theme', 'studio')
+    await invokeCmd(page, 'app_settings_set', { patch: { color_theme: 'glass' } })
     await expect(page.locator('html')).toHaveAttribute('data-color-theme', 'glass')
     await expect(page.locator('.edit-toolbar')).toBeVisible()
     // The launch splash fades out over the editor.
@@ -186,7 +188,9 @@ test('the glass layout, the toolbar, sound clips, Claude and the color themes', 
     await expect(page.locator('.chat-panel')).toBeVisible()
     await page.waitForTimeout(1200)
     await page.screenshot({ path: path.join(shots, 'claude.png') })
-    await page.locator('[data-header-action="toggleTheme"]').click()
+    await page.getByTestId('app-menu').click()
+    await page.getByRole('menuitem', { name: 'צבעי התצוגה' }).hover()
+    await page.getByRole('menuitem', { name: 'זכוכית כהה' }).click()
     await expect(page.locator('html')).toHaveAttribute('data-color-theme', 'glass-dark')
     await page.waitForTimeout(1500)
     await page.screenshot({ path: path.join(shots, 'claude-dark.png') })

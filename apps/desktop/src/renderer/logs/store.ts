@@ -45,6 +45,13 @@ interface LogStoreActions {
   setConsoleOpen: (open: boolean) => void;
 }
 
+/// Whether an entry is worth the bar's one line. A system information row with no
+/// translated text is for a problem report; the console keeps it.
+function isNews(e: LogEntry): boolean {
+  if (e.level === "trace" || e.level === "debug") return false;
+  return e.level !== "info" || e.source.kind !== "System" || !!e.i18n_key;
+}
+
 export const useLogStore = create<LogStoreState & LogStoreActions>(
   (set, get) => ({
     entries: [],
@@ -68,7 +75,7 @@ export const useLogStore = create<LogStoreState & LogStoreActions>(
         // visible entry — they go straight into entries[] for the console.
         let latest = s.latest;
         let latestStickyUntil = s.latestStickyUntil;
-        const wouldShow = e.level !== "trace" && e.level !== "debug";
+        const wouldShow = isNews(e);
         if (errorIncoming) {
           latest = e;
           latestStickyUntil = now + ERROR_STICKY_MS;
@@ -85,9 +92,7 @@ export const useLogStore = create<LogStoreState & LogStoreActions>(
       const reversed = [...initial].reverse();
       // The console has never shown these in this window.
       const unseenErrors = get().consoleOpen ? 0 : reversed.filter((e) => e.level === "error").length;
-      const latest = reversed.find(
-        (e) => e.level !== "trace" && e.level !== "debug",
-      ) ?? null;
+      const latest = reversed.find(isNews) ?? null;
       set({ entries: reversed, unseenErrors, latest, ready: true });
     },
 

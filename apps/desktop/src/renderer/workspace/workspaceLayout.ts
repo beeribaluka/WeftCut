@@ -19,7 +19,7 @@ import {
 /** Schema version of a WeftCut layout snapshot. Bump on any incompatible change
  *  to the snapshot shape; a snapshot with a different version is discarded on
  *  read (falls through to the next fallback level) rather than misapplied. */
-export const WEFTCUT_LAYOUT_VERSION = 5;
+export const WEFTCUT_LAYOUT_VERSION = 6;
 
 /** Recovery metadata for reopening a Panel: the Dock Group it last lived in
  *  (as sibling ids) and its tab index there. Mirrors the adapter's in-memory
@@ -262,27 +262,100 @@ export function normalizeLayout(
   return { version: WEFTCUT_LAYOUT_VERSION, empty: false, dockview, placements };
 }
 
+/** The code-owned arrangements the header's Layout menu offers. */
+export const LAYOUT_PRESETS = ["default", "vertical", "timeline", "captions", "claude"] as const;
+export type LayoutPreset = (typeof LAYOUT_PRESETS)[number];
+
 /** The Editing baseline's proportions, shared by the declarative reset tree and
  *  the adapter's first-boot build. */
 export function editingSizes(width: number, height: number) {
   const libraryWidth = Math.round(width * 0.29);
-  const detailsWidth = Math.round(width * 0.29);
+  const detailsWidth = Math.round(width * 0.25);
   return {
-    editorHeight: Math.round(height * 0.53),
+    editorHeight: Math.round(height * 0.55),
     libraryWidth,
     detailsWidth,
     previewWidth: width - libraryWidth - detailsWidth,
   };
 }
 
+interface BaselineNode {
+  type: "leaf" | "branch";
+  size: number;
+  data: unknown;
+}
+
+const leaf = (id: string, views: readonly PanelId[], size: number, activeView = views[0]): BaselineNode =>
+  ({ type: "leaf", size, data: { id, views, activeView } });
+const branch = (size: number, data: BaselineNode[]): BaselineNode => ({ type: "branch", size, data });
+
+/** One arrangement's tree. A branch's children are sized along the axis its
+ *  depth alternates to, starting from the root's `orientation`. */
+function presetTree(preset: LayoutPreset, width: number, height: number): { orientation: "VERTICAL" | "HORIZONTAL"; root: BaselineNode } {
+  const library: PanelId[] = [...LIBRARY_PANEL_KINDS];
+  const row = (share: number, columns: BaselineNode[]) => {
+    const top = Math.round(height * share);
+    return { orientation: "VERTICAL" as const, root: branch(height, [branch(top, columns), leaf("editing-timeline", ["timeline"], height - top)]) };
+  };
+  switch (preset) {
+    // A tall player down the whole right side, everything else beside it.
+    case "vertical": {
+      const player = Math.max(Math.round(width * 0.3), 320);
+      const rest = width - player;
+      const top = Math.round(height * 0.52);
+      const assets = Math.round(rest * 0.54);
+      return {
+        orientation: "HORIZONTAL",
+        root: branch(width, [
+          branch(rest, [
+            branch(top, [leaf("editing-media", library, assets), leaf("editing-context", ["attribute"], rest - assets)]),
+            leaf("editing-timeline", ["timeline"], height - top),
+          ]),
+          leaf("editing-preview", ["preview"], player),
+        ]),
+      };
+    }
+    case "captions": {
+      const captions = Math.round(width * 0.36);
+      const details = Math.round(width * 0.24);
+      return row(0.6, [
+        leaf("editing-media", library, captions, "caption"),
+        leaf("editing-preview", ["preview"], width - captions - details),
+        leaf("editing-context", ["attribute"], details),
+      ]);
+    }
+    case "claude": {
+      const chat = Math.max(Math.round(width * 0.25), 300);
+      const side = Math.round((width - chat) * 0.3);
+      return row(0.58, [
+        leaf("editing-media", library, side),
+        leaf("editing-preview", ["preview"], width - chat - side * 2),
+        leaf("editing-context", ["attribute"], side),
+        leaf("editing-claude", ["chat"], chat),
+      ]);
+    }
+    case "timeline":
+    case "default": {
+      const { libraryWidth, previewWidth, detailsWidth } = editingSizes(width, height);
+      return row(preset === "timeline" ? 0.38 : 0.55, [
+        leaf("editing-media", library, libraryWidth),
+        leaf("editing-preview", ["preview"], previewWidth),
+        leaf("editing-context", ["attribute"], detailsWidth),
+      ]);
+    }
+  }
+}
+
 /**
- * Produce the immutable, code-owned Editing baseline as a complete Dockview
- * snapshot. Reset applies this snapshot in one Dockview load transaction; it
- * must not clear the tree and then rebuild Panels one at a time because a
- * transiently missing reference Panel would strand the Workspace half-built.
+ * Produce an immutable, code-owned arrangement as a complete Dockview
+ * snapshot; `default` is the Editing baseline. Reset applies this snapshot in
+ * one Dockview load transaction; it must not clear the tree and then rebuild
+ * Panels one at a time because a transiently missing reference Panel would
+ * strand the Workspace half-built.
  */
 export function createEditingLayout(
   viewport: { width?: number; height?: number } = {},
+  preset: LayoutPreset = "default",
 ): WeftCutLayout {
   const width = sizeOf(viewport.width) ?? 1_000;
   const height = sizeOf(viewport.height) ?? 720;
@@ -293,43 +366,11 @@ export function createEditingLayout(
     attribute: { siblings: ["attribute"], index: 0 },
     timeline: { siblings: ["timeline"], index: 0 },
   };
-  const { editorHeight, libraryWidth, previewWidth, detailsWidth } = editingSizes(width, height);
-  const leaf = (id: string, views: PanelId[], size: number) => ({
-    type: "leaf" as const,
-    size,
-    data: { id, views, activeView: views[0], },
-  });
   const layout = normalizeLayout({
     version: WEFTCUT_LAYOUT_VERSION,
     empty: false,
-    dockview: {
-      grid: {
-        // The root stacks the editor row over the full-width Timeline (sizes =
-        // heights); the editor row alternates to three columns (sizes =
-        // widths): library, player, details.
-        orientation: "VERTICAL",
-        width,
-        height,
-        root: {
-          type: "branch",
-          size: height,
-          data: [
-            {
-              type: "branch",
-              size: editorHeight,
-              data: [
-                leaf("editing-media", library, libraryWidth),
-                leaf("editing-preview", ["preview"], previewWidth),
-                leaf("editing-context", ["attribute"], detailsWidth),
-              ],
-            },
-            leaf("editing-timeline", ["timeline"], height - editorHeight),
-          ],
-        },
-      },
-      // normalizeLayout derives trusted definitions for every referenced Panel.
-      panels: {},
-    },
+    // normalizeLayout derives trusted definitions for every referenced Panel.
+    dockview: { grid: { ...presetTree(preset, width, height), width, height }, panels: {} },
     placements,
   });
   if (!layout) throw new Error("Built-in Editing layout is invalid");

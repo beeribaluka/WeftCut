@@ -8,6 +8,7 @@ let id = 0;
 const entry = (level: LogLevel): LogEntry => ({
   id: `e${++id}`, ts: "2026-01-02T03:04:05.000Z", level,
   category: { kind: "Project" }, source: { kind: "System" }, message: `${level} ${id}`,
+  i18n_key: "log.test",
 });
 const store = () => useLogStore.getState();
 
@@ -62,6 +63,13 @@ describe("unseen errors", () => {
 });
 
 describe("latest slot", () => {
+  it("leaves out the system's own information rows, which only the console shows", () => {
+    const { i18n_key: _, ...diagnostic } = entry("info");
+    store().append(diagnostic);
+    expect(store().latest).toBeNull();
+    expect(store().entries).toEqual([diagnostic]);
+  });
+
   it("holds an error against lower levels for the sticky window, then yields", () => {
     const error = entry("error");
     store().append(error);

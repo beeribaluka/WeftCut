@@ -1,16 +1,18 @@
-import { AppMenuPositioner } from "../components/PopupPositioner";
-import { useMemo, useRef, useState } from "react";
+import { AppMenuPositioner, AppPopoverPositioner } from "../components/PopupPositioner";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Menu } from "@base-ui/react/menu";
+import { Popover } from "@base-ui/react/popover";
 import {
-  CheckIcon,
   LoaderCircleIcon,
-  ChevronDownIcon,
   PauseIcon,
   PlayIcon,
   SkipBackIcon,
   SkipForwardIcon,
+  MenuIcon,
+  SearchIcon,
   ZoomInIcon,
+  ZoomOutIcon,
 } from "lucide-react";
 
 import { type ProjectSummary } from "../ipc";
@@ -31,6 +33,7 @@ import {
   seekPreviewLocalUs,
 } from "../state/playheadProjection";
 import { AppSelect } from "../components/AppSelect";
+import { AppSlider } from "../components/AppSlider";
 import { AppTimecodeField } from "../components/AppTimecodeField";
 import {
   PreviewSurface,
@@ -56,6 +59,13 @@ import { AppIcon } from "@/components/AppIcon";
 import { PreviewGridToolbar } from "./PreviewGridToolbar";
 import { FullscreenButton, QualityControl, RatioControl } from "./PreviewControls";
 import { PreviewMiniMap } from "./PreviewMiniMap";
+import { MenuItem, MenuSeparator } from "../menu/Menu";
+import { commandRegistryVersion, getCommand, subscribeCommandRegistry } from "../commands/registry";
+import { captureFrameImage } from "../preview/frameImage";
+import { save as saveDialog } from "@/bridge/dialog";
+import { writeFile } from "@/bridge/fs";
+import { notify } from "../pack/packJobs";
+import type { ActionId } from "../shortcuts/defs";
 
 interface PreviewSectionProps {
   previewRef: React.RefObject<PreviewSurfaceHandle | null>;
@@ -98,20 +108,13 @@ export function PreviewSection({
   const sectionRef = useRef<HTMLElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
 
-  const fpsLabel =
-    comp &&
-    (comp.fps_den === 1
-      ? t("project.fps_simple", { fps: comp.fps_num })
-      : t("project.fps_rational", {
-          fps: (comp.fps_num / comp.fps_den).toFixed(2),
-        }));
-
   return (
     <section className="preview" ref={sectionRef}>
       {/* A toolbar row, not a header bar — the Panel's title is its dock tab. */}
       <div className="preview-target-bar">
         <RenderTargetControl />
         <PreviewGridToolbar />
+        <PlayerMenu projectName={summary?.name ?? ""} />
       </div>
       <div id="video-surface" className="video-surface" ref={surfaceRef}>
         <PreviewSurface
@@ -124,13 +127,10 @@ export function PreviewSection({
         />
         <PreviewMiniMap surfaceRef={surfaceRef} />
       </div>
-      <div className="preview-options" role="toolbar" aria-label={t("preview.options_label")}>
-        <RatioControl composition={comp ?? null} />
-        <QualityControl />
-        <PreviewZoomControl />
-        <FullscreenButton target={sectionRef} />
-      </div>
-      <div className="preview-transport" role="toolbar" aria-label="Preview transport">
+      {/* One row, the same places in every language: the clock, the transport,
+          then how the picture is shown. */}
+      <div className="preview-transport" dir="ltr" role="toolbar" aria-label={t("preview.options_label")}>
+        <span className="preview-clock">
         {tcEditUs !== null ? (
           <AppTimecodeField
             className="preview-timecode"
@@ -154,6 +154,16 @@ export function PreviewSection({
             onActivate={() => setTcEditUs(previewClockUs())}
           />
         )}
+          {comp && (
+            <span className="preview-duration" title={t("preview.duration")}>
+              {formatTimecode(comp.duration_us, comp.fps_num, comp.fps_den)}
+            </span>
+          )}
+          <AudioPlaybackStatus phase={phase} error={playbackError} />
+          <RendererLimitIndicator />
+          <MotifProposalIndicator />
+          <DroppedFramesIndicator />
+        </span>
         <div className="transport-buttons">
           <button
             type="button"
@@ -189,29 +199,124 @@ export function PreviewSection({
             <AppIcon icon={SkipForwardIcon} size="heading" aria-hidden />
           </button>
         </div>
-        <span className="preview-meta-cell">
-          <AudioPlaybackStatus phase={phase} error={playbackError} />
-          <RendererLimitIndicator />
-          <MotifProposalIndicator />
-          <DroppedFramesIndicator />
-          <span className="preview-meta" aria-hidden="true">
-            {comp && (
-              <>
-                {t("project.canvas", {
-                  width: comp.width,
-                  height: comp.height,
-                  fps: fpsLabel,
-                })}
-                {" · "}
-                {t("project.duration", {
-                  value: formatTimecode(comp.duration_us, comp.fps_num, comp.fps_den),
-                })}
-              </>
-            )}
-          </span>
+        <span className="preview-view-controls">
+          <QualityControl />
+          <PreviewZoomControl />
+          <RatioControl composition={comp ?? null} />
+          <FullscreenButton target={sectionRef} />
         </span>
       </div>
     </section>
+  );
+}
+
+/// Magnifying the picture: a button that opens the slider and the labelled
+/// scales. The percentage is composition pixels per device pixel, so 100 % is
+/// the actual detail, and Fit follows the panel's size.
+///
+/// Scales are plain rows, not a Select: the wheel zooms continuously and lands
+/// between them, and a Select must render its value from its items.
+function PreviewZoomControl() {
+  const { t } = useTranslation();
+  const zoom = usePreviewViewStore((s) => s.zoom);
+  const fit = usePreviewViewStore((s) => s.fit);
+  const percent = (scale: number) =>
+    t("preview.zoom_percent", { percent: Math.round(scale * 100) });
+  const scale = zoom === "fit" ? fit : zoom;
+  const least = Math.min(fit, PREVIEW_ZOOM_STEPS[0]);
+  const most = PREVIEW_ZOOM_STEPS[PREVIEW_ZOOM_STEPS.length - 1]!;
+  const span = Math.log(most / least);
+  const at = Math.round((Math.log(Math.min(most, Math.max(least, scale)) / least) / span) * 100);
+  const step = (direction: 1 | -1) => setPreviewZoom(Math.min(most, Math.max(least, scale * (direction > 0 ? 1.25 : 0.8))));
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        className="player-button"
+        data-testid="preview-zoom"
+        aria-label={t("preview.zoom_label")}
+        title={`${t("preview.zoom_label")} · ${zoom === "fit" ? t("preview.zoom_fit") : percent(zoom)}`}
+        data-changed={zoom !== "fit" || undefined}
+      >
+        <AppIcon icon={SearchIcon} size="heading" aria-hidden />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <AppPopoverPositioner side="top" align="center" sideOffset={8} className="app-popup-positioner">
+          <Popover.Popup className="player-zoom" dir="ltr" data-testid="preview-zoom-popup">
+            <div className="player-zoom-slider">
+              <button type="button" className="player-button" aria-label={t("preview.zoom_out")} title={t("preview.zoom_out")} onClick={() => step(-1)}>
+                <AppIcon icon={ZoomOutIcon} size="heading" aria-hidden />
+              </button>
+              <AppSlider
+                ariaLabel={t("preview.zoom_label")}
+                min={0}
+                max={100}
+                value={at}
+                onValueChange={(value) => setPreviewZoom(least * Math.exp((value / 100) * span))}
+              />
+              <button type="button" className="player-button" aria-label={t("preview.zoom_in")} title={t("preview.zoom_in")} onClick={() => step(1)}>
+                <AppIcon icon={ZoomInIcon} size="heading" aria-hidden />
+              </button>
+            </div>
+            <div className="player-zoom-steps" role="group" aria-label={t("preview.zoom_label")}>
+              <button type="button" aria-pressed={zoom === "fit"} onClick={() => setPreviewZoom("fit")}>{t("preview.zoom_fit")}</button>
+              {PREVIEW_ZOOM_STEPS.map((rung) => (
+                <button key={rung} type="button" aria-pressed={zoom === rung} onClick={() => setPreviewZoom(rung)}>{percent(rung)}</button>
+              ))}
+            </div>
+          </Popover.Popup>
+        </AppPopoverPositioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+/// What the player draws over the picture, and the frame as a file.
+function PlayerMenu({ projectName }: { projectName: string }) {
+  const { t } = useTranslation();
+  useSyncExternalStore(subscribeCommandRegistry, commandRegistryVersion);
+  const switches: ActionId[] = ["togglePreviewGrid", "toggleSafeAreaGuides", "togglePreviewSnap"];
+  const saveFrame = async () => {
+    try {
+      const image = await captureFrameImage({ type: "image/png" });
+      if (!image) return;
+      const path = await saveDialog({
+        title: t("preview.save_frame_title"),
+        defaultPath: `${projectName.replace(/[\\/:*?"<>|]/g, "").trim() || "frame"}.png`,
+        filters: [{ name: "PNG", extensions: ["png"] }],
+      });
+      if (path) await writeFile(path, new Uint8Array(await image.arrayBuffer()));
+    } catch (error) {
+      console.warn("[preview] save frame failed:", error);
+      notify({ id: "save-frame", outcome: "error", title: t("preview.save_frame_title"), body: t("preview.save_frame_failed") });
+    }
+  };
+  return (
+    <Menu.Root>
+      <Menu.Trigger className="player-button player-menu" aria-label={t("preview.menu")} title={t("preview.menu")} data-testid="player-menu">
+        <AppIcon icon={MenuIcon} size="heading" aria-hidden />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <AppMenuPositioner align="end" sideOffset={4} className="app-popup-positioner">
+          <Menu.Popup className="app-menu-list">
+            {switches.map((id) => {
+              const command = getCommand(id);
+              return command && (
+                <MenuItem
+                  key={id}
+                  label={t(command.labelKey)}
+                  actionId={id}
+                  checked={command.checked?.() ?? false}
+                  disabled={command.enabled?.() === false}
+                  onSelect={command.run}
+                />
+              );
+            })}
+            <MenuSeparator />
+            <MenuItem label={t("preview.save_frame")} testId="save-frame" onSelect={saveFrame} />
+          </Menu.Popup>
+        </AppMenuPositioner>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }
 
@@ -220,68 +325,6 @@ export function PreviewSection({
 ///
 /// Shows the raw CHOICE rather than the resolved target, so following reads as
 /// following rather than as whichever composition happens to have focus.
-/// The zoom readout IS the control, as it is in every NLE monitor: a menu of
-/// Fit plus the labelled percentages, where the percentage is composition
-/// pixels per device pixel and 100 % therefore means "actual detail".
-///
-/// A MENU rather than `AppSelect`, though it wears the same skin. The wheel
-/// zooms continuously and lands between the rungs, and a Select must render
-/// its value FROM its items: an off-rung value would have to be injected as a
-/// ninth item, and the moment the next notch snapped back onto a rung that
-/// item would vanish — Base UI then falls back to the first entry and fires
-/// the change, which put the view back to Fit mid-gesture. A radio menu owns
-/// its trigger text and is content to check nothing.
-function PreviewZoomControl() {
-  const { t } = useTranslation();
-  const zoom = usePreviewViewStore((s) => s.zoom);
-  const percent = (scale: number) =>
-    t("preview.zoom_percent", { percent: Math.round(scale * 100) });
-  const rungs: { value: string; label: string; pick: () => void }[] = [
-    { value: "fit", label: t("preview.zoom_fit"), pick: () => setPreviewZoom("fit") },
-    ...PREVIEW_ZOOM_STEPS.map((step) => ({
-      value: String(step),
-      label: percent(step),
-      pick: () => setPreviewZoom(step),
-    })),
-  ];
-  return (
-    <Menu.Root>
-      <Menu.Trigger className="app-select preview-zoom-select preview-choice" aria-label={t("preview.zoom_label")} title={t("preview.zoom_label")}>
-        <AppIcon icon={ZoomInIcon} size="body" aria-hidden />
-        <span>{zoom === "fit" ? t("preview.zoom_fit") : percent(zoom)}</span>
-        <span className="menu-chevron" aria-hidden="true">
-          <AppIcon icon={ChevronDownIcon} size="caption" />
-        </span>
-      </Menu.Trigger>
-      <Menu.Portal>
-        <AppMenuPositioner align="start" sideOffset={4} className="app-popup-positioner">
-          <Menu.Popup className="app-menu-list app-select-popup preview-select-popup">
-            <Menu.RadioGroup value={zoom === "fit" ? "fit" : String(zoom)}>
-              {rungs.map((rung) => (
-                <Menu.RadioItem
-                  key={rung.value}
-                  value={rung.value}
-                  label={rung.label}
-                  closeOnClick
-                  className="app-menu-item"
-                  onClick={rung.pick}
-                >
-                  <span className="app-menu-item-check" aria-hidden="true">
-                    <Menu.RadioItemIndicator>
-                      <AppIcon icon={CheckIcon} size="body" />
-                    </Menu.RadioItemIndicator>
-                  </span>
-                  <span className="app-menu-item-label">{rung.label}</span>
-                </Menu.RadioItem>
-              ))}
-            </Menu.RadioGroup>
-          </Menu.Popup>
-        </AppMenuPositioner>
-      </Menu.Portal>
-    </Menu.Root>
-  );
-}
-
 function RenderTargetControl() {
   const { t } = useTranslation();
   const summary = useProjectSummary();
@@ -293,6 +336,8 @@ function RenderTargetControl() {
     () => previewTargetOptions(summary, ordinals, refCounts, panelTitle, t),
     [summary, ordinals, refCounts, panelTitle, t],
   );
+  // One timeline: nothing to choose, so the row names what it is.
+  if (options.length <= 2 && choice === null) return <span className="preview-title">{t("preview.title")}</span>;
   return (
     <AppSelect
       className="preview-target-select"

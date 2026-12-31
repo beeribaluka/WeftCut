@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import {
+  LAYOUT_PRESETS,
   WEFTCUT_LAYOUT_VERSION,
   createEditingLayout,
   normalizeLayout,
@@ -303,20 +304,20 @@ describe("createEditingLayout", () => {
       return node.data;
     };
 
-    expect(result).toMatchObject({ version: 5, empty: false });
+    expect(result).toMatchObject({ version: WEFTCUT_LAYOUT_VERSION, empty: false });
     expect(dockview.grid).toMatchObject({ orientation: "VERTICAL", width: 1_000, height: 800 });
 
     const [editor, timeline] = kids(dockview.grid.root);
-    expect(editor).toMatchObject({ type: "branch", size: 424 });
-    expect(timeline).toMatchObject({ type: "leaf", size: 376 });
+    expect(editor).toMatchObject({ type: "branch", size: 440 });
+    expect(timeline).toMatchObject({ type: "leaf", size: 360 });
     expect(leaf(timeline!).views).toEqual(["timeline"]);
 
     const [library, preview, details] = kids(editor!);
     expect(library).toMatchObject({ type: "leaf", size: 290 });
     expect(leaf(library!)).toMatchObject({ views: [...LIBRARY_PANEL_KINDS], activeView: "media" });
-    expect(preview).toMatchObject({ type: "leaf", size: 420 });
+    expect(preview).toMatchObject({ type: "leaf", size: 460 });
     expect(leaf(preview!).views).toEqual(["preview"]);
-    expect(details).toMatchObject({ type: "leaf", size: 290 });
+    expect(details).toMatchObject({ type: "leaf", size: 250 });
     expect(leaf(details!)).toMatchObject({ views: ["attribute"], activeView: "attribute" });
 
     expect(Object.keys(dockview.panels).sort()).toEqual(
@@ -364,3 +365,28 @@ describe("resolveWorkspaceLayout", () => {
     expect(candidates[0]).toMatchObject({ source: "current", layout: { empty: true } });
   });
 });
+
+describe("layout presets", () => {
+  const viewports = [{ width: 1366, height: 690 }, { width: 1920, height: 1000 }];
+  const cases = LAYOUT_PRESETS.flatMap((preset) => viewports.map((viewport) => [preset, viewport.width, viewport] as const));
+  it.each(cases)("%s at %i holds every editing panel once and fills the space", (preset, _width, viewport) => {
+    const layout = createEditingLayout(viewport, preset);
+    const root = (layout.dockview as unknown as { grid: { root: TreeNode } }).grid.root;
+    const views: string[] = [];
+    walk(root, null, (node) => { if (node.type === "leaf") views.push(...node.data.views); });
+    expect(new Set(views).size).toBe(views.length);
+    expect(views).toEqual(expect.arrayContaining([...LIBRARY_PANEL_KINDS, "preview", "attribute", "timeline"]));
+    expect(views.includes("chat")).toBe(preset === "claude");
+    // It survives its own round trip, so a restart brings the same arrangement back.
+    expect(normalizeLayout(JSON.parse(JSON.stringify(layout)))).toEqual(normalizeLayout(layout));
+  });
+});
+
+type TreeNode =
+  | { type: "leaf"; size: number; data: { views: string[] } }
+  | { type: "branch"; size: number; data: TreeNode[] };
+function walk(node: TreeNode, parent: TreeNode | null, visit: (node: TreeNode, parent: TreeNode | null) => void): void {
+  visit(node, parent);
+  expect(node.size).toBeGreaterThan(0);
+  if (node.type === "branch") for (const child of node.data) walk(child, node, visit);
+}

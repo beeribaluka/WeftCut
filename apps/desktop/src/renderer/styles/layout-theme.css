@@ -29,6 +29,19 @@
   --icon-size-title: calc(14 * var(--ui-px));
   --icon-size-heading: calc(16 * var(--ui-px));
   --icon-size-display: calc(22 * var(--ui-px));
+  /* Spacing, corner and motion steps of the editor's chrome. */
+  --space-1: calc(2 * var(--ui-px));
+  --space-2: calc(4 * var(--ui-px));
+  --space-3: calc(8 * var(--ui-px));
+  --space-4: calc(12 * var(--ui-px));
+  --space-5: calc(16 * var(--ui-px));
+  --space-6: calc(24 * var(--ui-px));
+  --corner-button: calc(6 * var(--ui-px));
+  --corner-card: calc(8 * var(--ui-px));
+  --corner-panel: calc(10 * var(--ui-px));
+  --control-size: calc(28 * var(--ui-px));
+  --motion-quick: 120ms ease-out;
+  --motion-calm: 180ms cubic-bezier(0.2, 0, 0, 1);
   --line-height-tight: 1.2;
   --line-height-body: 1.4;
   /* Inherited UI text and rem-based controls follow the same preset. */
@@ -48,7 +61,6 @@
   --dialog-height-model: calc(780px * var(--layout-font-scale));
   --settings-nav-width: calc(152px * var(--layout-font-scale));
   --picker-list-width: calc(280px * var(--layout-font-scale));
-  --header-search-width: calc(160px * var(--layout-font-scale));
 }
 
 /* Last-resort containment also covers content-sized prompts. Inner scrolling

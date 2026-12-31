@@ -1222,6 +1222,26 @@ void app.whenReady().then(async () => {
     dir: app.getPath('userData'),
     installFolder: appInstallFolder,
   })
+  const { createProjectLibrary } = await import('./projectLibrary.js')
+  const { cp } = await import('node:fs/promises')
+  const projectLibrary = createProjectLibrary({
+    recents,
+    coversDir: path.join(app.getPath('userData'), 'project-covers'),
+    trash: (dir) => shell.trashItem(dir),
+    openDir: () => tsHost?.openedProject()?.dir ?? null,
+    fs: {
+      exists: (file) => fs.existsSync(file),
+      readText: (file) => fs.readFileSync(file, 'utf8'),
+      readBytes: (file) => fs.readFileSync(file),
+      writeText: (file, text) => atomicFs.writeFile(file, text),
+      writeBytes: (file, bytes) => fs.writeFileSync(file, bytes),
+      mkdirp: (dir) => { fs.mkdirSync(dir, { recursive: true }) },
+      readdir: (dir) => fs.readdirSync(dir),
+      mtimeMs: (file) => fs.statSync(file).mtimeMs,
+      copyDir: (from, to) => cp(from, to, { recursive: true, errorOnExist: true, force: false }),
+      remove: (file) => fs.rmSync(file, { force: true }),
+    },
+  })
   // Machine capability cache (ADR 0030; docs/preview.md §Decode engine) —
   // persists <userData>/decode_capability.json. Keyed by (lane, format class),
   // invalidated per-lane when its envKey changes (SW: ffmpeg version).
@@ -1393,6 +1413,7 @@ void app.whenReady().then(async () => {
     exportSettings,
     keybindings,
     recents,
+    projectLibrary,
     workspace,
   })
   const videoDeps = {

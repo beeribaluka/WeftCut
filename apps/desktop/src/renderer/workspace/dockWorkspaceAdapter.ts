@@ -26,6 +26,7 @@ import {
   createEditingLayout,
   editingSizes,
   normalizeLayout,
+  type LayoutPreset,
   type PanelPlacement,
   type PanelPlacements,
   type WeftCutLayout,
@@ -113,6 +114,8 @@ export interface DockWorkspaceController {
   toggleMaximize(id?: PanelId): void;
   restoreMaximizedPanel(): void;
   resetWorkspace(): void;
+  /** Rearrange the Workspace to one of the code-owned layouts. */
+  applyPreset(preset: LayoutPreset): void;
   /** Capture the live Dock Tree as a validated, versioned WeftCut layout
    *  snapshot. Transient maximize/focus/hover state is excluded. */
   serialize(): WeftCutLayout;
@@ -273,7 +276,7 @@ export class DockWorkspaceAdapter implements DockWorkspaceController {
     this.disposables.push(
       api.onDidLayoutChange(() => {
         this.applySplitDropFix();
-        this.syncPreviewGroupChrome();
+        this.syncSoleGroupChrome();
         this.captureOpenPlacements();
         this.emitChange();
       }),
@@ -284,7 +287,7 @@ export class DockWorkspaceAdapter implements DockWorkspaceController {
     // StrictMode's effect replay binds a fresh adapter to the same live API,
     // whose Panels the first pass already registered. Seed recovery metadata
     // from that tree instead of waiting for another layout mutation.
-    this.syncPreviewGroupChrome();
+    this.syncSoleGroupChrome();
     this.captureOpenPlacements();
   }
 
@@ -576,11 +579,15 @@ export class DockWorkspaceAdapter implements DockWorkspaceController {
   }
 
   resetWorkspace(): void {
+    this.applyPreset("default");
+  }
+
+  applyPreset(preset: LayoutPreset): void {
     const previous = this.serialize();
     const editing = createEditingLayout({
       width: positiveSize(this.api.width, 1_000),
       height: positiveSize(this.api.height, 720),
-    });
+    }, preset);
 
     try {
       this.applyLayout(editing);
@@ -691,11 +698,11 @@ export class DockWorkspaceAdapter implements DockWorkspaceController {
    *  change: once another Panel joins the group the strip (and tab switching)
    *  returns. Uses Dockview's own hideHeader, which normalizeLayout keeps out
    *  of persisted snapshots — the state is derived, never stored. */
-  private syncPreviewGroupChrome(): void {
+  private syncSoleGroupChrome(): void {
     for (const group of this.api.groups) {
-      const soloPreview =
-        group.panels.length === 1 && group.panels[0]?.id === "preview";
-      group.model.header.hidden = soloPreview;
+      const sole = group.panels.length === 1 ? group.panels[0]!.id : null;
+      group.model.header.hidden = sole !== null && isPanelId(sole)
+        && (sole === "preview" || parsePanelId(sole).kind === "timeline");
     }
   }
 

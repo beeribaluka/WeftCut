@@ -41,3 +41,12 @@ export type SaveStatus =
     path: string
     dir: string
   }
+
+/** Main → renderer push for the header's save indicator; payload `SaveActivity`. */
+export const SAVE_ACTIVITY_EVENT = 'project:save-activity'
+export interface SaveActivity {
+  /** Edits are waiting for the next write. */
+  unsaved: boolean
+  /** ISO time of this project's last write in this session. */
+  saved_at: string | null
+}

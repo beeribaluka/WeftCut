@@ -90,7 +90,7 @@ export const PANEL_REGISTRY: Readonly<Record<PanelKind, PanelDefinition>> = {
     kind: "filters",
     titleKey: "dock_workspace.panels.filters",
     ...TOOL_MINIMUM,
-    initiallyOpen: true,
+    initiallyOpen: false,
     duringExport: "locked",
   },
   preview: {
@@ -208,7 +208,7 @@ export function panelTitle(kind: PanelKind): string {
 /** The library's tabs, top left, in the order they are shown. Their tabs draw
  *  an icon over the name. */
 export const LIBRARY_PANEL_KINDS: readonly [PanelKind, ...PanelKind[]] = [
-  "media", "role-mixer", "text", "effect", "filters", "transitions", "caption",
+  "media", "role-mixer", "text", "effect", "transitions", "caption",
 ];
 
 export const EDITING_OPEN_PANEL_KINDS = PANEL_KINDS.filter(

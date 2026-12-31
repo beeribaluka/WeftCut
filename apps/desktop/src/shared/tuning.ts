@@ -45,7 +45,7 @@ export const ACTIVITY_DETAILS_MAX_BYTES = 4096
 // ─── Project store (main) ───────────────────────────────────────────────────
 
 /** Entries the recent-projects list keeps, newest first. */
-export const MAX_RECENTS = 10
+export const MAX_RECENTS = 60
 
 /** Autosave snapshot cadence: a copy to Backups/ once either threshold trips. */
 export const SNAPSHOT_EVERY_COMMITS = 50

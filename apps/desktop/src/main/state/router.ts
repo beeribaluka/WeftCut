@@ -27,6 +27,7 @@ export type Route =
   | { kind: 'viewState' }     // per-workspace view.json store, owned in TS main
   | { kind: 'exportSettings' } // per-workspace export.json store, owned in TS main
   | { kind: 'keybindings' }   // per-user keybinding overrides, owned in TS main (config-dir)
+  | { kind: 'projectLibrary' } // home-screen project operations (main/projectLibrary.ts)
   | { kind: 'recents' }       // recent-projects list + prefs, owned in TS main (config-dir)
   | { kind: 'hybrid'; tool: string } // native-compute → TS-write
   | { kind: 'clipCompute' }   // native clip read/compute over an actor-resolved slice
@@ -244,6 +245,13 @@ export function routeChannel(channel: string): Route {
     case 'keybindings_export':
     case 'keybindings_import':
     case 'keybindings_apply_preset': return { kind: 'keybindings' }
+    case 'projects_list':
+    case 'projects_rename':
+    case 'projects_duplicate':
+    case 'projects_trash':
+    case 'projects_backups':
+    case 'projects_restore_backup':
+    case 'project_save_cover': return { kind: 'projectLibrary' }
     case 'recents_list':
     case 'recents_remove':
     case 'recents_get_reopen_on_launch':

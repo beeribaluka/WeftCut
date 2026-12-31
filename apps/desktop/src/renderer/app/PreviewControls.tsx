@@ -1,9 +1,9 @@
-// The row under the player: canvas shape, playback quality and full screen.
+// The view side of the player's row: playback quality, canvas shape, full screen.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Menu } from "@base-ui/react/menu";
-import { CheckIcon, ChevronDownIcon, GaugeIcon, Maximize2Icon, Minimize2Icon, RatioIcon } from "lucide-react";
+import { CheckIcon, MaximizeIcon, MinimizeIcon } from "lucide-react";
 import { AppIcon } from "@/components/AppIcon";
 import { AppMenuPositioner } from "../components/PopupPositioner";
 import { tryMutate } from "../errors/tryMutate";
@@ -11,25 +11,20 @@ import { setCompositionOf } from "../ipc/compositionScoped";
 import { setAppSettings, useAppSettingsStore } from "../settings/appSettingsStore";
 import { CANVAS_RATIOS, canvasForRatio, isRatio } from "./canvasRatios";
 
-function ChoiceMenu({ label, text, icon, value, choices, disabled }: {
+function ChoiceMenu({ label, text, value, choices, disabled }: {
   label: string;
   text: string;
-  icon: ReactNode;
   value: string;
   choices: { value: string; label: string; pick: () => void }[];
   disabled?: boolean;
 }) {
   return (
     <Menu.Root>
-      <Menu.Trigger className="app-select preview-choice" aria-label={label} title={label} disabled={disabled}>
-        {icon}
-        <span>{text}</span>
-        <span className="menu-chevron" aria-hidden="true">
-          <AppIcon icon={ChevronDownIcon} size="caption" />
-        </span>
+      <Menu.Trigger className="player-chip" aria-label={label} title={label} disabled={disabled}>
+        {text}
       </Menu.Trigger>
       <Menu.Portal>
-        <AppMenuPositioner align="start" side="top" sideOffset={4} className="app-popup-positioner">
+        <AppMenuPositioner align="center" side="top" sideOffset={4} className="app-popup-positioner">
           <Menu.Popup className="app-menu-list app-select-popup preview-select-popup">
             <Menu.RadioGroup value={value}>
               {choices.map((choice) => (
@@ -58,7 +53,6 @@ export function RatioControl({ composition }: { composition: { id: string; width
     <ChoiceMenu
       label={t("preview.ratio_label")}
       text={current ? name(current) : t("preview.ratio_custom")}
-      icon={<AppIcon icon={RatioIcon} size="body" aria-hidden />}
       value={current ? name(current) : ""}
       disabled={!composition}
       choices={CANVAS_RATIOS.map((ratio) => ({
@@ -82,8 +76,7 @@ export function QualityControl() {
   return (
     <ChoiceMenu
       label={t("preview.quality_label")}
-      text={t(`preview.quality_${quality ?? "full"}`)}
-      icon={<AppIcon icon={GaugeIcon} size="body" aria-hidden />}
+      text={t(`preview.quality_short_${quality ?? "full"}`)}
       value={quality ?? "full"}
       choices={levels.map((level) => ({
         value: level,
@@ -108,7 +101,7 @@ export function FullscreenButton({ target }: { target: React.RefObject<HTMLEleme
   return (
     <button
       type="button"
-      className="preview-fullscreen"
+      className="player-button preview-fullscreen"
       data-testid="preview-fullscreen"
       title={label}
       aria-label={label}
@@ -118,7 +111,7 @@ export function FullscreenButton({ target }: { target: React.RefObject<HTMLEleme
         void work?.catch(console.warn);
       }}
     >
-      <AppIcon icon={full ? Minimize2Icon : Maximize2Icon} size="title" aria-hidden />
+      <AppIcon icon={full ? MinimizeIcon : MaximizeIcon} size="heading" aria-hidden />
     </button>
   );
 }

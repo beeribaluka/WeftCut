@@ -23,6 +23,14 @@ export interface ColorPalette {
 }
 
 export const COLOR_PALETTES = {
+  // The editing workspace: true-neutral greys so footage reads correctly.
+  // Blink Media's cream marks what is selected; its red is kept for Export and
+  // the playhead, so a selection never reads as an error.
+  studio: {
+    light: false, gap: '#0B0B0C', panel: '#19191B', raised: '#222225', soft: '#2B2B2F', line: '#29292C', line2: '#3B3B40',
+    accent: '#EBD5B5', accentDeep: '#F7E6CB', onAccent: '#1D1812', text: '#ECEBE8', muted: '#9B9A98', track: '#131314', stage: '#0B0B0C',
+    clip: { video: '#264B5E', audio: '#1D4A3A', wave: '#5CC79A', image: '#4A3D73', text: '#8A5320', motif: '#7A3560', group: '#3D434C' },
+  },
   // Rounded translucent panels over a soft wash (renderer/styles/glass.css).
   glass: {
     light: true, gap: '#E7EBF6', panel: '#FFFFFF', raised: '#F5F6FB', soft: '#E6F0FF', line: '#ECEEF5', line2: '#D9DCE8',
@@ -67,8 +75,8 @@ export const COLOR_PALETTES = {
 } as const satisfies Record<string, ColorPalette>
 
 export type ColorTheme = keyof typeof COLOR_PALETTES | 'dark'
-export const COLOR_THEME_IDS: readonly ColorTheme[] = ['glass', 'glass-dark', 'classic', 'cream', 'modern', 'tech', 'soft', 'nature', 'dark']
-export const DEFAULT_COLOR_THEME: ColorTheme = 'glass'
+export const COLOR_THEME_IDS: readonly ColorTheme[] = ['studio', 'glass', 'glass-dark', 'classic', 'cream', 'modern', 'tech', 'soft', 'nature', 'dark']
+export const DEFAULT_COLOR_THEME: ColorTheme = 'studio'
 
 export function isColorTheme(value: unknown): value is ColorTheme {
   return typeof value === 'string' && (COLOR_THEME_IDS as readonly string[]).includes(value)

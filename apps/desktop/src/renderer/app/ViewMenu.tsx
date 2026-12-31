@@ -87,7 +87,7 @@ export function ViewMenu({
       {/* One entry per kind, checked when a Panel of it stands open — the menu
           names Panels, and "Timeline" is one row whatever composition the open
           timeline Panel is bound to. */}
-      {PANEL_KINDS.map((kind) => (
+      {PANEL_KINDS.filter((kind) => kind !== "filters").map((kind) => (
         <MenuItem
           key={kind}
           label={t(PANEL_REGISTRY[kind].titleKey)}

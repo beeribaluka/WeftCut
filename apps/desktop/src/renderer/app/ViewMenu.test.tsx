@@ -80,6 +80,7 @@ function controller(): DockWorkspaceController {
     toggleMaximize: vi.fn(),
     restoreMaximizedPanel: vi.fn(),
     resetWorkspace: vi.fn(),
+    applyPreset: vi.fn(),
     serialize: vi.fn(() => ({ version: 1, empty: true, dockview: null, placements: {} })),
     restore: vi.fn(() => true),
   };

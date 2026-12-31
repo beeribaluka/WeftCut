@@ -118,8 +118,8 @@ export function createAppSettingsStore(deps: PerformanceEnvironment & { cores?: 
       release_notes_seen_version: typeof parsed.release_notes_seen_version === 'string' && parsed.release_notes_seen_version !== ''
         ? parsed.release_notes_seen_version : undefined,
       layout_theme: readLayoutTheme(parsed.layout_theme),
-      // The glass design (2) replaces whatever theme the one before it saved, once.
-      color_theme: Number(parsed.design_generation) >= 2 ? readColorTheme(parsed.color_theme) : DEFAULT_COLOR_THEME,
+      // The editing workspace (4) replaces whatever theme the one before it saved, once.
+      color_theme: Number(parsed.design_generation) >= 4 ? readColorTheme(parsed.color_theme) : DEFAULT_COLOR_THEME,
       design_generation: DESIGN_GENERATION,
       resource_policy: readResourcePolicy(parsed.resource_policy),
       performance: budgets ? resolvePerformanceBudgets(budgets, calibration) : readPerformanceSettings(parsed.performance),
@@ -182,7 +182,7 @@ export function createAppSettingsStore(deps: PerformanceEnvironment & { cores?: 
       // Up and down moves between the rows from design 3 on; a file from before
       // it takes that once.
       timeline_wheel_axis:
-        parsed.design_generation === DESIGN_GENERATION && (parsed.timeline_wheel_axis === 'horizontal' || parsed.timeline_wheel_axis === 'vertical')
+        Number(parsed.design_generation) >= 3 && (parsed.timeline_wheel_axis === 'horizontal' || parsed.timeline_wheel_axis === 'vertical')
           ? parsed.timeline_wheel_axis
           : d.timeline_wheel_axis,
       // Additive booleans defaulting TRUE — the one shape where "absent" and
