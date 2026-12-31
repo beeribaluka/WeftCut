@@ -8,7 +8,7 @@ vi.mock("../state/projectStore", () => ({
 vi.mock("../ipc", () => {
   const move = (by: number) => async () => {
     if (project.running++ > 0) project.overlapped = true;
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    for (let turn = 0; turn < 20; turn++) await Promise.resolve();
     project.cursor += by;
     project.running--;
     if (project.cursor < 0) throw new Error("NothingToUndo");
